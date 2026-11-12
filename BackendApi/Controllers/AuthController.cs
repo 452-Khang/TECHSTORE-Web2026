@@ -1,5 +1,7 @@
+using System.IdentityModel.Tokens.Jwt;
 using BackendApi.DTOs;
 using BackendApi.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BackendApi.Controllers
@@ -15,6 +17,7 @@ namespace BackendApi.Controllers
             _authService = authService;
         }
 
+        // 1. ĐĂNG KÝ
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequestDto dto)
         {
@@ -58,6 +61,48 @@ namespace BackendApi.Controllers
                     result.Data.Role,
                     result.Data.CreatedAt
                 }
+            });
+        }
+
+        // 2. ĐĂNG NHẬP
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
+        {
+            var result = await _authService.LoginAsync(dto);
+            if (!result.Success)
+            {
+                return Unauthorized(new { message = result.Message });
+            }
+
+            return Ok(result.Data);
+        }
+
+        // 3. ĐĂNG XUẤT
+        [Authorize]
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            var jti = User.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+            var expValue = User.FindFirst(JwtRegisteredClaimNames.Exp)?.Value;
+
+            if (!string.IsNullOrEmpty(jti) && long.TryParse(expValue, out var expUnix))
+            {
+                var expiresAtUtc = DateTimeOffset.FromUnixTimeSeconds(expUnix).UtcDateTime;
+                _authService.Logout(jti, expiresAtUtc);
+            }
+
+            return Ok(new { message = "Đăng xuất thành công!" });
+        }
+
+        // 4. PHÂN QUYỀN TRANG QUẢN TRỊ /admin
+        [Authorize(Roles = "admin")]
+        [HttpGet("/api/admin/dashboard")]
+        public IActionResult GetAdminDashboard()
+        {
+            return Ok(new
+            {
+                message = "Chào mừng Admin đến với trang quản trị /admin!",
+                adminName = User.Identity?.Name
             });
         }
     }
