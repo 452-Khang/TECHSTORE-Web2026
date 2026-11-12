@@ -38,3 +38,29 @@ Mở file **`ai-logs/tv2-lam-thanh-phuc`** ở thư mục gốc và nối tiếp
 - **Cách kiểm chứng:** Chạy `git status` xác nhận file `.env` không bị tracked; gọi API `GET /api/health/db` nhận phản hồi HTTP 200 `"Connected"`.
 - **Tỷ lệ mã AI còn giữ lại:** 95%
 - **Điều học được:** Cách quản lý chuỗi kết nối bảo mật tách biệt khỏi mã nguồn và thiết kế Generic Repository tái sử dụng cho nhiều thực thể.
+
+---
+
+## [AI-03] Xây dựng chức năng Đăng ký tài khoản & Sơ đồ kiến trúc (`[TM-04]`)
+- **Ngày thực hiện:** 12/11/2026
+- **Công cụ AI sử dụng:** Gemini
+- **Nhánh Git / Thẻ Trello:** `feature/TM-04-dang-ky` | Thẻ `[TM-04] Đăng ký, đăng nhập`
+
+### 1. Mục đích sử dụng AI
+- Thiết kế sơ đồ kiến trúc tổng thể 4 tầng (Trình duyệt – Web Server – Các lớp xử lý – CSDL) lưu tại `docs/architecture.png`.
+- Xây dựng Model `User` ánh xạ chuẩn 7 cột của bảng `users` (`id`, `full_name`, `email`, `password_hash`, `phone`, `role`, `created_at`), `UserRepository`, `AuthService.RegisterAsync()` (kiểm tra trùng email, băm mật khẩu) và kiểm tra dữ liệu phía server kèm thông báo lỗi tiếng Việt.
+
+### 2. Các tệp được AI hỗ trợ tạo / chỉnh sửa
+- `docs/architecture.png`: Sơ đồ kiến trúc tổng thể hệ thống.
+- `BackendApi/Models/User.cs` & `BackendApi/Data/AppDbContext.cs`: Ánh xạ entity `User` và ràng buộc Unique cho cột `email`.
+- `BackendApi/Repositories/IUserRepository.cs` & `UserRepository.cs`: Truy vấn kiểm tra tồn tại email (`EmailExistsAsync`).
+- `BackendApi/Services/IAuthService.cs` & `AuthService.cs`: Xử lý nghiệp vụ đăng ký và băm mật khẩu.
+- `BackendApi/DTOs/RegisterRequestDto.cs` & `BackendApi/Controllers/AuthController.cs`: Validation dữ liệu đầu vào và trả về thông báo tiếng Việt.
+- `BackendApi/Program.cs`: Đăng ký Dependency Injection cho `IUserRepository` và `IAuthService`.
+
+### 3. Kiểm chứng & Rà soát bảo mật
+- **Kiểm tra thuật toán băm mật khẩu:** Đã rà soát toàn bộ mã nguồn xác nhận sử dụng thư viện **`BCrypt.Net-Next`** (`BCrypt.Net.BCrypt.HashPassword`) có cơ chế sinh salt ngẫu nhiên tự động; **tuyệt đối không sử dụng MD5 hay SHA1**.
+- **Chỉnh sửa thủ công:** Điều chỉnh lại tên cột sang `snake_case` (`[Table("users")]`, `[Column("...")]`) và giới hạn độ dài `role` (`nvarchar(10)`) để khớp 100% với thiết kế ERD của nhóm; sửa vị trí gọi `builder.Services.AddScoped(...)` lên trước `builder.Build()` trong `Program.cs`.
+- **Kiểm thử thực tế:** Chạy thử `POST /api/auth/register` trên Swagger và kiểm tra trực tiếp bảng `users` trong SQL Server:
+  - Dữ liệu sai định dạng / mật khẩu yếu / email trùng $\rightarrow$ Trả về HTTP 400 kèm thông báo lỗi tiếng Việt rõ ràng.
+  - Dữ liệu hợp lệ $\rightarrow$ Trả về HTTP 200, lưu thành công vào SQL Server với `password_hash` dạng chuỗi băm BCrypt (`$2a$11$...`).
