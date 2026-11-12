@@ -16,3 +16,25 @@ New-Item -ItemType Directory -Force -Path "ai-logs"
 - **Tỷ lệ mã AI còn giữ lại:** 90%
 - **Điều học được:** Cách phân tách trách nhiệm giữa `Controller` (nhận request), `Service` (xử lý logic) và `Repository` (truy vấn DB), cùng nguyên tắc bảo mật chuỗi kết nối bằng `.env.example` + `.gitignore`.
 '@ | Out-File -FilePath "ai-logs/tv2-lam-thanh-phuc.md" -Encoding utf8
+
+
+hi Nhật ký AI (`[AI-02]`)
+
+Mở file **`ai-logs/tv2-lam-thanh-phuc`** ở thư mục gốc và nối tiếp mục `[AI-02]` vào cuối file:
+
+```markdown
+---
+
+### [AI-02] Cấu hình kết nối CSDL qua biến môi trường (.env) & Lớp cơ sở BaseRepository
+- **Ngày / Người dùng:** thứ 3  / Lâm Thành Phúc (TV2)
+- **Công cụ:** Gemini
+- **Giai đoạn:** Cấu hình hạ tầng | Lập trình nền tảng
+- **Task / Commit / PR:** Thẻ `[DB] Khung dự án` / Branch `feature/khung-du-an-db` / Commit `chore: cau hinh ket noi csdl`
+- **Mục đích:** Đọc biến môi trường an toàn từ file `.env` trong ASP.NET Core, thiết lập `AppDbContext`, `BaseRepository<T>` và endpoint kiểm tra kết nối SQL Server.
+- **Prompt chính:** *"Cách đọc biến môi trường từ file .env an toàn trong ASP.NET Core và kiểm chứng file .env đã bị chặn trong .gitignore."*
+- **Kết quả AI trả về:** Hướng dẫn tích hợp thư viện `DotNetEnv` (`Env.TraversePath().Load()`), kết hợp cơ chế fallback với `appsettings.Development.json`, tạo Generic `BaseRepository<T>` và `HealthController` dùng `CanConnectAsync()`.
+- **Đánh giá:** Chính xác, giải quyết triệt để vấn đề khác biệt đường dẫn thư mục khi chạy `dotnet run` từ thư mục con `BackendApi` trong khi `.env` nằm ở thư mục gốc.
+- **Đã chỉnh sửa gì:** Bổ sung thêm `appsettings.Development.json` vào `.gitignore` và viết hướng dẫn chi tiết mục "Cài đặt" trong `README.md`.
+- **Cách kiểm chứng:** Chạy `git status` xác nhận file `.env` không bị tracked; gọi API `GET /api/health/db` nhận phản hồi HTTP 200 `"Connected"`.
+- **Tỷ lệ mã AI còn giữ lại:** 95%
+- **Điều học được:** Cách quản lý chuỗi kết nối bảo mật tách biệt khỏi mã nguồn và thiết kế Generic Repository tái sử dụng cho nhiều thực thể.
