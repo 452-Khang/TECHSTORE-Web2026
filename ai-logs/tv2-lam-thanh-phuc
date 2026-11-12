@@ -1,0 +1,18 @@
+New-Item -ItemType Directory -Force -Path "ai-logs"
+@'
+# Nhật ký sử dụng AI – Lâm Thành Phúc (TV2 - Backend Lead)
+
+### [AI-01] Tổ chức kiến trúc thư mục 3 lớp & Khởi tạo khung dự án ASP.NET Core
+- **Ngày / Người dùng:** 2026-11-12 / Lâm Thành Phúc (TV2)
+- **Công cụ:** Gemini
+- **Giai đoạn:** Thiết kế kiến trúc | Khởi tạo dự án
+- **Task / Commit / PR:** Thẻ `[DB] Khung dự án` / Branch `feature/khung-du-an` / Commit `chore: cau truc thu muc 3 lop`
+- **Mục đích:** Lựa chọn mô hình tổ chức thư mục 3 lớp cho dự án ASP.NET Core quy mô nhóm 5 người, tạo `.env.example` và chuẩn hóa User Story trên Trello.
+- **Prompt chính:** *"So sánh cách tổ chức thư mục 3 lớp cho dự án ASP.NET Core quy mô nhỏ."*
+- **Kết quả AI trả về:** Bảng so sánh giữa mô hình 3 lớp trong 1 project (`Controllers` – `Services` – `Repositories/Models`) với Clean Architecture đa project, kèm mẫu cấu hình `.env.example` và User Story cho TM-04, TM-06.
+- **Đánh giá:** Chính xác và thực tế. Mô hình 3 lớp đơn project giúp tách biệt rõ luồng xử lý nghiệp vụ và truy vấn CSDL mà không gây cồng kềnh như tách nhiều tầng project.
+- **Đã chỉnh sửa gì:** Bổ sung thêm 2 thư mục `DTOs` và `Data` cho phù hợp với đặc thù ASP.NET Core; chỉnh lại chuỗi kết nối SQL Server Express trong `.env.example`.
+- **Cách kiểm chứng:** Đối chiếu trực tiếp với tài liệu chính thức của Microsoft (*Common web application architectures - ASP.NET Core*) và chạy thử `dotnet run` trên máy các thành viên.
+- **Tỷ lệ mã AI còn giữ lại:** 90%
+- **Điều học được:** Cách phân tách trách nhiệm giữa `Controller` (nhận request), `Service` (xử lý logic) và `Repository` (truy vấn DB), cùng nguyên tắc bảo mật chuỗi kết nối bằng `.env.example` + `.gitignore`.
+'@ | Out-File -FilePath "ai-logs/tv2-lam-thanh-phuc.md" -Encoding utf8
