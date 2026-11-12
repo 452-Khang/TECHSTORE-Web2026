@@ -1,8 +1,12 @@
-# TECHSTORE — Frontend TV3: layout chung và trang chủ TM-01
+# TECHSTORE — Frontend TV3: layout, trang chủ và giao diện tài khoản
 
 Layout chung responsive kế thừa phần việc ngày 2. Phần TV3 trong tài liệu `Ngay03_Thu4_Tuan1_01_ThuongMaiDienTu.pdf`: dựng trang chủ tĩnh có sản phẩm mới và sản phẩm theo danh mục bằng dữ liệu giả; tạo thẻ sản phẩm dùng lại cho TM-02, TM-03; kiểm tra ở 360 px và 1366 px. Nội dung được chuyển từ ví dụ bán sách trong tài liệu sang đồ điện tử theo đề tài TECHSTORE của nhóm.
 
-React + Tailwind theo `docs/de-cuong.md`; Vite chạy frontend độc lập. Giao diện giữ bố cục và màu sắc từ [wireframe của nhóm](../docs/wireframes/trangchu.png). Chưa gọi API hay kết nối CSDL.
+React + Tailwind theo `docs/de-cuong.md`; Vite chạy frontend độc lập. Giao diện giữ bố cục và màu sắc từ [wireframe của nhóm](../docs/wireframes/trangchu.png). Trang chủ dùng dữ liệu giả; hai trang tài khoản gọi API xác thực có sẵn của TV2.
+
+Ngày 4, công việc **1** của TV3 trong `Ngay04_Thu5_Tuan1_01_ThuongMaiDienTu (1).pdf`: giao diện đăng ký/đăng nhập theo layout chung và hiển thị lỗi kiểm tra dữ liệu từ server. Hai trang dùng lại header, menu và footer hiện có.
+
+Công việc **2** ngày 4: header hiển thị tên người dùng và nút đăng xuất sau khi đăng nhập, dùng chung trạng thái phiên với hai form.
 
 ## Chạy trên máy
 
@@ -31,6 +35,8 @@ Giữ `package-lock.json` để các thành viên cài cùng phiên bản thư v
 src/
   assets/products/           # 5 ảnh SVG minh họa sản phẩm, chạy không cần mạng
   components/
+    auth/
+      AuthField.jsx         # Label, input, lỗi từng ô, nút hiện/ẩn mật khẩu
     layout/
       StoreLayout.jsx       # Header + menu + vùng nội dung + footer
       Header.jsx            # Logo, tìm kiếm, tài khoản, yêu thích, giỏ hàng
@@ -45,7 +51,11 @@ src/
   data/mockProducts.js       # 20 sản phẩm giả thuộc 5 danh mục
   pages/
     HomePage.jsx            # Banner, danh mục, 4 sản phẩm mới và các khối theo danh mục
+    AuthPage.jsx            # Form đăng ký hoặc đăng nhập theo route
     IntegrationPreviewPage.jsx # Điểm đến tạm để kiểm tra liên kết layout
+  services/
+    authApi.js              # Gọi API đăng ký/đăng nhập/đăng xuất, chuẩn hóa lỗi ASP.NET
+    authSession.js          # Lưu phiên, thông báo cập nhật và hook dùng chung cho header
   App.jsx                   # Route trang chủ và các điểm đến tạm
   styles.css                # Tailwind, màu dùng chung và responsive
 ```
@@ -72,7 +82,7 @@ Hoặc truyền thẳng nội dung khi không dùng route lồng nhau:
 </StoreLayout>
 ```
 
-Props: `cartCount` mặc định là `0`; `accountLabel` mặc định là `Tài khoản` và chỉ thay đổi nhãn. Đường dẫn tài khoản được cấu hình tại `paths.login`. Vùng nội dung có `id="noi-dung-chinh"` và liên kết bỏ qua điều hướng cho người dùng bàn phím. `.store-container` giữ cùng chiều rộng và lề với header/footer.
+Props: `cartCount` mặc định là `0`; `accountLabel` mặc định là `Tài khoản` và thay đổi nhãn cho khách chưa đăng nhập. Đường dẫn tài khoản được cấu hình tại `paths.login`. Khi có phiên đăng nhập, header hiển thị tên và nút đăng xuất thay liên kết tài khoản. Vùng nội dung có `id="noi-dung-chinh"` và liên kết bỏ qua điều hướng cho người dùng bàn phím. `.store-container` giữ cùng chiều rộng và lề với header/footer.
 
 ## Thẻ sản phẩm dùng lại
 
@@ -97,6 +107,7 @@ import ProductCard from './components/products/ProductCard.jsx';
 | Xem tất cả trong từng danh mục | `/san-pham?danhMuc=<slug>` |
 | Thẻ sản phẩm | `/san-pham/<slug>` |
 | Tài khoản | `/dang-nhap` |
+| Đăng ký ngay trên trang đăng nhập | `/dang-ky` |
 | Giỏ hàng | `/gio-hang` |
 | Yêu thích | `/yeu-thich` |
 | Khuyến mãi | `/khuyen-mai` |
@@ -105,7 +116,52 @@ import ProductCard from './components/products/ProductCard.jsx';
 
 Tên, giá và ngày tạo trong `mockProducts.js` là dữ liệu giả để dựng TM-01. Ảnh SVG là hình minh họa theo loại sản phẩm, không phải ảnh của nhà sản xuất; banner giữ ô minh họa theo wireframe. Giỏ hàng mặc định hiển thị `0` và chưa có nghiệp vụ giỏ hàng.
 
-Phần ngày 3 chỉ triển khai trang chủ TM-01 và các component sản phẩm. TM-02 và TM-03 vẫn là điểm đến tạm; đăng nhập, giỏ hàng, đặt hàng, quản trị và API/CSDL chờ tích hợp từ các nhánh chức năng.
+Phần ngày 3 triển khai trang chủ TM-01 và các component sản phẩm. Ngày 4 bổ sung hai trang tài khoản TM-04. TM-02, TM-03, giỏ hàng, đặt hàng và quản trị vẫn chờ các nhánh chức năng tương ứng.
+
+## Giao diện đăng ký, đăng nhập — TM-04, công việc 1 ngày 4
+
+- `/dang-ky`: họ tên, email, số điện thoại tùy chọn, mật khẩu và xác nhận mật khẩu. Kiểm tra dữ liệu cơ bản theo `RegisterRequestDto`: tên 2–100 ký tự, email tối đa 150 ký tự, mật khẩu 6–100 ký tự, xác nhận khớp, điện thoại Việt Nam 10 chữ số khi được nhập. Bỏ khoảng trắng đầu/cuối của tên, email và điện thoại; giữ nguyên mật khẩu. Điện thoại trống gửi `null`.
+- `/dang-nhap`: email và mật khẩu. Dùng `autocomplete="username"`, `current-password` hoặc `new-password` phù hợp. Mỗi ô có label; lỗi gắn với ô bằng `aria-invalid` và `aria-describedby`; tóm tắt lỗi nhận focus và có liên kết tới ô cần sửa. Có nút hiện/ẩn mật khẩu và hỗ trợ bàn phím.
+- Trong lúc gửi, khóa form và đổi nhãn nút để tránh gửi trùng. Đổi trang sẽ hủy request; kết nối quá 15 giây báo lỗi để thử lại. Lỗi vẫn giữ dữ liệu đang nhập.
+- Server quyết định kết quả cuối cùng. Hiển thị `errors` theo từng ô từ cả `ValidationProblemDetails` của `[ApiController]` và `{ success, message, errors }`. Nhận tên trường PascalCase/camelCase và tiền tố như `$.Email`; các lỗi không gắn với ô cụ thể nằm trong thông báo chung. Các phản hồi chỉ có `message` (email trùng, sai mật khẩu, tài khoản khóa) hiển thị nguyên thông báo. Mất mạng, lỗi 500 hoặc phản hồi không phải JSON có thông báo dự phòng tiếng Việt.
+- Đăng ký thành công chuyển đến đăng nhập, báo thành công và điền sẵn email. Đăng ký không tự đăng nhập. Đăng nhập thành công lưu `{ token, user }` vào `sessionStorage` với khóa `techstore.auth` và cập nhật header ngay; không lưu mật khẩu. Theo `redirectUrl` của TV2, chuyển tới `/admin` hoặc `/`; bỏ qua đích khác.
+
+API và payload đối chiếu với `BackendApi/Controllers/AuthController.cs` và các DTO hiện có:
+
+| Trang | Request | Payload |
+| --- | --- | --- |
+| Đăng ký | `POST /api/auth/register` | `{ fullName, email, phone, password, confirmPassword }` |
+| Đăng nhập | `POST /api/auth/login` | `{ email, password }` |
+
+### Chạy cùng backend
+
+Chạy BackendApi theo cấu hình của TV2/TV4, rồi chạy `npm run dev` trong `frontend/`. Mặc định, Vite chuyển tiếp `/api` tới `http://localhost:5292`, đúng cổng profile `http` trong `BackendApi/Properties/launchSettings.json`. Cấu hình này áp dụng cả `npm run preview`, tránh cần sửa CORS ở backend để chạy trên máy.
+
+Nếu backend dùng địa chỉ khác, đặt trong `frontend/.env.local` (không commit):
+
+```dotenv
+API_PROXY_TARGET=http://localhost:5292
+```
+
+`VITE_API_BASE_URL` là tùy chọn để đổi API base URL khi build, mặc định `/api`. Nếu gọi khác origin trực tiếp, backend cần cấu hình CORS phù hợp. Khi triển khai bản `dist/`, máy chủ cần chuyển tiếp `/api` tới BackendApi và fallback route frontend về `index.html`; proxy của Vite chỉ phục vụ lúc dev/preview.
+
+Trang quản trị và phân quyền do các phần việc tương ứng tích hợp. Hiện `/admin` vẫn rơi vào trang tạm, nên chuyển URL sau đăng nhập admin chưa đồng nghĩa có giao diện quản trị.
+
+## Tên người dùng và đăng xuất — TM-04, công việc 2 ngày 4
+
+- Khách chưa đăng nhập thấy liên kết `Tài khoản`. Sau đăng nhập, header hiển thị `Xin chào, <họ tên>` và nút `Đăng xuất` trên cả desktop lẫn mobile. Tên dài được rút gọn bằng dấu ba chấm; thuộc tính `title` giữ đầy đủ họ tên.
+- `authSession.js` dùng `useSyncExternalStore` để cập nhật các component ngay khi đăng nhập/đăng xuất. Tải lại trang khôi phục token và thông tin người dùng từ `sessionStorage`; dữ liệu JSON lỗi hoặc thiếu token/họ tên được coi là chưa có phiên. Dữ liệu này phục vụ hiển thị; server vẫn quyết định quyền truy cập API.
+- Bấm `Đăng xuất` gửi `POST /api/auth/logout` với header `Authorization: Bearer <token>`, không gửi lại mật khẩu. Trong lúc chờ, nút đổi thành `Đang đăng xuất…` và khóa để tránh gửi trùng.
+- API thành công: xóa phiên, đưa header về trạng thái khách và chuyển về `/`. API trả `401` do token hết hạn/đã bị thu hồi: cũng xóa phiên và về trang chủ. Một response đăng xuất cũ không xóa phiên đăng nhập mới hơn.
+- Mất mạng, timeout hoặc server lỗi: giữ phiên, hiển thị thông báo lỗi có `role="alert"` và nhận focus để dùng bàn phím, mở lại nút cho phép thử đăng xuất lần nữa. Không báo đăng xuất thành công khi request thất bại.
+
+Kiểm tra cùng backend thật: đăng nhập → kiểm tra tên trên header → tải lại trang → chuyển trang → bấm đăng xuất → kiểm tra request chứa Bearer token, header trở về `Tài khoản`, khóa `techstore.auth` bị xóa và tải lại vẫn ở trạng thái khách. Thử thêm token hết hạn, mất mạng và lỗi server để đối chiếu cách xử lý. Kiểm tra ở 360 px và 1366 px, bao gồm họ tên dài và thao tác bằng Tab/Enter.
+
+### Kiểm tra TM-04
+
+Chạy `npm run build`. Mở trực tiếp và tải lại cả `/dang-ky` và `/dang-nhap`; kiểm tra trên 360 px và 1366 px. Thử gửi trống, email sai định dạng, mật khẩu ngắn/xác nhận sai, điện thoại trống/sai; kiểm tra nút hiện/ẩn và điều hướng bằng Tab. Với backend đang chạy, kiểm tra lỗi validation trả về ở từng ô, email trùng, sai mật khẩu/tài khoản khóa; đăng ký thành công quay về đăng nhập; đăng nhập thành công nhận token và chuyển đúng URL. Kiểm tra thêm lúc chờ gửi, mất kết nối và lỗi server.
+
+Kết quả kiểm tra trong phiên ngày 12/11/2026 được ghi tại `ai-logs/tv3-trinh-van-vu-khoa.md`. Kiểm tra trình duyệt dùng phản hồi API giả lập theo hợp đồng hiện có; cần chạy lại với BackendApi/CSDL thật trước khi xác nhận luồng xác thực toàn hệ thống.
 
 ## Responsive và kiểm tra
 

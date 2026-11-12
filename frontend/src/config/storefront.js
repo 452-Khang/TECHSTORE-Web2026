@@ -2,6 +2,7 @@ export const paths = {
   home: '/',
   products: '/san-pham',
   login: '/dang-nhap',
+  register: '/dang-ky',
   cart: '/gio-hang',
   wishlist: '/yeu-thich',
   promotions: '/khuyen-mai',
