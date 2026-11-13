@@ -4,7 +4,7 @@ import headphonesImage from '../assets/products/headphones.svg';
 import mouseImage from '../assets/products/mouse.svg';
 import storageImage from '../assets/products/storage.svg';
 
-// Dữ liệu giả riêng cho giao diện TM-01, không phải seed CSDL hay thông tin bán hàng thật.
+// Dữ liệu giả cho giao diện TM-01 và khung TM-02, không phải seed CSDL hay thông tin bán hàng thật.
 // Các ảnh SVG là hình minh họa theo loại sản phẩm, không phải ảnh của nhà sản xuất.
 export const mockProducts = [
   { id: 'sp-01', slug: 'laptop-lenovo-ideapad-slim-3', name: 'Laptop Lenovo IdeaPad Slim 3', price: 15990000, categorySlug: 'laptop', createdAt: '2026-11-12', image: laptopImage, imageAlt: 'Hình minh họa laptop' },

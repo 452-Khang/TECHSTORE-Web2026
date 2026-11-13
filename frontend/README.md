@@ -1,4 +1,4 @@
-# TECHSTORE — Frontend TV3: layout, trang chủ và giao diện tài khoản
+# TECHSTORE — Frontend TV3: layout, trang chủ, danh sách và giao diện tài khoản
 
 Layout chung responsive kế thừa phần việc ngày 2. Phần TV3 trong tài liệu `Ngay03_Thu4_Tuan1_01_ThuongMaiDienTu.pdf`: dựng trang chủ tĩnh có sản phẩm mới và sản phẩm theo danh mục bằng dữ liệu giả; tạo thẻ sản phẩm dùng lại cho TM-02, TM-03; kiểm tra ở 360 px và 1366 px. Nội dung được chuyển từ ví dụ bán sách trong tài liệu sang đồ điện tử theo đề tài TECHSTORE của nhóm.
 
@@ -7,6 +7,8 @@ React + Tailwind theo `docs/de-cuong.md`; Vite chạy frontend độc lập. Gia
 Ngày 4, công việc **1** của TV3 trong `Ngay04_Thu5_Tuan1_01_ThuongMaiDienTu (1).pdf`: giao diện đăng ký/đăng nhập theo layout chung và hiển thị lỗi kiểm tra dữ liệu từ server. Hai trang dùng lại header, menu và footer hiện có.
 
 Công việc **2** ngày 4: header hiển thị tên người dùng và nút đăng xuất sau khi đăng nhập, dùng chung trạng thái phiên với hai form.
+
+Ngày 5, công việc **2** của TV3 trong `Ngay05_Thu6_Tuan1_01_ThuongMaiDienTu.pdf`: tạo khung trang danh sách TM-02 dùng lại thẻ sản phẩm, trên nhánh `feature/TM-02-danh-sach`.
 
 ## Chạy trên máy
 
@@ -18,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Local mà Vite in ra, thường là `http://localhost:5173/`. Trang `/` là `HomePage` của TM-01.
+Mở địa chỉ Local mà Vite in ra, thường là `http://localhost:5173/`. Trang `/` là `HomePage` của TM-01; `/san-pham` là khung danh sách TM-02.
 
 Build và xem bản production:
 
@@ -51,12 +53,13 @@ src/
   data/mockProducts.js       # 20 sản phẩm giả thuộc 5 danh mục
   pages/
     HomePage.jsx            # Banner, danh mục, 4 sản phẩm mới và các khối theo danh mục
+    ProductListPage.jsx     # Khung danh sách TM-02, dùng ProductCard và dữ liệu mẫu
     AuthPage.jsx            # Form đăng ký hoặc đăng nhập theo route
     IntegrationPreviewPage.jsx # Điểm đến tạm để kiểm tra liên kết layout
   services/
     authApi.js              # Gọi API đăng ký/đăng nhập/đăng xuất, chuẩn hóa lỗi ASP.NET
     authSession.js          # Lưu phiên, thông báo cập nhật và hook dùng chung cho header
-  App.jsx                   # Route trang chủ và các điểm đến tạm
+  App.jsx                   # Route trang chủ, danh sách, tài khoản và các điểm đến tạm
   styles.css                # Tailwind, màu dùng chung và responsive
 ```
 
@@ -112,11 +115,22 @@ import ProductCard from './components/products/ProductCard.jsx';
 | Yêu thích | `/yeu-thich` |
 | Khuyến mãi | `/khuyen-mai` |
 
-Đường dẫn và slug nằm trong `src/config/storefront.js`. `IntegrationPreviewPage` hiển thị đích đến và từ khóa/danh mục để kiểm tra điều hướng. Khi tích hợp, thay các điểm đến này bằng trang thật của người phụ trách. Tìm kiếm hiện chỉ chuyển URL, chưa truy vấn hay lọc dữ liệu sản phẩm.
+Đường dẫn và slug nằm trong `src/config/storefront.js`. `/san-pham` dùng `ProductListPage`; các URL tìm kiếm/danh mục được xem trước trên dữ liệu giả. `IntegrationPreviewPage` tiếp tục làm điểm đến tạm cho chi tiết sản phẩm, giỏ hàng và các liên kết chưa có trang thật.
 
-Tên, giá và ngày tạo trong `mockProducts.js` là dữ liệu giả để dựng TM-01. Ảnh SVG là hình minh họa theo loại sản phẩm, không phải ảnh của nhà sản xuất; banner giữ ô minh họa theo wireframe. Giỏ hàng mặc định hiển thị `0` và chưa có nghiệp vụ giỏ hàng.
+Tên, giá và ngày tạo trong `mockProducts.js` là dữ liệu giả dùng chung cho TM-01 và khung TM-02. Ảnh SVG là hình minh họa theo loại sản phẩm, không phải ảnh của nhà sản xuất; banner giữ ô minh họa theo wireframe. Giỏ hàng mặc định hiển thị `0` và chưa có nghiệp vụ giỏ hàng.
 
-Phần ngày 3 triển khai trang chủ TM-01 và các component sản phẩm. Ngày 4 bổ sung hai trang tài khoản TM-04. TM-02, TM-03, giỏ hàng, đặt hàng và quản trị vẫn chờ các nhánh chức năng tương ứng.
+Phần ngày 3 triển khai trang chủ TM-01 và các component sản phẩm. Ngày 4 bổ sung hai trang tài khoản TM-04. Ngày 5 thêm khung danh sách TM-02; phần TM-02 hoàn chỉnh, TM-03, giỏ hàng, đặt hàng và quản trị vẫn chờ các bước triển khai tiếp theo.
+
+## Khung trang danh sách — TM-02, công việc 2 ngày 5
+
+`ProductListPage` dùng `StoreLayout` và `ProductCard` hiện có, bám bố cục breadcrumb, tiêu đề, cột danh mục và lưới sản phẩm của [wireframe danh sách](../docs/wireframes/danhsach_timkiem.png). Lưới có 1 cột dưới 640 px, 2 cột từ 640 px và 3 cột từ 1024 px; dưới 768 px, danh mục chuyển lên trên lưới.
+
+- `/san-pham`: hiển thị 20 sản phẩm mẫu, ảnh, tên, giá VND và liên kết chi tiết.
+- `/san-pham?danhMuc=laptop`: xem trước danh mục từ menu hoặc liên kết trên trang chủ.
+- `/san-pham?q=Sony`: xem trước tìm kiếm theo tên, không phân biệt chữ hoa/thường, trên mảng dữ liệu mẫu. Có thể kết hợp `q` với `danhMuc`; chuyển danh mục ở cột bên giữ nguyên từ khóa.
+- Trạng thái danh mục, tiêu đề và số sản phẩm lấy từ URL nên được khôi phục khi tải lại hoặc dùng Back/Forward. Slug danh mục không hợp lệ trở về danh sách tất cả. Không có kết quả sẽ hiện thông báo và liên kết xem tất cả sản phẩm.
+
+Đây là khung frontend của công việc hôm nay. Chưa gọi API sản phẩm, chưa có lọc khoảng giá, sắp xếp hay phân trang phía server theo đặc tả TM-02 đầy đủ. Khi tích hợp, thay nguồn `mockProducts` bằng kết quả từ API và bổ sung các điều khiển tương ứng. Nhánh này không triển khai chi tiết sản phẩm TM-03, nghiệp vụ giỏ hàng hoặc backend/CSDL.
 
 ## Giao diện đăng ký, đăng nhập — TM-04, công việc 1 ngày 4
 
