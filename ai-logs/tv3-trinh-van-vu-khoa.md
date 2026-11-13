@@ -85,3 +85,23 @@
 - Cách kiểm chứng: `npm run build` thành công; `git diff --check` không báo lỗi. Chrome headless + Playwright trên bản production đạt **17 nhóm kiểm tra mới**: header khách; đăng nhập bằng form cập nhật tên ngay; tải lại và chuyển route vẫn giữ tên; tên/nút ở 320, 360, 768, 1024, 1366 px không tràn ngang; tên dài; đăng xuất bằng bàn phím; đúng POST/Bearer token và không gửi body/mật khẩu; khóa nút/chống gửi trùng; xóa phiên/về trang chủ/tải lại vẫn là khách; lỗi mạng/server giữ phiên, focus lỗi và cho thử lại; retry thành công; 401 xóa phiên; JSON phiên hỏng/thiếu trường không gây lỗi; response đăng xuất cũ không xóa phiên mới. Không có lỗi JavaScript chưa được xử lý. Đã chạy lại **23 nhóm kiểm tra hai form** của AI-04, đều đạt. Đã xem ảnh header desktop/mobile; script và ảnh mới nằm tạm tại `/private/tmp/techstore-tm04-header-*`, không đưa vào repository.
 - Tỷ lệ mã AI còn giữ lại (ước lượng): Khoảng 100% phần mã mới/chỉnh sửa của lần này do AI tạo/chỉnh sửa trong phiên.
 - Điều học được: Đồng bộ UI với dữ liệu phiên qua `useSyncExternalStore`; gửi Bearer token khi đăng xuất; phân biệt token hết hạn với lỗi kết nối; xử lý response cũ và giữ các thao tác header dùng được trên mobile.
+
+### [AI-06] Khung trang danh sách TM-02 — công việc 2 ngày 5
+
+- Ngày / Người dùng: 2026-11-13 / Trịnh Văn Vũ Khoa — TV3.
+- Công cụ: Codex (OpenAI); chưa ghi nhận tên phiên bản model cụ thể.
+- Giai đoạn: Lập trình | Kiểm tra giao diện | Tài liệu.
+- Task / Nhánh / Commit / PR: `[TM-02] Tìm kiếm, lọc`, công việc **2** của TV3 trong `Ngay05_Thu6_Tuan1_01_ThuongMaiDienTu.pdf` / `feature/TM-02-danh-sach`, tạo từ `origin/develop` tại `754341f` sau khi fetch / Commit `feat(TM-02): khung trang danh sach` (chứa mục nhật ký này), theo yêu cầu commit/push của người dùng; trailer `AI-assisted: Codex (OpenAI) [AI-06]` / Chưa mở PR.
+- Mục đích: Tạo khung trang danh sách dùng component thẻ sản phẩm. Giữ đề tài đồ điện tử TECHSTORE thay cho ví dụ bán sách trong PDF; chỉ thực hiện phần việc số 2 của TV3 theo yêu cầu mới nhất.
+- Prompt chính (nguyên văn):
+
+  > tôi làm TV3 lập trình front end m hãy giúp t thực hiện công việc số 2 lưu ý dự án có nhiều nhánh khác nhau và không làm ngoài yêu cầu của tv3
+
+  Người dùng sau đó yêu cầu: “cập nhật lên git cho t đi lưu ý là có nhiều nhánh”.
+
+- Kết quả AI trả về: Thêm `ProductListPage` tại `/san-pham`, tái sử dụng `StoreLayout`, `ProductCard` và 20 sản phẩm giả hiện có. Trang có breadcrumb, tiêu đề, danh mục, số sản phẩm, lưới responsive và trạng thái không có kết quả. Các URL `q`/`danhMuc` hiện có được xem trước trên dữ liệu mẫu; từ khóa được giữ khi đổi danh mục ở cột bên. Cập nhật `frontend/README.md` về route, cấu trúc và phạm vi khung trang.
+- Đánh giá: Hoàn thành khung frontend của công việc 2 ngày 5. Chưa hoàn thành toàn bộ TM-02 theo đặc tả: chưa gọi API sản phẩm, lọc khoảng giá, sắp xếp hay phân trang phía server. Không sửa backend/CSDL, không triển khai TM-03 hoặc nghiệp vụ của thành viên khác; không thao tác Trello, tag hoặc merge.
+- Đã chỉnh sửa gì: Dùng bố cục breadcrumb, cột danh mục và lưới 3 cột từ wireframe danh sách có sẵn. Danh mục chuyển lên trên ở mobile; lưới lần lượt 1/2/3 cột theo màn hình. Dùng URL làm nguồn trạng thái để tải lại và Back/Forward giữ lựa chọn; thêm liên kết xem tất cả khi không có kết quả; cho từ khóa dài xuống dòng và hiển thị nội dung như văn bản. Không thay component thẻ sản phẩm hiện có.
+- Cách kiểm chứng: `npm run build` và `git diff --check` thành công. Chrome headless + Playwright trên bản production đạt 7 nhóm kiểm tra: route trực tiếp/20 thẻ/ảnh/giá/liên kết chi tiết; responsive ở 320, 360, 640, 768, 1024, 1366 px không tràn ngang và đúng số cột; liên kết trang chủ/danh mục/tải lại; tìm kiếm mẫu kết hợp danh mục/không có kết quả/xem tất cả/Back/Forward; từ khóa tiếng Việt/hoa thường/khoảng trắng/ký tự đặc biệt/từ khóa dài/danh mục không hợp lệ; điều hướng danh mục bằng bàn phím/trang chi tiết tạm/hai route tài khoản; không gọi API và không có lỗi JavaScript, console hoặc tài nguyên. Đã xem ảnh 360 và 1366 px. Script/ảnh lưu tạm tại `/private/tmp/techstore-tm02-*`, không đưa vào repository. Đây là kiểm tra giao diện bằng dữ liệu mẫu, chưa kiểm chứng tìm kiếm trên server.
+- Tỷ lệ mã AI còn giữ lại (ước lượng): Khoảng 100% mã mới và chỉnh sửa của lần này do AI tạo/chỉnh sửa trong phiên; layout và thẻ sản phẩm kế thừa từ các lần trước.
+- Điều học được: Tái sử dụng thẻ sản phẩm trong trang danh sách; tổ chức bố cục sidebar/lưới responsive; giữ trạng thái giao diện trên URL; phân biệt khung trang bằng dữ liệu mẫu với chức năng TM-02 hoàn chỉnh phía server.
