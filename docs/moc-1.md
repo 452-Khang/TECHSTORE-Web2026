@@ -74,4 +74,3 @@ erDiagram
 | TM-13 | Quản trị | Quản lý đơn hàng | Là một quản trị viên, tôi muốn theo dõi và cập nhật trạng thái đơn hàng để xử lý và giao hàng đúng tiến độ. | - Lọc đơn hàng theo trạng thái.<br>- Chuyển trạng thái: Chờ xác nhận → Đang giao → Hoàn thành, hoặc → Đã hủy.<br>- Không được chuyển ngược trạng thái. |
 | TM-14 | Quản trị | Quản lý người dùng | Là một quản trị viên, tôi muốn quản lý danh sách người dùng để kiểm soát quyền truy cập hệ thống. | - Xem danh sách, tìm kiếm theo email.<br>- Khóa/mở khóa tài khoản.<br>- Tài khoản bị khóa không thể đăng nhập. |
 | TM-15 | Quản trị | Thống kê | Là một quản trị viên, tôi muốn xem thống kê doanh thu và sản phẩm để nắm bắt tình hình kinh doanh. | - Biểu đồ doanh thu 12 tháng.<br>- Top 5 sản phẩm bán chạy nhất.<br>- Số lượng đơn hàng theo từng trạng thái. |
-## 7. Kế Hoạch Sprint S2:
