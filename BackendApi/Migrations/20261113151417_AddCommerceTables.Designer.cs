@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BackendApi.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261112154635_InitialCreate")]
-partial class _20261112154635_InitialCreate
+[Migration("20261113151417_AddCommerceTables")]
+partial class _20261113151417_AddCommerceTables
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

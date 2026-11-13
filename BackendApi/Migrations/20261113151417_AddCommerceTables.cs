@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace BackendApi.Migrations;
 
 /// <inheritdoc />
-public partial class _20261112154635_InitialCreate : Migration
+public partial class _20261113151417_AddCommerceTables : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
