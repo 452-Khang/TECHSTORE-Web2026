@@ -21,6 +21,24 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+
+if (app.Environment.IsDevelopment() &&
+    Environment.GetEnvironmentVariable("SEED_DEMO_DATA") == "true")
+{
+    using var scope = app.Services.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+    var password = Environment.GetEnvironmentVariable(
+        "DEMO_SEED_PASSWORD"
+    ) ?? throw new InvalidOperationException(
+        "Chưa cấu hình DEMO_SEED_PASSWORD");
+
+    await DbSeeder.SeedAsync(db, password);
+}
+
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
