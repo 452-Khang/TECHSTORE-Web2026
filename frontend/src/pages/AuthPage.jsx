@@ -88,7 +88,7 @@ export default function AuthPage({ mode }) {
         const result = await loginAccount({ email: cleaned.email, password: cleaned.password }, controller.signal);
         if (!controller.signal.aborted) {
           // Chỉ nhận hai đích nội bộ theo hợp đồng API của TV2.
-          navigate(result.redirectUrl === '/admin' ? '/admin' : paths.home, { replace: true });
+          navigate(result.redirectUrl === paths.admin ? paths.admin : paths.home, { replace: true });
         }
       }
     } catch (error) {
@@ -128,6 +128,13 @@ export default function AuthPage({ mode }) {
 
         {!isRegister && location.state?.registered && !feedback && (
           <p className="auth-notice" role="status">Đăng ký thành công! Bạn có thể đăng nhập bằng tài khoản vừa tạo.</p>
+        )}
+        {!isRegister && location.state?.adminLogin && !feedback && (
+          <p className="auth-notice" role="status">
+            {location.state.sessionExpired
+              ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.'
+              : 'Vui lòng đăng nhập bằng tài khoản quản trị để tiếp tục.'}
+          </p>
         )}
         {feedback && (
           <div className="auth-feedback" ref={feedbackRef} tabIndex={-1} role="alert">

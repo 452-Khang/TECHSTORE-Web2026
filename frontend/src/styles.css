@@ -47,6 +47,8 @@
   .header-greeting { display: flex; min-width: 0; flex: 1; align-items: center; gap: 6px; color: #53647c; line-height: 22px; }
   .header-greeting > span { flex-shrink: 0; }
   .header-user-name { min-width: 0; overflow: hidden; color: var(--color-ink); text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .admin-entry-link { display: inline-flex; min-height: 44px; flex-shrink: 0; align-items: center; color: var(--color-brand); font-size: 13px; font-weight: 600; }
+  .admin-entry-link:hover { text-decoration: underline; text-underline-offset: 3px; }
   .logout-button { min-height: 44px; flex-shrink: 0; padding: 10px 14px; border: 1px solid var(--color-line); border-radius: 8px; color: var(--color-brand); font-size: 13px; line-height: 22px; font-weight: 600; }
   .logout-button:hover { border-color: var(--color-brand); background: var(--color-hero); }
   .logout-button:disabled { cursor: wait; opacity: .7; }
