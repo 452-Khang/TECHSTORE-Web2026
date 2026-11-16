@@ -94,7 +94,7 @@ Lệnh trên tự động áp dụng Migration để tạo CSDL `TechStoreDb` v�
 5. `orders` – Quản lý đơn hàng.
 6. `order_items` – Quản lý chi tiết đơn hàng.
 
-Ngoài ra, EF Core tạo bảng `__EFMigrationsHistory` để quản lý lịch sử Migration.
+Ngoài ra, EF Core tạo bảng `__EFMigrationsHistory` để quản lý lịch sử Migration. 
 
 **Bước 6: Kiểm tra CSDL**
 
