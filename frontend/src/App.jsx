@@ -8,6 +8,7 @@ import AuthPage from './pages/AuthPage.jsx';
 import AdminAccess from './components/auth/AdminAccess.jsx';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import AdminOrdersPage from './pages/AdminOrdersPage.jsx';
+import AdminCategoriesPage from './pages/AdminCategoriesPage.jsx';
 
 function RouteScrollReset() {
   const { pathname, search } = useLocation();
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="admin" element={<AdminAccess />}>
           <Route element={<AdminLayout />}>
             <Route index element={<AdminOrdersPage />} />
+            <Route path="danh-muc" element={<AdminCategoriesPage />} />
           </Route>
         </Route>
         <Route element={<StoreLayout />}>
