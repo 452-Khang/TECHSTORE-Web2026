@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using BackendApi.DTOs;
 using BackendApi.Services;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +16,14 @@ namespace BackendApi.Controllers
         public AuthController(IAuthService authService)
         {
             _authService = authService;
+        }
+
+        // 0. CẤP CSRF TOKEN CHO FORM (Đăng nhập / Đặt hàng)
+        [HttpGet("csrf-token")]
+        public IActionResult GetCsrfToken([FromServices] IAntiforgery antiforgery)
+        {
+            var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+            return Ok(new { csrfToken = tokens.RequestToken });
         }
 
         // 1. ĐĂNG KÝ
