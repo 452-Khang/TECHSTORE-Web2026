@@ -97,5 +97,15 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (args.Contains("--seed"))
+    {
+        await DbSeeder.SeedAsync(dbContext);
+        Console.WriteLine("Seed du lieu mau thanh cong!");
+        return;
+    }
+    await DbSeeder.SeedAsync(dbContext);
+}
 app.Run();
