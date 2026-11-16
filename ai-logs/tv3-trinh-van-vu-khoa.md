@@ -122,3 +122,19 @@
 - Tỷ lệ mã AI còn giữ lại (ước lượng): Chưa được người dùng đánh giá; mã mới và các chỉnh sửa trong phiên này do agent đề xuất, chưa có chỉnh sửa thủ công của người dùng được ghi nhận.
 - Điều học được đề xuất để tự kiểm tra: Giải thích vì sao thông tin role trong sessionStorage không cấp quyền server; cách route chờ API xác nhận trước khi render; phân biệt dữ liệu giao diện mẫu với đơn thật và phân biệt kiểm thử client bằng API giả lập với kiểm thử toàn hệ thống. Người dùng bổ sung điều thực tế học được sau khi đọc mã.
 - Git đề xuất sau khi người dùng review: `feat(TM-13): them giao dien quan tri va ket noi dang nhap admin`; footer `AI-assisted: Codex (OpenAI) [AI-07]`. Chưa thực hiện thao tác Git ghi dữ liệu.
+
+### [AI-08] Kiểm chứng route quản trị và chuẩn bị nhánh TM-04-quan-tri
+
+- Ngày / Người dùng: 2026-11-16 / Trịnh Văn Vũ Khoa — TV3.
+- Công cụ: Codex (OpenAI), Chrome headless qua Chrome DevTools Protocol, npm và Git.
+- Giai đoạn: Kiểm tra giao diện | Tài liệu | Git.
+- Task / Nhánh / Commit / PR: TM-04 / `feature/TM-04-quan-tri` / commit chứa mục nhật ký này; kế thừa commit triển khai `4c99a24` / Chưa tạo PR.
+- Mục đích: Xác nhận đăng nhập admin dẫn tới giao diện tại `/admin` và đưa kết quả đã kiểm chứng lên nhánh người dùng yêu cầu.
+- Prompt chính: Người dùng yêu cầu kiểm tra nhánh `feature/TM-04-quan_tri`, lắp giao diện quản trị vào `/admin`, sau đó yêu cầu “commit lên github cho tôi theo nhánh TM-04-quan-tri”.
+- Kết quả AI trả về: Xác nhận route đã nối sẵn `AdminAccess` → `AdminLayout` → `AdminOrdersPage`, không cần sửa mã frontend. Tạo nhánh mới `feature/TM-04-quan-tri` từ `4c99a24`, giữ nguyên lịch sử nhánh cũ và bổ sung nhật ký kiểm chứng.
+- Đánh giá kỹ thuật của agent: Giao diện và điều hướng admin hoạt động với phản hồi API giả lập theo controller hiện có; khách chưa đăng nhập và customer bị chặn. Đơn hàng/tổng quan tiếp tục dùng dữ liệu mẫu; chưa xác nhận xác thực với BackendApi/SQL Server thật. Người dùng cần tự đánh giá mã trước khi nộp.
+- Đã chỉnh sửa gì: Chỉ thêm mục AI-08 vào nhật ký; không sửa source, backend, CSDL, dependency hay hợp đồng API. Cài dependency theo lockfile từ cache và tạo bản build cục bộ; không đưa `node_modules`, `dist` hoặc ảnh kiểm tra vào Git.
+- Cách kiểm chứng: `npm ci --offline --cache /private/tmp/techstore-npm-cache --ignore-scripts --no-audit --no-fund` và `npm run build` thành công. Chrome headless kiểm tra bản production đạt 17 nhóm kiểm tra: đăng nhập/điều hướng/Bearer token, tải lại, tìm/lọc/chi tiết đơn mẫu, responsive 360/768/1024/1366 px, loading, 401/403, lỗi mạng/server/response và thử lại, liên kết quản trị, dữ liệu phiên sai kiểu và đăng xuất. Không có JavaScript exception chưa xử lý. Script/kết quả/ảnh lưu tạm tại `/private/tmp/techstore-admin-route-20261116-*`, ngoài repository. `git diff --check` thành công.
+- Chưa kiểm chứng: Đăng nhập và thu hồi token với backend/CSDL thật; môi trường chưa có .NET SDK và backend chưa chạy ở cổng 5292. API giả lập chỉ phục vụ kiểm tra trình duyệt, không thay thế API trong source.
+- Tỷ lệ mã AI còn giữ lại (ước lượng): Không phát sinh mã ứng dụng mới trong lần này; người dùng chưa đánh giá tỷ lệ của mã triển khai trước đó.
+- Điều học được đề xuất để tự kiểm tra: Phân biệt lỗi thiếu route với lỗi API xác nhận quyền; giải thích vì sao cần kiểm tra cả đăng nhập thành công và quyền truy cập `/admin`. Người dùng bổ sung điều thực tế học được sau khi đọc mã.
