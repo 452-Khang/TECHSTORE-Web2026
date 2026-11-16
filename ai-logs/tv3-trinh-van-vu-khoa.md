@@ -122,3 +122,16 @@
 - Tỷ lệ mã AI còn giữ lại (ước lượng): Chưa được người dùng đánh giá; mã mới và các chỉnh sửa trong phiên này do agent đề xuất, chưa có chỉnh sửa thủ công của người dùng được ghi nhận.
 - Điều học được đề xuất để tự kiểm tra: Giải thích vì sao thông tin role trong sessionStorage không cấp quyền server; cách route chờ API xác nhận trước khi render; phân biệt dữ liệu giao diện mẫu với đơn thật và phân biệt kiểm thử client bằng API giả lập với kiểm thử toàn hệ thống. Người dùng bổ sung điều thực tế học được sau khi đọc mã.
 - Git đề xuất sau khi người dùng review: `feat(TM-13): them giao dien quan tri va ket noi dang nhap admin`; footer `AI-assisted: Codex (OpenAI) [AI-07]`. Chưa thực hiện thao tác Git ghi dữ liệu.
+
+### [AI-08] Bổ sung hướng dẫn chạy Frontend trong README
+
+- Ngày / Người dùng: 2026-11-16 / Trịnh Văn Vũ Khoa — TV3.
+- Công cụ: Codex (OpenAI).
+- Giai đoạn: Tài liệu | Git.
+- Task / Nhánh: Hướng dẫn chạy Frontend / `feature/TM-04-quan_tri`, theo yêu cầu người dùng.
+- Prompt chính: “nhiệm vụ của tôi ghi cách chạy front end vào trong file readme bạn giúp tôi”; tiếp theo: “cập nhật lên nhánh feature/TM-04-quan_tri cho t”.
+- Kết quả: Thêm mục 5.1 trong README gốc về yêu cầu Node.js/npm, `npm ci`, `npm run dev`, các đường dẫn giao diện, chạy cùng Backend, cấu hình proxy và build/preview. Giải thích phần dùng dữ liệu mẫu và phần cần Backend/CSDL.
+- Phạm vi: Chỉ cập nhật README và mục nhật ký này; giữ nội dung có sẵn trên nhánh đích. Không mang các thay đổi khác từ develop sang nhánh.
+- Kiểm chứng: Đối chiếu lệnh, yêu cầu Node.js, cổng proxy và route với `frontend/package.json`, `frontend/vite.config.js`, `BackendApi/Properties/launchSettings.json` và `frontend/src/App.jsx`. Chạy `git diff --check`; chưa chạy lại ứng dụng vì chỉ sửa tài liệu.
+- Tỷ lệ nội dung AI: Phần hướng dẫn mới và mục nhật ký này do Codex soạn; chưa ghi nhận đánh giá của người dùng.
+- Điều học được đề xuất: Phân biệt chạy giao diện với dữ liệu mẫu và kiểm tra chức năng tài khoản cần Backend; chạy các lệnh npm trong thư mục `frontend/`.
