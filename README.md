@@ -17,7 +17,7 @@ ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến tr�
 | TV1 | Lê Đức Tiến         | Trưởng nhóm    |
 | TV2 | Lâm Thanh Phúc      | Backend        |
 | TV3 | Trinh Văn Vũ Khoa   | Frontend       |
-| TV4 | Tạ Nguyên Đăng Khoa | Cơ sở dữ liệu  |
+| TV4 | Tạ Nguyễn Đăng Khoa | Cơ sở dữ liệu  |
 | TV5 | Lê Khang            | Git & kiểm thử |
 
 ## 4. Yêu cầu cài đặt
@@ -174,13 +174,13 @@ Mở địa chỉ `Local` hiển thị trong Terminal, thường là `http://loc
 
 Các đường dẫn để kiểm tra:
 
-| Đường dẫn | Nội dung |
-| --- | --- |
-| `/` | Trang chủ |
-| `/san-pham` | Danh sách sản phẩm |
-| `/dang-ky` | Đăng ký tài khoản |
+|  Đường dẫn   | Nội dung  |
+| ------------ | --------- |
+| `/`          | Trang chủ |
+| `/san-pham`  | Danh sách sản phẩm |
+| `/dang-ky`   | Đăng ký tài khoản |
 | `/dang-nhap` | Đăng nhập |
-| `/admin` | Trang quản trị, cần đăng nhập bằng tài khoản admin hợp lệ |
+| `/admin`     | Trang quản trị, cần đăng nhập bằng tài khoản admin hợp lệ |
 
 Trang chủ và danh sách sản phẩm hiện dùng dữ liệu mẫu nên có thể xem khi chưa chạy Backend. Đăng ký, đăng nhập, đăng xuất và xác nhận quyền admin cần Backend và CSDL hoạt động.
 
