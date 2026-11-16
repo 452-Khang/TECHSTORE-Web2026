@@ -145,7 +145,78 @@ Dữ liệu mẫu dự kiến theo yêu cầu đề tài:
 - Không cần chạy lại `dotnet ef migrations add InitialCreate` khi thiết lập dự án trên máy khác.
 - Sau khi pull mã nguồn mới có Migration, chạy `dotnet ef database update`.
 - Khi gặp lỗi kết nối SQL Server, kiểm tra tên instance trong `.env`.
-- Không commit mật khẩu hoặc chuỗi kết nối chứa thông tin bí mật.## 6. Tài khoản demo
+- Không commit mật khẩu hoặc chuỗi kết nối chứa thông tin bí mật.
+
+### 5.5. Cài đặt và chạy Frontend (TV3 – Trinh Văn Vũ Khoa)
+
+Frontend sử dụng React, Tailwind CSS và Vite, nằm trong thư mục `frontend/`.
+
+**Yêu cầu:** Cài Node.js **22.12 trở lên** và npm (đi kèm Node.js). Kiểm tra phiên bản bằng:
+
+```sh
+node --version
+npm --version
+```
+
+**Bước 1: Cài thư viện và khởi chạy Frontend**
+
+Mở Terminal tại thư mục gốc `TECHSTORE-Web2026`, sau đó chạy:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+`npm ci` cài đúng phiên bản thư viện trong `package-lock.json`. Những lần chạy tiếp theo chỉ cần `npm run dev`; chạy lại `npm ci` khi lockfile thay đổi.
+
+Mở địa chỉ `Local` hiển thị trong Terminal, thường là `http://localhost:5173/`. Nếu cổng 5173 đang được sử dụng, Vite sẽ chọn cổng khác. Giữ Terminal đang chạy và nhấn `Ctrl+C` để dừng.
+
+Các đường dẫn để kiểm tra:
+
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `/` | Trang chủ |
+| `/san-pham` | Danh sách sản phẩm |
+| `/dang-ky` | Đăng ký tài khoản |
+| `/dang-nhap` | Đăng nhập |
+| `/admin` | Trang quản trị, cần đăng nhập bằng tài khoản admin hợp lệ |
+
+Trang chủ và danh sách sản phẩm hiện dùng dữ liệu mẫu nên có thể xem khi chưa chạy Backend. Đăng ký, đăng nhập, đăng xuất và xác nhận quyền admin cần Backend và CSDL hoạt động.
+
+**Bước 2: Chạy cùng Backend để kiểm tra chức năng tài khoản**
+
+Sau khi cấu hình CSDL theo mục 5.2, mở Terminal thứ hai tại thư mục gốc `TECHSTORE-Web2026` và chạy:
+
+```sh
+cd BackendApi
+dotnet run --launch-profile http
+```
+
+Vite đã cấu hình chuyển tiếp request `/api` tới `http://localhost:5292`, đúng với profile `http` của Backend. Với cấu hình mặc định, không cần tạo file môi trường cho Frontend.
+
+Nếu Backend chạy ở địa chỉ khác, tạo file `frontend/.env.local` và đặt `API_PROXY_TARGET` bằng địa chỉ Backend thực tế, ví dụ:
+
+```dotenv
+API_PROXY_TARGET=http://localhost:5292
+```
+
+Khởi động lại `npm run dev` sau khi thay đổi cấu hình.
+
+**Build và xem thử bản production (tùy chọn)**
+
+Trong thư mục `frontend/`, chạy:
+
+```sh
+npm run build
+npm run preview
+```
+
+Kết quả build nằm trong `frontend/dist/`. Mở địa chỉ `Local` mà lệnh preview hiển thị, thường là `http://localhost:4173/`. Proxy `/api` cũng áp dụng khi preview. Khi triển khai thư mục `dist/` lên hosting, cần cấu hình chuyển tiếp `/api` tới Backend và fallback các đường dẫn Frontend về `index.html`.
+
+Chi tiết cấu trúc giao diện và cách kiểm tra từng chức năng: [frontend/README.md](frontend/README.md).
+
+## 6. Tài khoản demo
 
 | Vai trò    | Email | Mật khẩu |
 | ---------- | ----- | -------- |
