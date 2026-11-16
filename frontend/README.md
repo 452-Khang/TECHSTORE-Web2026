@@ -183,6 +183,12 @@ npm run build
 
 `tests/catalog.test.js` kiểm tra tham số request, từ khóa có ký tự đặc biệt, 12 sản phẩm/trang, trang cuối/rỗng/vượt giới hạn, metadata/response sai, lỗi HTTP/mất mạng/timeout, hủy request, ID danh mục và giữ URL khi phân trang. Không cần cài thêm dependency test.
 
+Sau khi build, chạy `npm run test:browser` để kiểm tra trên Chrome headless với API giả lập ở localhost. Mặc định dùng Chrome tại `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`; máy khác đặt `CHROME_BIN` tới executable Chrome/Chromium. Script chỉ phục vụ bản `frontend/dist`, dữ liệu kiểm thử nằm trong script, profile tạm nằm trong `frontend/node_modules/.cache` và được dọn khi xong; không cần backend hay tài khoản thật.
+
+Kiểm chứng ngày **16/11/2026**: `npm run build` đạt; **15/15** bài `npm test` đạt; Chrome kiểm tra 1366×900 và 360×800 đạt. Các luồng được kiểm tra: trang 2 đủ 12 thẻ, trang cuối, ảnh lỗi, giữ bộ lọc khi chuyển trang/reload/Back/Forward, giá sai và focus, sắp xếp/về trang 1, tìm kiếm từ header, không kết quả, slug danh mục → ID thật, danh mục sai, trang vượt giới hạn, lỗi API sản phẩm/danh mục và thử lại. Không có tràn ngang hoặc exception JavaScript. **Đây là kiểm thử với API giả lập theo hợp đồng trên; chưa kiểm chứng backend/CSDL thật.**
+
+Ghi nhận hỗ trợ AI trong phạm vi TV3: phân tích hai nhiệm vụ trong PDF, xây dựng adapter API và bộ lọc URL, thêm kiểm thử và chạy xác minh. Các thay đổi mã nguồn/tài liệu/kiểm thử chỉ nằm trong `frontend/`.
+
 Kiểm tra tích hợp khi API sẵn sàng: mở URL có đủ bộ lọc → trang 2 → reload → Back/Forward → đổi giá/danh mục/từ khóa (về trang 1); thử không có kết quả, trang vượt giới hạn, giá từ lớn hơn đến, mất kết nối và thử lại. Đối chiếu Network chỉ gửi `pageSize=12`, danh mục gửi ID thật và response chỉ chứa trang cần xem. Kiểm tra 360 px/1366 px, bàn phím và ảnh lỗi.
 
 ## Giao diện đăng ký, đăng nhập — TM-04, công việc 1 ngày 4
