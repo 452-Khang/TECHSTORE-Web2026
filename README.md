@@ -40,8 +40,8 @@ git checkout develop
 **Công nghệ sử dụng:**
 
 - SQL Server LocalDB hoặc SQL Server Express
-- Entity Framework Core 11.0.0
-- ASP.NET Core Web API (.NET 11)
+- Entity Framework Core 10.0.0
+- ASP.NET Core Web API (.NET 10)
 - Phương pháp Code First Migration
 
 **Bước 1: Cấu hình kết nối SQL Server**
