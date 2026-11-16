@@ -2,7 +2,7 @@
 
 Layout chung responsive kế thừa phần việc ngày 2. Phần TV3 trong tài liệu `Ngay03_Thu4_Tuan1_01_ThuongMaiDienTu.pdf`: dựng trang chủ tĩnh có sản phẩm mới và sản phẩm theo danh mục bằng dữ liệu giả; tạo thẻ sản phẩm dùng lại cho TM-02, TM-03; kiểm tra ở 360 px và 1366 px. Nội dung được chuyển từ ví dụ bán sách trong tài liệu sang đồ điện tử theo đề tài TECHSTORE của nhóm.
 
-React + Tailwind theo `docs/de-cuong.md`; Vite chạy frontend độc lập. Giao diện giữ bố cục và màu sắc từ [wireframe của nhóm](../docs/wireframes/trangchu.png). Trang chủ dùng dữ liệu giả; hai trang tài khoản gọi API xác thực có sẵn của TV2.
+React + Tailwind; Vite chạy frontend độc lập. Trang chủ dùng dữ liệu giả; danh sách sản phẩm gọi API tìm kiếm/phân trang; hai trang tài khoản gọi API xác thực. Phạm vi lần cập nhật ngày 7 chỉ gồm hai nhiệm vụ TV3 và các tệp trong `frontend/`.
 
 Ngày 4, công việc **1** của TV3 trong `Ngay04_Thu5_Tuan1_01_ThuongMaiDienTu (1).pdf`: giao diện đăng ký/đăng nhập theo layout chung và hiển thị lỗi kiểm tra dữ liệu từ server. Hai trang dùng lại header, menu và footer hiện có.
 
@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Local mà Vite in ra, thường là `http://localhost:5173/`. Trang `/` là `HomePage` của TM-01; `/san-pham` là khung danh sách TM-02.
+Mở địa chỉ Local mà Vite in ra, thường là `http://localhost:5173/`. Trang `/` là `HomePage` của TM-01; `/san-pham` là trang tìm kiếm/lọc/phân trang TM-02 (cần API sản phẩm).
 
 Build và xem bản production:
 
@@ -53,10 +53,12 @@ src/
   data/mockProducts.js       # 20 sản phẩm giả thuộc 5 danh mục
   pages/
     HomePage.jsx            # Banner, danh mục, 4 sản phẩm mới và các khối theo danh mục
-    ProductListPage.jsx     # Khung danh sách TM-02, dùng ProductCard và dữ liệu mẫu
+    ProductListPage.jsx     # TM-02: bộ lọc URL, kết quả API, phân trang server
     AuthPage.jsx            # Form đăng ký hoặc đăng nhập theo route
     IntegrationPreviewPage.jsx # Điểm đến tạm để kiểm tra liên kết layout
   services/
+    ProductService.js       # GET products/categories, 12 sản phẩm/trang, hủy request và xử lý lỗi
+    catalogQuery.js         # Đọc/ghi bộ lọc URL, kiểm tra khoảng giá
     authApi.js              # Gọi API đăng ký/đăng nhập/đăng xuất, chuẩn hóa lỗi ASP.NET
     authSession.js          # Lưu phiên, thông báo cập nhật và hook dùng chung cho header
   App.jsx                   # Route trang chủ, danh sách, tài khoản và các điểm đến tạm
@@ -115,22 +117,73 @@ import ProductCard from './components/products/ProductCard.jsx';
 | Yêu thích | `/yeu-thich` |
 | Khuyến mãi | `/khuyen-mai` |
 
-Đường dẫn và slug nằm trong `src/config/storefront.js`. `/san-pham` dùng `ProductListPage`; các URL tìm kiếm/danh mục được xem trước trên dữ liệu giả. `IntegrationPreviewPage` tiếp tục làm điểm đến tạm cho chi tiết sản phẩm, giỏ hàng và các liên kết chưa có trang thật.
+Đường dẫn và slug nằm trong `src/config/storefront.js`. `/san-pham` dùng `ProductListPage`; các URL tìm kiếm/danh mục gọi API sản phẩm. Header tìm kiếm giữ bộ lọc đang áp dụng và đưa về trang 1. `IntegrationPreviewPage` tiếp tục làm điểm đến tạm cho chi tiết sản phẩm, giỏ hàng và các liên kết chưa có trang thật.
 
-Tên, giá và ngày tạo trong `mockProducts.js` là dữ liệu giả dùng chung cho TM-01 và khung TM-02. Ảnh SVG là hình minh họa theo loại sản phẩm, không phải ảnh của nhà sản xuất; banner giữ ô minh họa theo wireframe. Giỏ hàng mặc định hiển thị `0` và chưa có nghiệp vụ giỏ hàng.
+Tên, giá và ngày tạo trong `mockProducts.js` là dữ liệu giả của TM-01; TM-02 đã chuyển sang API từ ngày 7. Ảnh SVG là hình minh họa theo loại sản phẩm, không phải ảnh của nhà sản xuất; banner giữ ô minh họa theo wireframe. Giỏ hàng mặc định hiển thị `0` và chưa có nghiệp vụ giỏ hàng.
 
-Phần ngày 3 triển khai trang chủ TM-01 và các component sản phẩm. Ngày 4 bổ sung hai trang tài khoản TM-04. Ngày 5 thêm khung danh sách TM-02; phần TM-02 hoàn chỉnh, TM-03, giỏ hàng, đặt hàng và quản trị vẫn chờ các bước triển khai tiếp theo.
+Phần ngày 3 triển khai trang chủ TM-01 và các component sản phẩm. Ngày 4 bổ sung hai trang tài khoản TM-04. Ngày 5 thêm khung TM-02; ngày 7 chuyển TM-02 sang API tìm/lọc/sắp xếp/phân trang. Chi tiết sản phẩm, giỏ hàng và đặt hàng chưa thuộc lần cập nhật này.
 
-## Khung trang danh sách — TM-02, công việc 2 ngày 5
+## TM-02 — Công việc 1 và 2 TV3, ngày 7
 
-`ProductListPage` dùng `StoreLayout` và `ProductCard` hiện có, bám bố cục breadcrumb, tiêu đề, cột danh mục và lưới sản phẩm của [wireframe danh sách](../docs/wireframes/danhsach_timkiem.png). Lưới có 1 cột dưới 640 px, 2 cột từ 640 px và 3 cột từ 1024 px; dưới 768 px, danh mục chuyển lên trên lưới.
+Nguồn yêu cầu: phần **TV3 – Frontend lead**, trang 2–3, `Ngay07_Thu3_Tuan2_01_ThuongMaiDienTu.pdf`. Chuyển “12 sách/trang” sang **12 sản phẩm/trang** theo TECHSTORE. Nhánh: `feature/TM-02-tim-kiem`.
 
-- `/san-pham`: hiển thị 20 sản phẩm mẫu, ảnh, tên, giá VND và liên kết chi tiết.
-- `/san-pham?danhMuc=laptop`: xem trước danh mục từ menu hoặc liên kết trên trang chủ.
-- `/san-pham?q=Sony`: xem trước tìm kiếm theo tên, không phân biệt chữ hoa/thường, trên mảng dữ liệu mẫu. Có thể kết hợp `q` với `danhMuc`; chuyển danh mục ở cột bên giữ nguyên từ khóa.
-- Trạng thái danh mục, tiêu đề và số sản phẩm lấy từ URL nên được khôi phục khi tải lại hoặc dùng Back/Forward. Slug danh mục không hợp lệ trở về danh sách tất cả. Không có kết quả sẽ hiện thông báo và liên kết xem tất cả sản phẩm.
+1. `ProductService.search(keyword, categoryId, minPrice, maxPrice, sort, page, { signal }?)` gửi tham số tới server. Frontend hiển thị đúng trang server trả về, không lọc/sắp xếp/cắt trang trên mảng mẫu; tổng kết quả lấy từ `totalCount`.
+2. `/san-pham` có form từ khóa, danh mục, giá từ/đến theo VND, sắp xếp và điều hướng trang. URL là nguồn trạng thái; submit bộ lọc về trang 1, chuyển trang giữ tất cả điều kiện. Tải lại và Back/Forward khôi phục các ô và kết quả tương ứng. Header tìm kiếm cũng giữ các điều kiện khi đổi từ khóa.
 
-Đây là khung frontend của công việc hôm nay. Chưa gọi API sản phẩm, chưa có lọc khoảng giá, sắp xếp hay phân trang phía server theo đặc tả TM-02 đầy đủ. Khi tích hợp, thay nguồn `mockProducts` bằng kết quả từ API và bổ sung các điều khiển tương ứng. Nhánh này không triển khai chi tiết sản phẩm TM-03, nghiệp vụ giỏ hàng hoặc backend/CSDL.
+Giữ layout và thẻ sản phẩm hiện có: 1 cột dưới 640 px, 2 cột từ 640 px, 3 cột từ 1024 px; bộ lọc lên trên kết quả dưới 768 px. Label gắn với từng ô, khoảng giá sai có thông báo và focus ô cần sửa; phân trang dùng liên kết thật, `aria-current` và trạng thái tải có `role="status"`. API lỗi có nút thử lại; request cũ bị hủy khi đổi URL/rời trang, không ghi đè kết quả mới. Timeout 15 giây bao gồm đọc response. Ảnh thiếu/lỗi dùng ô ảnh minh họa hiện có.
+
+Ví dụ URL:
+
+```text
+/san-pham
+/san-pham?keyword=tai+nghe&categoryId=7&minPrice=0&maxPrice=3000000&sort=price-asc&page=2
+/san-pham?q=Sony
+/san-pham?danhMuc=laptop
+```
+
+`q` và `danhMuc` tiếp tục nhận liên kết cũ từ trang chủ/menu. Slug danh mục được đối chiếu với API danh mục để lấy **ID thật**; URL phân trang sau đó dùng `categoryId`. Danh mục không tồn tại báo rõ, không tự chuyển thành tất cả sản phẩm. Trang vượt giới hạn cho liên kết về trang đầu và giữ bộ lọc. Giá trống là không giới hạn, `0` là giá hợp lệ; giá âm, số lẻ hoặc từ lớn hơn đến bị từ chối. Page không hợp lệ trở về 1; sort không hỗ trợ dùng `newest`.
+
+### Hợp đồng API tích hợp đề xuất
+
+**Chưa xác nhận với backend thật.** Theo yêu cầu chỉ truy cập `frontend/`, lần làm này không đọc/sửa backend hoặc CSDL. Người dùng giao chọn phương án API; đây là hợp đồng frontend chọn để TV2/TV4 đối chiếu, không khẳng định backend hiện có các endpoint này. Nếu backend dùng tên khác, điều chỉnh adapter `src/services/ProductService.js` theo hợp đồng thống nhất. Không đưa API giả hoặc fallback dữ liệu mẫu vào trang danh sách.
+
+- `GET /api/products`: `keyword`, `categoryId`, `minPrice`, `maxPrice` chỉ gửi khi có giá trị; luôn gửi `sort`, `page` (bắt đầu từ 1) và `pageSize=12`.
+- Sort: `newest`, `price-asc`, `price-desc`, `name-asc`. Server cần thứ tự phụ ổn định (ví dụ ID) để phân trang không bị lặp/bỏ sót khi giá hoặc tên trùng nhau.
+- `GET /api/categories`: mảng `{ id, name, slug }`; `id` là số nguyên dương hoặc chuỗi ID, `slug` cần khớp các liên kết menu hiện có như `laptop`, `dien-thoai`, `tai-nghe`, `phu-kien`, `o-cung`.
+- Response tìm kiếm có dạng bên dưới. Có thể bọc cả response tìm kiếm hoặc danh mục bằng `{ "success": true, "data": ... }`.
+
+```json
+{
+  "items": [
+    {
+      "id": 13,
+      "slug": "tai-nghe-sony-wh-ch720n",
+      "name": "Tai nghe Sony WH-CH720N",
+      "price": 2490000,
+      "imageUrl": "/uploads/products/sony.png"
+    }
+  ],
+  "totalCount": 13,
+  "page": 2,
+  "pageSize": 12
+}
+```
+
+`price` là số VND; `imageUrl` và `slug` có thể thiếu (ảnh minh họa và ID làm đích liên kết chi tiết). URL ảnh tương đối được tính trên origin frontend; khi server dùng `/uploads/...`, môi trường chạy cần phục vụ/proxy đường dẫn đó hoặc trả URL ảnh đầy đủ. Response phải chứa đúng số phần tử của trang theo `totalCount`; kết quả rỗng hoặc trang vượt giới hạn trả `items: []`, giữ page đã yêu cầu. ID trùng, thiếu trường, giá sai kiểu, mảng chưa phân trang hoặc metadata không khớp được báo lỗi thay vì hiển thị sai số lượng. HTTP 4xx có thể trả `{ "message": "..." }`; 5xx/mất mạng/HTML trả thông báo tiếng Việt dự phòng.
+
+Base URL dùng `VITE_API_BASE_URL` hoặc `/api`, dùng lại Vite proxy hiện có (`API_PROXY_TARGET`). Bộ lọc/tìm kiếm thực tế phụ thuộc API và dữ liệu server của TV2/TV4. Kiểm tra chỉ mục/tham số hóa SQL thuộc backend; frontend chỉ mã hóa query bằng `URLSearchParams`.
+
+### Kiểm tra
+
+```sh
+cd frontend
+npm test
+npm run build
+```
+
+`tests/catalog.test.js` kiểm tra tham số request, từ khóa có ký tự đặc biệt, 12 sản phẩm/trang, trang cuối/rỗng/vượt giới hạn, metadata/response sai, lỗi HTTP/mất mạng/timeout, hủy request, ID danh mục và giữ URL khi phân trang. Không cần cài thêm dependency test.
+
+Kiểm tra tích hợp khi API sẵn sàng: mở URL có đủ bộ lọc → trang 2 → reload → Back/Forward → đổi giá/danh mục/từ khóa (về trang 1); thử không có kết quả, trang vượt giới hạn, giá từ lớn hơn đến, mất kết nối và thử lại. Đối chiếu Network chỉ gửi `pageSize=12`, danh mục gửi ID thật và response chỉ chứa trang cần xem. Kiểm tra 360 px/1366 px, bàn phím và ảnh lỗi.
 
 ## Giao diện đăng ký, đăng nhập — TM-04, công việc 1 ngày 4
 

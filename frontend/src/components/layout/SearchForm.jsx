@@ -5,12 +5,17 @@ export default function SearchForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const query = location.pathname === paths.products ? searchParams.get('q') ?? '' : '';
+  const query = location.pathname === paths.products ? searchParams.get('keyword') ?? searchParams.get('q') ?? '' : '';
 
   function handleSubmit(event) {
     event.preventDefault();
     const query = String(new FormData(event.currentTarget).get('q') ?? '').trim();
-    const search = query ? `?${new URLSearchParams({ q: query })}` : '';
+    const params = location.pathname === paths.products ? new URLSearchParams(searchParams) : new URLSearchParams();
+    params.delete('q');
+    params.delete('page');
+    if (query) params.set('keyword', query);
+    else params.delete('keyword');
+    const search = params.size ? `?${params}` : '';
     navigate(`${paths.products}${search}`);
   }
 

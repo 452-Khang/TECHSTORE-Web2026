@@ -34,7 +34,7 @@ function ProductImage({ src, alt }) {
 export default function ProductCard({ product }) {
   return (
     <article className="product-card">
-      <Link className="product-card-link" to={`${paths.products}/${product.slug}`}>
+      <Link className="product-card-link" to={`${paths.products}/${encodeURIComponent(product.slug)}`}>
         <ProductImage key={product.image} src={product.image} alt={product.imageAlt ?? product.name} />
         <div className="product-copy">
           <h3>{product.name}</h3>
