@@ -15,7 +15,7 @@ ASP.NET Core MVC (.NET 8), Razor, Entity Framework Core, SQL Server, kiến trú
 | TV1 | Lê Đức Tiến | Trưởng nhóm |
 | TV2 | Lâm Thanh Phúc | Backend |
 | TV3 | Trinh Văn Vũ Khoa | Frontend |
-| TV4 | Tạ Nguyên Đăng Khoa | Cơ sở dữ liệu |
+| TV4 | Tạ Nguyễn Đăng Khoa | Cơ sở dữ liệu |
 | TV5 | Lê Khang | Git & kiểm thử |
 
 ## 4. Yêu cầu cài đặt
