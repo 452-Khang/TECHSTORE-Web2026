@@ -20,7 +20,7 @@ namespace BackendApi.Services
 
             try
             {
-                // 1. Đọc giỏ hàng hiện tại của user
+                // 1. Đọc giỏ hàng hiện tại của người dùng
                 var cartItems = await _context.CartItems
                     .Include(c => c.Product)
                     .Where(c => c.UserId == userId)
@@ -40,21 +40,27 @@ namespace BackendApi.Services
                             $"Sản phẩm '{item.Product?.Title ?? "Không xác định"}' đã ngừng kinh doanh.");
                     }
 
+                    if (item.Product.Stock <= 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"Sản phẩm '{item.Product.Title}' đã hết hàng.");
+                    }
+
                     if (item.Product.Stock < item.Quantity)
                     {
                         throw new InvalidOperationException(
-                            $"Sách '{item.Product.Title}' không đủ tồn kho (hiện còn {item.Product.Stock} cuốn).");
+                            $"Sản phẩm '{item.Product.Title}' không đủ tồn kho (chỉ còn {item.Product.Stock} sản phẩm, bạn đang đặt {item.Quantity}).");
                     }
                 }
 
-                // 3. Tạo đơn hàng (orders)
+                // 3. Tạo đơn hàng với trạng thái "Chờ xác nhận"
                 var order = new Order
                 {
                     UserId = userId,
                     ReceiverName = request.ReceiverName.Trim(),
                     ReceiverPhone = request.ReceiverPhone.Trim(),
                     ShippingAddress = request.ShippingAddress.Trim(),
-                    Status = "pending",
+                    Status = "Chờ xác nhận",
                     PaymentMethod = request.PaymentMethod,
                     CreatedAt = DateTime.UtcNow
                 };
@@ -62,7 +68,7 @@ namespace BackendApi.Services
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
-                // 4. Tạo chi tiết đơn hàng (order_items) & trừ tồn kho
+                // 4. Tạo chi tiết đơn hàng & trừ tồn kho
                 var orderItems = new List<OrderItem>();
                 var itemDtos = new List<OrderItemResponseDto>();
                 decimal totalAmount = 0;
@@ -70,6 +76,7 @@ namespace BackendApi.Services
                 foreach (var item in cartItems)
                 {
                     var product = item.Product!;
+
                     orderItems.Add(new OrderItem
                     {
                         OrderId = order.Id,
@@ -92,9 +99,8 @@ namespace BackendApi.Services
 
                 _context.OrderItems.AddRange(orderItems);
 
-                // 5. Xóa sạch giỏ hàng
+                // 5. Xóa giỏ hàng & xác nhận Transaction
                 _context.CartItems.RemoveRange(cartItems);
-
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
