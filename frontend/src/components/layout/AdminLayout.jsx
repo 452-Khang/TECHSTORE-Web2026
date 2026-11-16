@@ -3,17 +3,17 @@ import { Link, Outlet, useOutletContext, useNavigate } from 'react-router-dom';
 import { paths } from '../../config/storefront.js';
 import { AuthApiError, logoutAccount } from '../../services/authApi.js';
 import { clearAuthSession, useAuthSession } from '../../services/authSession.js';
+import StoreIcon from '../StoreIcon.jsx';
 
 const navigation = [
-  { label: 'Tổng quan', symbol: '◫', href: '#admin-tong-quan' },
-  { label: 'Đơn hàng', symbol: '▣', href: '#admin-don-hang', active: true },
-  { label: 'Sản phẩm', symbol: '▦' },
-  { label: 'Khách hàng', symbol: '♙' },
-  { label: 'Danh mục', symbol: '▤' },
-  { label: 'Cài đặt', symbol: '⚙' },
+  { label: 'Tổng quan', icon: 'dashboard', href: '#admin-tong-quan' },
+  { label: 'Đơn hàng', icon: 'orders', href: '#admin-don-hang', active: true },
+  { label: 'Sản phẩm', icon: 'products' },
+  { label: 'Khách hàng', icon: 'users' },
+  { label: 'Danh mục', icon: 'list' },
+  { label: 'Cài đặt', icon: 'settings' },
 ];
 
-// AI-assisted [AI-07]: Layout riêng theo docs/wireframes/quantri.png.
 export default function AdminLayout() {
   const { adminName } = useOutletContext();
   const session = useAuthSession();
@@ -91,11 +91,11 @@ export default function AdminLayout() {
                 <li key={item.label}>
                   {item.href ? (
                     <a className={'admin-nav-item' + (item.active ? ' is-active' : '')} href={item.href} aria-current={item.active ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
-                      <span className="admin-nav-symbol" aria-hidden="true">{item.symbol}</span>{item.label}
+                      <StoreIcon name={item.icon} size={18} className="admin-nav-symbol" />{item.label}
                     </a>
                   ) : (
                     <button className="admin-nav-item" type="button" disabled title="Chưa khả dụng">
-                      <span className="admin-nav-symbol" aria-hidden="true">{item.symbol}</span>{item.label}
+                      <StoreIcon name={item.icon} size={18} className="admin-nav-symbol" />{item.label}
                       <span className="sr-only"> — Chưa khả dụng</span>
                     </button>
                   )}

@@ -1,4 +1,3 @@
-// AI-assisted [AI-07]: Dữ liệu minh họa từ wireframe, không phải đơn hàng CSDL.
 export const adminPreviewOrders = [
   { id: 'DH0128', customer: 'Nguyễn Văn A', date: '2026-11-09', total: 15990000, status: 'pending' },
   { id: 'DH0127', customer: 'Trần Thị B', date: '2026-11-09', total: 1690000, status: 'shipping' },

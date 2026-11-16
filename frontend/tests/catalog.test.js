@@ -2,6 +2,26 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ProductApiError, ProductService } from '../src/services/ProductService.js';
 import { catalogSearchParams, readCatalogQuery, validatePriceRange } from '../src/services/catalogQuery.js';
+import { categoryPath } from '../src/config/storefront.js';
+
+test('Submenu filters survive category resolution and pagination, including zero and encoded keywords', () => {
+  const url = new URL(categoryPath('phu-kien', { keyword: 'Cáp sạc & Hub', minPrice: 0, maxPrice: 1000000 }), 'http://localhost');
+  const query = readCatalogQuery(url.searchParams);
+  assert.equal(url.pathname, '/san-pham');
+  assert.equal(query.categorySlug, 'phu-kien');
+  assert.equal(query.keyword, 'Cáp sạc & Hub');
+  assert.equal(query.minPrice, '0');
+  assert.equal(query.maxPrice, '1000000');
+  const next = readCatalogQuery(catalogSearchParams(query, { categoryId: '20', page: 2 }));
+  assert.equal(next.keyword, query.keyword);
+  assert.equal(next.categoryId, '20');
+  assert.equal(next.minPrice, '0');
+  assert.equal(next.maxPrice, '1000000');
+  assert.equal(next.page, 2);
+  const unbounded = new URL(categoryPath('laptop', { minPrice: 30000000 }), 'http://localhost');
+  assert.equal(unbounded.searchParams.has('maxPrice'), false);
+  assert.equal(validatePriceRange(readCatalogQuery(unbounded.searchParams).minPrice, ''), '');
+});
 
 const product = (id) => ({ id, name: `Sản phẩm ${id}`, price: id * 1000, imageUrl: '/images/product.png' });
 const result = (page = 1, totalCount = 25) => ({

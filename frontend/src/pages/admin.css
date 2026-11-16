@@ -1,5 +1,9 @@
-/* AI-assisted [AI-07]: Giao diện quản trị theo wireframe có sẵn trong repo. */
+.admin-shell, .admin-access-page { --color-ink: #172033; --color-muted: #64748b; --color-line: #dbe2ec; --color-surface: #f5f7fb; --color-hero: #eef4ff; color: var(--color-ink); }
 .admin-shell { min-height: 100dvh; background: var(--color-surface); }
+.admin-shell .primary-button, .admin-access-page .primary-button { background: var(--color-brand); }
+.admin-shell .primary-button:hover, .admin-access-page .primary-button:hover { background: #1d4ed8; }
+.admin-shell .logout-button, .admin-access-page .logout-button { border-color: var(--color-line); color: var(--color-brand); }
+.admin-shell .logout-button:hover, .admin-access-page .logout-button:hover { background: var(--color-hero); }
 .admin-header { position: relative; z-index: 5; display: flex; min-height: 80px; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 30px; border-bottom: 1px solid var(--color-line); background: white; }
 .admin-header .brand small { color: var(--color-muted); font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .admin-header-actions { display: flex; min-width: 0; align-items: center; gap: 12px; }
@@ -30,6 +34,7 @@
 .admin-stat-card { min-width: 0; padding: 16px; border: 1px solid var(--color-line); border-radius: 12px; background: white; }
 .admin-stat-card h2 { color: #5c7090; font-size: 11px; line-height: 18px; font-weight: 600; }
 .admin-stat-value { margin-block: 14px; overflow-wrap: anywhere; font-size: clamp(21px, 2.2vw, 29px); line-height: 36px; font-weight: 700; letter-spacing: -.5px; }
+.admin-stat-card:last-child .admin-stat-value { font-size: clamp(18px, 1.6vw, 25px); }
 .admin-stat-note { display: inline-block; min-width: 114px; max-width: 100%; padding: 5px 12px; border-radius: 100px; text-align: center; font-size: 10px; line-height: 16px; }
 .admin-stat-blue, .admin-status-shipping { background: #eef4ff; color: var(--color-brand); }
 .admin-stat-yellow, .admin-status-pending { background: #fef3c7; color: #92400e; }
