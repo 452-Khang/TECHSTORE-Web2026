@@ -64,3 +64,41 @@ Mở file **`ai-logs/tv2-lam-thanh-phuc`** ở thư mục gốc và nối tiếp
 - **Kiểm thử thực tế:** Chạy thử `POST /api/auth/register` trên Swagger và kiểm tra trực tiếp bảng `users` trong SQL Server:
   - Dữ liệu sai định dạng / mật khẩu yếu / email trùng $\rightarrow$ Trả về HTTP 400 kèm thông báo lỗi tiếng Việt rõ ràng.
   - Dữ liệu hợp lệ $\rightarrow$ Trả về HTTP 200, lưu thành công vào SQL Server với `password_hash` dạng chuỗi băm BCrypt (`$2a$11$...`).
+
+
+# Tuần 2
+
+Ngày 6 – Thứ 2, Tuần 2: Rà soát bảo mật TM-04 & Thiết kế Transaction đặt hàng TM-06
+
+- **Người thực hiện:** Lâm Thành Phúc (TV2 – Backend Lead)
+- **Nhiệm vụ:**
+  1. Rà soát bảo mật `[TM-04]` (gộp thông báo lỗi đăng nhập, bổ sung CSRF Token).
+  2. Thiết kế `OrderService.PlaceOrderAsync()` xử lý đặt hàng trong 1 Transaction (`[TM-06]`).
+  3. Viết mã giả và chia checklist cho thẻ Trello `[TM-06]`.
+
+### 1. Câu hỏi (Prompt) đã dùng với AI
+- *"Cách sử dụng Transaction trong Entity Framework Core (.NET 10) khi thực hiện nhiều bước ghi dữ liệu liên tiếp (tạo đơn hàng, tạo chi tiết đơn hàng, trừ tồn kho và xóa giỏ hàng) để đảm bảo tính nguyên tử (Atomicity)."*
+- *"Viết mã giả (Pseudocode) cho luồng `placeOrder(userId, orderInput)` có kiểm tra tồn kho và rollback khi gặp lỗi."*
+
+### 2. Mã giả thiết kế (`placeOrder`)
+```text
+FUNCTION placeOrder(userId, orderInput):
+    VALIDATE receiverName, receiverPhone, shippingAddress, paymentMethod
+    BEGIN TRANSACTION
+    TRY:
+        cartItems <- SELECT cart_items JOIN products WHERE user_id = userId
+        IF cartItems IS EMPTY -> THROW "Giỏ hàng trống"
+        FOR EACH item IN cartItems:
+            IF item.product.is_active == FALSE OR item.product.stock < item.quantity -> THROW "Không đủ tồn kho"
+        newOrder <- INSERT INTO orders (user_id, receiver_name, receiver_phone, shipping_address, status="pending", payment_method)
+        SAVE_CHANGES()
+        FOR EACH item IN cartItems:
+            INSERT INTO order_items (order_id=newOrder.id, product_id, quantity, unit_price=item.product.price)
+            UPDATE products SET stock = stock - item.quantity WHERE id = item.product_id
+        DELETE FROM cart_items WHERE user_id = userId
+        SAVE_CHANGES()
+        COMMIT TRANSACTION
+    CATCH error:
+        ROLLBACK TRANSACTION
+        RETHROW error
+END FUNCTION
