@@ -7,7 +7,7 @@ Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện
 Ba phân hệ: Khách vãng lai, Khách hàng, Quản trị.
 
 ## 2. Công nghệ
-ASP.NET Core MVC (.NET 8), Razor, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
+ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
 
 ## 3. Thành viên
 | Mã | Họ tên | Vai trò |
@@ -15,11 +15,11 @@ ASP.NET Core MVC (.NET 8), Razor, Entity Framework Core, SQL Server, kiến trú
 | TV1 | Lê Đức Tiến | Trưởng nhóm |
 | TV2 | Lâm Thanh Phúc | Backend |
 | TV3 | Trinh Văn Vũ Khoa | Frontend |
-| TV4 | Tạ Nguyễn Đăng Khoa | Cơ sở dữ liệu |
+| TV4 | Tạ Nguyên Đăng Khoa | Cơ sở dữ liệu |
 | TV5 | Lê Khang | Git & kiểm thử |
 
 ## 4. Yêu cầu cài đặt
-Visual Studio 2022 (workload "ASP.NET and web development"), .NET 8 SDK, SQL Server (LocalDB hoặc Express), Git.
+Visual Studio Code, .NET 10 SDK, SQL Server (LocalDB hoặc Express), Git/Github.
 
 ## 5. Cài đặt và chạy
 1. `git clone https://github.com/452-Khang/TECHSTORE-Thuong-mai-dien-tu-Web2026.git`
