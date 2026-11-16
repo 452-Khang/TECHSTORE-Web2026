@@ -159,7 +159,26 @@ API_PROXY_TARGET=http://localhost:5292
 
 `VITE_API_BASE_URL` là tùy chọn để đổi API base URL khi build, mặc định `/api`. Nếu gọi khác origin trực tiếp, backend cần cấu hình CORS phù hợp. Khi triển khai bản `dist/`, máy chủ cần chuyển tiếp `/api` tới BackendApi và fallback route frontend về `index.html`; proxy của Vite chỉ phục vụ lúc dev/preview.
 
-Trang quản trị và phân quyền do các phần việc tương ứng tích hợp. Hiện `/admin` vẫn rơi vào trang tạm, nên chuyển URL sau đăng nhập admin chưa đồng nghĩa có giao diện quản trị.
+Trang `/admin` có layout quản trị riêng và gọi `GET /api/admin/dashboard` để server xác nhận quyền trước khi hiển thị nội dung. Xem phần trang quản trị bên dưới.
+
+## Trang quản trị — TM-04 và khung giao diện TM-13
+
+Giao diện theo [wireframe quản trị trong repo](../docs/wireframes/quantri.png), được người dùng xác nhận làm nguồn thay thế ngày 15/11/2026 khi Figma MCP báo hết hạn mức Starter. Có header TECHSTORE / ADMIN, menu trái, bốn ô tổng quan và bảng đơn hàng. Menu thu gọn ở mobile; bảng cuộn ngang trong vùng riêng để giữ thông tin các cột.
+
+- Đăng nhập bằng form `/dang-nhap` và tài khoản có vai trò `admin`: API trả `redirectUrl: "/admin"`, frontend chuyển đến trang quản trị. Tài khoản customer tiếp tục về trang chủ. Header cửa hàng có liên kết **Quản trị** cho admin.
+- `AdminAccess` gửi Bearer token tới endpoint đã có, được bảo vệ bằng `[Authorize(Roles = "admin")]`. Chỉ sau response thành công đúng hợp đồng `{ message, adminName }` mới hiển thị layout/nội dung quản trị. Vai trò trong sessionStorage chỉ quyết định hiển thị liên kết; không cấp quyền API.
+- Chưa đăng nhập: chuyển đến form đăng nhập. API trả 401: xóa phiên và yêu cầu đăng nhập lại. API trả 403: thông báo không có quyền. Mất mạng, timeout, lỗi server hoặc response sai cấu trúc: chặn nội dung, báo lỗi và có nút thử lại. Tải lại `/admin` kiểm tra quyền lại.
+- Bấm tên quản trị viên để mở menu đăng xuất. Gửi API đăng xuất hiện có; thành công/401 thì xóa phiên, về đăng nhập. Lỗi kết nối/server giữ phiên và cho thử lại.
+- **Bảng đơn hàng và các ô tổng quan dùng bốn bản ghi minh họa trong `src/data/adminPreviewOrders.js`, không phải dữ liệu CSDL.** Giao diện ghi rõ dữ liệu mẫu. Tìm theo mã, lọc trạng thái, xóa lọc, xem chi tiết và phân trang hoạt động trên tập mẫu; bộ lọc lưu trong URL. Các tổng số tính từ bốn dòng mẫu, không dùng tổng 128 đơn/doanh thu 186 triệu cố định trong ảnh. Không có thao tác lưu hoặc đổi trạng thái đơn thật.
+- Các mục Sản phẩm, Khách hàng, Danh mục, Cài đặt chưa khả dụng; nút được vô hiệu hóa. Chưa triển khai CRUD TM-11..14 hoặc thống kê TM-15. Backend hiện chỉ có API xác nhận quyền quản trị, chưa có API danh sách/cập nhật đơn hàng.
+
+Các file chính: `components/auth/AdminAccess.jsx`, `components/layout/AdminLayout.jsx`, `pages/AdminOrdersPage.jsx`, `pages/admin.css`, `services/adminApi.js`. Backend, CSDL, dependency và hợp đồng API giữ nguyên.
+
+Để kiểm tra toàn hệ thống, chạy BackendApi và SQL Server với cấu hình của nhóm; source backend hiện target **.NET 10** theo `BackendApi.csproj`. Cần tài khoản admin thử nghiệm có sẵn trong CSDL; không có tài khoản/mật khẩu admin mặc định trong source. Đăng ký qua form chỉ tạo customer. Không sửa vai trò trong sessionStorage để thay cho tài khoản admin thật.
+
+Sau khi chạy frontend, kiểm tra: đăng nhập admin → bảng quản trị; tải lại vẫn vào được; tên tài khoản → đăng xuất; mở trực tiếp `/admin` khi chưa đăng nhập → form; customer hoặc token hết hạn bị chặn. Kiểm tra màn hình 360 px/1366 px, mở/đóng menu mobile, tìm/lọc không có kết quả và mở/đóng chi tiết bằng bàn phím.
+
+Kiểm chứng ngày 15/11/2026 dùng Chrome headless với phản hồi API giả lập theo controller hiện có; chưa kiểm chứng đăng nhập với BackendApi/SQL Server thật vì môi trường này thiếu .NET SDK và backend chưa chạy. Chi tiết được ghi tại `ai-logs/tv3-trinh-van-vu-khoa.md`, mục AI-07.
 
 ## Tên người dùng và đăng xuất — TM-04, công việc 2 ngày 4
 
