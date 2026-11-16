@@ -38,9 +38,15 @@ async function requestCategory(path, token, { method = 'GET', body, signal } = {
 
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    const message = response.status === 401 ? 'Phiên đăng nhập đã hết hạn.'
-      : response.status === 403 ? 'Chỉ quản trị viên mới được thao tác.'
-      : data?.message || 'Không thể thực hiện thao tác danh mục.';
+    
+const message =
+  response.status === 401
+    ? 'Phiên đăng nhập đã hết hạn.'
+    : response.status === 403
+      ? 'Chỉ quản trị viên mới được thao tác.'
+      : data?.message ||
+        `API danh mục trả về lỗi HTTP ${response.status}. Kiểm tra Terminal Backend.`;
+
     throw new CategoryApiError(message, response.status);
   }
   return data;
