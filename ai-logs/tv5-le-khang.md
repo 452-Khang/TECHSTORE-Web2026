@@ -1,0 +1,13 @@
+### [AI-01] Rà .gitignore và thêm .env cho dự án ASP.NET Core / Visual Studio
+- Ngày / Người dùng: 2026-11-12 / Lê Khang
+- Công cụ: Claude
+- Giai đoạn: Tài liệu
+- Task / Commit / PR: [DOC] Quy tắc Git / [mã commit 7 ký tự] / [PR #1]
+- Mục đích: Đảm bảo `.gitignore` (mẫu VisualStudio) không để lọt bí mật vào repo; thêm `.env` và biết chạy lệnh đúng môi trường (Git Bash, thư mục gốc repo).
+- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): (1) "Làm TV5 (GT), dự án TECHSTORE dùng ASP.NET Core, .gitignore mẫu Visual Studio, hướng dẫn từng bước kèm lệnh." (2) "Lệnh echo thêm .env vào .gitignore ghi ở đâu, hãy chú thích rõ lệnh và môi trường."
+- Kết quả AI trả về (tóm tắt): AI đề xuất thêm 3 dòng vào cuối `.gitignore` bằng `echo ... >> .gitignore` (chạy trong Git Bash ở thư mục gốc repo), cách kiểm tra bằng `tail -n 4 .gitignore` và `git check-ignore .env`, lệnh tương đương cho PowerShell, và cách xử lý nếu `.env` đã lỡ bị commit (`git rm --cached .env`).
+- Đánh giá: Đúng một phần. Lệnh đúng nhưng ban đầu AI viết 3 lệnh `echo` trên một dòng, nếu dán nguyên dòng sẽ ghi sai nội dung vào file; AI chỉ nhắc `.env`, chưa nói rõ việc `appsettings.Development.json` có cần ignore hay không (phải thống nhất với TV2).
+- Đã chỉnh sửa gì: Chạy từng lệnh `echo` trên một dòng riêng; giữ nguyên mẫu VisualStudio.gitignore làm gốc, chỉ thêm `.env`; để lại việc quyết định về `appsettings.Development.json` cho TV2.
+- Cách kiểm chứng: Chạy `tail -n 4 .gitignore` thấy dòng `# Bi mat` và `.env`; chạy `git check-ignore .env` in ra `.env`; chạy `git status` sau khi build trong Visual Studio thấy `bin/`, `obj/`, `.vs/` không hiện; đối chiếu `.gitignore` với github/gitignore (VisualStudio.gitignore).
+- Tỷ lệ mã AI còn giữ lại (ước lượng): 30%
+- Điều học được: Dán lệnh nhiều dòng phải tách từng dòng; dùng `>>` (thêm cuối file), không dùng `>` (ghi đè); `.gitignore` không có tác dụng với file đã được commit từ trước, phải `git rm --cached`.
