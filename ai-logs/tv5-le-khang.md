@@ -1,55 +1,13 @@
-### [AI-01] Đối chiếu .gitignore (Visual Studio) và bổ sung .env cho repo TECHSTORE
-- Ngày / Người dùng: [2026-11-12] / Lê Khang
+### [AI-01] Rà .gitignore và thêm .env cho dự án ASP.NET Core / Visual Studio
+- Ngày / Người dùng: 2026-11-12 / Lê Khang
 - Công cụ: Claude
 - Giai đoạn: Tài liệu
-- Task / Commit / PR: [DOC] Quy tắc Git / docs: quy tac git va mau PR / [PR #1]
-- Mục đích: Kiểm tra .gitignore mẫu VisualStudio đã đủ để không đẩy bin/, obj/, .vs/ và file bí mật lên GitHub chưa, và xác định mục cần bổ sung.
-- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): [dán câu hỏi thật hoặc link chia sẻ]
-- Kết quả AI trả về (tóm tắt): AI giải thích các nhóm mục chính của .gitignore và gợi ý thêm .env; kèm cách kiểm tra bằng git check-ignore và cách gỡ file đã lỡ commit bằng git rm --cached.
-- Đánh giá: Đúng một phần. Gợi ý thêm .env hợp lý, nhưng AI chưa nêu appsettings.Development.json, nơi nhóm có thể đặt chuỗi kết nối.
-- Đã chỉnh sửa gì: Tự mở .gitignore, đối chiếu với VisualStudio.gitignore trên github/gitignore, chỉ bổ sung dòng .env; chuyển việc ignore appsettings.Development.json cho TV2 quyết định.
-- Cách kiểm chứng: [Chạy `git check-ignore .env` in ra ".env"; build trong Visual Studio rồi `git status` thấy bin/, obj/, .vs/ không hiện]
-- Tỷ lệ mã AI còn giữ lại (ước lượng): 15%
-- Điều học được: Mẫu .gitignore có sẵn chưa đủ, phải tự kiểm tra theo cách cấu hình riêng của dự án; .gitignore không có tác dụng với file đã commit từ trước nên phải gỡ bằng git rm --cached.
-
-### [AI-02] Mẫu bảng test case TM-05 và khung mục Cài đặt README
-- Ngày / Người dùng: [2026-11-16] / Lê Khang
-- Công cụ: Claude
-- Giai đoạn: Kiểm thử
-- Task / Commit / PR: [TEST] Mẫu test case / docs: mau test case / [PR #4]
-- Mục đích: Có bảng test case đúng cột theo hướng dẫn Ngày 2 và khung phần Cài đặt để kiểm tra README trên máy sạch.
-- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): [dán câu hỏi thật hoặc link chia sẻ]
-- Kết quả AI trả về (tóm tắt): Bảng test case 6 cột (ID, Mã chức năng, Bước thực hiện, Dữ liệu, Kết quả mong đợi, Kết quả thực tế) với 5 test case TM-05 (thêm hợp lệ, chưa đăng nhập, thêm trùng sản phẩm, vượt tồn kho, sửa số lượng và xóa); mục Cài đặt README mẫu.
-- Đánh giá: Đúng một phần. [Bảng đúng cột và khớp tiêu chí chấp nhận TM-05; mục Cài đặt AI viết theo giả định MVC/Razor, LocalDB, không khớp dự án thật]
-- Đã chỉnh sửa gì: [Đối chiếu từng test với tiêu chí TM-05 trong đặc tả; sửa bước cài đặt theo dự án thật sau khi clone repo vào thư mục mới]
-- Cách kiểm chứng: [Clone repo vào thư mục mới, làm theo README, ghi lại bước thiếu và sửa; đối chiếu 5 test với tiêu chí chấp nhận TM-05]
-- Tỷ lệ mã AI còn giữ lại (ước lượng): 40%
-- Điều học được: AI viết theo giả định chung nên phải đối chiếu với dự án thật; test case phải bám đúng tiêu chí chấp nhận trong đặc tả.
-
-### [AI-03] Checklist review đăng ký, migration và test case TM-04
-- Ngày / Người dùng: [2026-11-16] / Lê Khang
-- Công cụ: Claude
-- Giai đoạn: Kiểm thử
-- Task / Commit / PR: [TEST] Kiểm tra môi trường / [mã commit] / [PR #23]
-- Mục đích: Có checklist để review PR đăng ký (TM-04) của TV2 và PR migration của TV4, và viết test case TM-04.
-- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): [dán câu hỏi thật hoặc link chia sẻ]
-- Kết quả AI trả về (tóm tắt): Checklist (băm mật khẩu, không log mật khẩu, kiểm tra email trùng, mật khẩu tối thiểu 8 ký tự, khóa bí mật), câu SQL kiểm tra float/decimal, khóa ngoại và số bản ghi seed, và 7 test case TM-04. Sau khi gửi mã nguồn, AI chỉ ra mật khẩu tối thiểu 6 ký tự (đặc tả yêu cầu 8), khóa JWT ghi cứng trong mã, vai trò viết lẫn hoa thường.
-- Đánh giá: Đúng một phần. [Mục CSRF AI đưa ra không áp dụng vì dự án là Web API dùng JWT; các lỗi 6 ký tự và khóa JWT ghi cứng tôi đã tự mở file xác nhận đúng]
-- Đã chỉnh sửa gì: [Bỏ mục CSRF; viết lại test case theo thao tác gọi API; chỉ nêu lỗi tôi đã tự xác nhận trong RegisterRequestDto.cs và AuthService.cs]
-- Cách kiểm chứng: [Mở RegisterRequestDto.cs, AuthService.cs, Program.cs; đối chiếu đặc tả TM-04; chạy câu SQL kiểm tra trên CSDL trống]
-- Tỷ lệ mã AI còn giữ lại (ước lượng): 40%
-- Điều học được: Checklist chung phải điều chỉnh theo kiến trúc thật (Web API/JWT khác MVC); kết luận của AI về mã chỉ dùng khi tự mở đúng file xác nhận.
-
-### [AI-04] Cấu trúc thư mục và sửa README theo mã thật
-- Ngày / Người dùng: [2026-11-16] / Lê Khang
-- Công cụ: Claude
-- Giai đoạn: Tài liệu
-- Task / Commit / PR: [DOC] Kiểm tra repo Mốc 1 / docs: cau truc thu muc va test case TM-04 / [PR #23]
-- Mục đích: Viết docs/cau-truc-thu-muc.md khớp thư mục thật, sửa README và rà 5 file AI log.
-- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): [dán câu hỏi thật hoặc link chia sẻ]
-- Kết quả AI trả về (tóm tắt): Bản nháp cau-truc-thu-muc.md theo cấu trúc BackendApi/frontend/docs, các mục README cần sửa (công nghệ, yêu cầu cài đặt, lệnh migration và seed, tài khoản demo), lệnh grep đếm mục AI log.
-- Đánh giá: Đúng một phần. [Bản đầu AI viết theo MVC/Razor; sau khi gửi mã nguồn thì viết lại theo Web API và frontend React; phiên bản .NET phải tự đối chiếu với TargetFramework trong BackendApi.csproj]
-- Đã chỉnh sửa gì: [Đối chiếu từng dòng với cây thư mục thật bằng `tree /F /A`; bỏ dòng thư mục chưa tồn tại; sửa phiên bản .NET và URL repo theo thực tế]
-- Cách kiểm chứng: [Chạy `tree /F /A`; chạy `grep -c "^### \[AI-[0-9]" ai-logs/*.md`; clone sạch và làm theo README]
+- Task / Commit / PR: [DOC] Quy tắc Git / [mã commit 7 ký tự] / [PR #1]
+- Mục đích: Đảm bảo `.gitignore` (mẫu VisualStudio) không để lọt bí mật vào repo; thêm `.env` và biết chạy lệnh đúng môi trường (Git Bash, thư mục gốc repo).
+- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): (1) "Làm TV5 (GT), dự án TECHSTORE dùng ASP.NET Core, .gitignore mẫu Visual Studio, hướng dẫn từng bước kèm lệnh." (2) "Lệnh echo thêm .env vào .gitignore ghi ở đâu, hãy chú thích rõ lệnh và môi trường."
+- Kết quả AI trả về (tóm tắt): AI đề xuất thêm 3 dòng vào cuối `.gitignore` bằng `echo ... >> .gitignore` (chạy trong Git Bash ở thư mục gốc repo), cách kiểm tra bằng `tail -n 4 .gitignore` và `git check-ignore .env`, lệnh tương đương cho PowerShell, và cách xử lý nếu `.env` đã lỡ bị commit (`git rm --cached .env`).
+- Đánh giá: Đúng một phần. Lệnh đúng nhưng ban đầu AI viết 3 lệnh `echo` trên một dòng, nếu dán nguyên dòng sẽ ghi sai nội dung vào file; AI chỉ nhắc `.env`, chưa nói rõ việc `appsettings.Development.json` có cần ignore hay không (phải thống nhất với TV2).
+- Đã chỉnh sửa gì: Chạy từng lệnh `echo` trên một dòng riêng; giữ nguyên mẫu VisualStudio.gitignore làm gốc, chỉ thêm `.env`; để lại việc quyết định về `appsettings.Development.json` cho TV2.
+- Cách kiểm chứng: Chạy `tail -n 4 .gitignore` thấy dòng `# Bi mat` và `.env`; chạy `git check-ignore .env` in ra `.env`; chạy `git status` sau khi build trong Visual Studio thấy `bin/`, `obj/`, `.vs/` không hiện; đối chiếu `.gitignore` với github/gitignore (VisualStudio.gitignore).
 - Tỷ lệ mã AI còn giữ lại (ước lượng): 30%
-- Điều học được: Tài liệu cấu trúc phải đối chiếu với repo thật chứ không dùng mẫu chung; README chỉ đáng tin khi đã chạy thử trên máy sạch.
+- Điều học được: Dán lệnh nhiều dòng phải tách từng dòng; dùng `>>` (thêm cuối file), không dùng `>` (ghi đè); `.gitignore` không có tác dụng với file đã được commit từ trước, phải `git rm --cached`.
