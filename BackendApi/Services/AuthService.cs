@@ -27,7 +27,8 @@ namespace BackendApi.Services
 
         public async Task<(bool Success, string Message, User? Data)> RegisterAsync(RegisterRequestDto dto)
         {
-            if (await _userRepository.EmailExistsAsync(dto.Email))
+            var normalizedEmail = dto.Email.Trim().ToLower();
+            if (await _userRepository.EmailExistsAsync(normalizedEmail))
             {
                 return (false, "Email này đã được sử dụng. Vui lòng chọn email khác.", null);
             }
@@ -35,7 +36,7 @@ namespace BackendApi.Services
             var user = new User
             {
                 FullName = dto.FullName.Trim(),
-                Email = dto.Email.Trim().ToLower(),
+                Email = normalizedEmail,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
                 Phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim(),
                 Role = "customer",
@@ -50,8 +51,10 @@ namespace BackendApi.Services
 
         public async Task<(bool Success, string Message, LoginResponseDto? Data)> LoginAsync(LoginRequestDto dto)
         {
-            var user = await _userRepository.GetByEmailAsync(dto.Email);
+            var normalizedEmail = dto.Email.Trim().ToLower();
+            var user = await _userRepository.GetByEmailAsync(normalizedEmail);
 
+            // Bảo mật TM-04: Gộp chung thông báo lỗi sai email và sai mật khẩu để chống dò tài khoản
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
             {
                 return (false, "Email hoặc mật khẩu không chính xác.", null);
