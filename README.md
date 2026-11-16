@@ -8,23 +8,9 @@ Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện
 Ba phân hệ: Khách vãng lai, Khách hàng, Quản trị.
 
 ## 2. Công nghệ
-<<<<<<< HEAD
-
-ASP.NET Core MVC (.NET 11), Razor, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
-=======
 ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
->>>>>>> origin/develop
 
 ## 3. Thành viên
-<<<<<<< HEAD
-| Mã | Họ tên | Vai trò |
-| --- | --- | --- |
-| TV1 | Lê Đức Tiến | Trưởng nhóm |
-| TV2 | Lâm Thanh Phúc | Backend |
-| TV3 | Trinh Văn Vũ Khoa | Frontend |
-| TV4 | Tạ Nguyên Đăng Khoa | Cơ sở dữ liệu |
-| TV5 | Lê Khang | Git & kiểm thử |
-=======
 
 | Mã  | Họ tên              | Vai trò        |
 | --- | ------------------- | -------------- |
@@ -33,15 +19,10 @@ ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến tr�
 | TV3 | Trinh Văn Vũ Khoa   | Frontend       |
 | TV4 | Tạ Nguyên Đăng Khoa | Cơ sở dữ liệu  |
 | TV5 | Lê Khang            | Git & kiểm thử |
->>>>>>> 3d0dc70853c80233bf206a267b70817a82b992d8
 
 ## 4. Yêu cầu cài đặt
-<<<<<<< HEAD
 
 Visual Studio 2022 (workload "ASP.NET and web development"), .NET 11 SDK, SQL Server (LocalDB hoặc Express), Git.
-=======
-Visual Studio Code, .NET 10 SDK, SQL Server (LocalDB hoặc Express), Git/Github.
->>>>>>> origin/develop
 
 ## 5. Cài đặt và chạy
 
@@ -168,8 +149,8 @@ Dữ liệu mẫu dự kiến theo yêu cầu đề tài:
 
 | Vai trò    | Email | Mật khẩu |
 | ---------- | ----- | -------- |
-| Admin      | [...] | [...]    |
-| Khách hàng | [...] | [...]    |
+| Admin      | admin.seed@techstore.vn  | Password123@    |
+| Khách hàng | khachhang01@techstore.vn | Password123@    |
 
 ## 7. Cấu trúc thư mục
 
