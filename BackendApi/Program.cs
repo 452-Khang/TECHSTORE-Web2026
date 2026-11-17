@@ -28,6 +28,8 @@ builder.Services.AddScoped<ICartRepository, CartRepository>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<CatalogService>();
+// TV4 - TM-12: CRUD san pham + upload anh.
+builder.Services.AddScoped<ProductService>();
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var secretKey = Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]
     ?? "TechStore2026_SuperSecretKey_JwtAuth_Minimum32Chars!");
@@ -106,6 +108,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Cho phep trinh duyet doc anh da upload tu wwwroot/uploads/products.
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
