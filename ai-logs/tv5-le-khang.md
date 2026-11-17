@@ -1,5 +1,5 @@
 ### [AI-01] Đối chiếu .gitignore (Visual Studio) và bổ sung .env cho repo TECHSTORE
-- Ngày / Người dùng: [2026-11-12] / Lê Khang
+- Ngày / Người dùng: 2026-11-12 / Lê Khang
 - Công cụ: Claude
 - Giai đoạn: Tài liệu
 - Task / Commit / PR: [DOC] Quy tắc Git / docs: quy tac git va mau PR / [PR #1]
@@ -27,7 +27,7 @@
 - Điều học được: AI viết theo giả định chung nên phải đối chiếu với dự án thật; test case phải bám đúng tiêu chí chấp nhận trong đặc tả.
 
 ### [AI-03] Checklist review đăng ký, migration và test case TM-04
-- Ngày / Người dùng: [2026-11-16] / Lê Khang
+- Ngày / Người dùng: 2026-11-16 / Lê Khang
 - Công cụ: Claude
 - Giai đoạn: Kiểm thử
 - Task / Commit / PR: [TEST] Kiểm tra môi trường / [mã commit] / [PR #23]
@@ -41,7 +41,7 @@
 - Điều học được: Checklist chung phải điều chỉnh theo kiến trúc thật (Web API/JWT khác MVC); kết luận của AI về mã chỉ dùng khi tự mở đúng file xác nhận.
 
 ### [AI-04] Cấu trúc thư mục và sửa README theo mã thật
-- Ngày / Người dùng: [2026-11-16] / Lê Khang
+- Ngày / Người dùng: 2026-11-16 / Lê Khang
 - Công cụ: Claude
 - Giai đoạn: Tài liệu
 - Task / Commit / PR: [DOC] Kiểm tra repo Mốc 1 / docs: cau truc thu muc va test case TM-04 / [PR #23]
@@ -53,3 +53,17 @@
 - Cách kiểm chứng: [Chạy `tree /F /A`; chạy `grep -c "^### \[AI-[0-9]" ai-logs/*.md`; clone sạch và làm theo README]
 - Tỷ lệ mã AI còn giữ lại (ước lượng): 30%
 - Điều học được: Tài liệu cấu trúc phải đối chiếu với repo thật chứ không dùng mẫu chung; README chỉ đáng tin khi đã chạy thử trên máy sạch.
+
+### [AI-05] Khung giỏ hàng backend: CartController, CartService, CartRepository (TM-05)
+- Ngày / Người dùng: 2026-11-17 / Lê Khang
+- Công cụ: Claude
+- Giai đoạn: Lập trình
+- Task / Commit / PR: [TM-05] Giỏ hàng / feat(TM-05): them san pham vao gio / PR #42
+- Mục đích: Cài đặt chức năng thêm sản phẩm vào giỏ (tạo hoặc cộng dồn, không vượt tồn kho) theo kiến trúc 3 lớp Controller – Service – Repository của nhóm.
+- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại):
+- Kết quả AI trả về (tóm tắt): Các DTO giỏ hàng, ICartRepository/CartRepository (đọc giỏ kèm sản phẩm, tìm dòng theo người dùng và sản phẩm), ICartService/CartService (kiểm tra sản phẩm đang bán, cộng dồn số lượng, so với tồn kho, tính tổng tiền), CartController với 4 endpoint dưới /api/cart, và hai dòng đăng ký dịch vụ trong Program.cs.
+- Đánh giá: Đúng một phần. Cấu trúc đúng với 3 lớp và đúng tiêu chí chấp nhận TM-05, nhưng AI không thể biên dịch hay chạy mã nên không bảo đảm khớp với dự án (tên DbSet, namespace, constructor). Tôi phải tự build và chạy thử để xác nhận.
+- Đã chỉnh sửa gì: Tự chạy `dotnet build` và đối chiếu với AppDbContext, CartItem, Product thật của nhóm; giữ cấu trúc 3 lớp; chỉnh thông báo lỗi dùng từ "sản phẩm" cho phù hợp cửa hàng đồ điện tử.
+- Cách kiểm chứng: `dotnet build` thành công 0 lỗi; chạy API và gọi bằng BackendApi.http với tài khoản khachhang01: thêm hợp lệ (200), thêm cùng sản phẩm hai lần (một dòng, cộng dồn), thêm vượt tồn kho (400 kèm thông báo), thêm không có token (401); kiểm tra bảng cart_items bằng SELECT thấy dữ liệu được lưu; chạy `dotnet test BackendApi.Tests` test cũ vẫn xanh; đối chiếu tiêu chí chấp nhận TM-05 trong đặc tả.
+- Tỷ lệ mã AI còn giữ lại (ước lượng): 70%
+- Điều học được: Kiểm tra tồn kho phải thực hiện ở tầng Service trên máy chủ, không tin số lượng từ giao diện; khi thêm cùng một sản phẩm phải cộng với số lượng đang có trong giỏ rồi mới so với tồn kho.

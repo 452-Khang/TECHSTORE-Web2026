@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import ImagePlaceholder from '../ImagePlaceholder.jsx';
 import StoreIcon from '../StoreIcon.jsx';
 import { paths } from '../../config/storefront.js';
+import { useAddToCart } from '../../services/useAddToCart.js';
 
 const priceFormatter = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
@@ -32,9 +33,20 @@ function ProductImage({ src, alt }) {
 }
 
 
-export default function ProductCard({ product, actionLabel = 'Xem chi tiết' }) {
+export default function ProductCard({ product, actionLabel = 'Xem chi tiết', showAddToCart = false }) {
+  const addToCart = useAddToCart();
+  const [message, setMessage] = useState('');
   const hasDiscount = Number.isFinite(product.originalPrice) && product.originalPrice > product.price;
   const badge = product.badge ?? (hasDiscount ? `-${Math.round((1 - product.price / product.originalPrice) * 100)}%` : '');
+
+  async function handleAdd() {
+    try {
+      const result = await addToCart(product.id, 1);
+      setMessage(result.ok ? 'Đã thêm vào giỏ hàng.' : '');
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
 
   return (
     <article className="product-card">
@@ -55,6 +67,12 @@ export default function ProductCard({ product, actionLabel = 'Xem chi tiết' })
           <span className="product-buy">{actionLabel} <StoreIcon name="arrow" size={16} /></span>
         </div>
       </Link>
+      {showAddToCart && (
+        <div className="product-card-actions">
+          <button type="button" className="primary-button" onClick={handleAdd}>Thêm vào giỏ</button>
+          {message && <p role="status">{message}</p>}
+        </div>
+      )}
     </article>
   );
 }
