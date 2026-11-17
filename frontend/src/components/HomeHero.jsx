@@ -36,7 +36,7 @@ export default function HomeHero() {
       <div className="home-hero-shade" aria-hidden="true" />
       <div className="home-hero-content">
         <div className="home-hero-copy">
-          <h1 id="home-hero-title">Khám phá thế giới<br />công nghệ cùng bạn.</h1>
+          <h1 id="home-hero-title">SĂN DEAL CÔNG NGHỆ,{' '}<br />GIÁ SỐC ĐẾN <span>50%</span></h1>
           <p className="home-hero-description">Laptop, điện thoại và phụ kiện cho học tập, làm việc và giải trí.</p>
           <Link className="home-hero-cta" to={paths.products}>Mua sắm ngay <span aria-hidden="true">↗</span></Link>
         </div>

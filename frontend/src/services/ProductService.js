@@ -56,6 +56,13 @@ function normalizeProduct(product) {
     price: product.price,
     image: typeof product.imageUrl === 'string' ? product.imageUrl : '',
     imageAlt: product.name,
+    ...(validId(product.categoryId) ? { categoryId: String(product.categoryId) } : {}),
+    ...(typeof product.categorySlug === 'string' ? { categorySlug: product.categorySlug } : {}),
+    ...(typeof product.categoryName === 'string' ? { categoryLabel: product.categoryName } : {}),
+    ...(Number.isSafeInteger(product.stock) && product.stock >= 0 ? { stock: product.stock } : {}),
+    ...(Number.isFinite(product.originalPrice) && product.originalPrice > product.price
+      ? { originalPrice: product.originalPrice } : {}),
+    ...(Number.isSafeInteger(product.sold) && product.sold >= 0 ? { sold: product.sold } : {}),
   };
 }
 

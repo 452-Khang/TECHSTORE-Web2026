@@ -33,7 +33,7 @@ const navigationProducts = [
   { id: 108, name: 'Samsung Galaxy A55', price: 8990000, categoryId: 11 },
 ].map((product) => ({ ...product, imageUrl: fixtureImages[({ 42: 'laptop', 7: 'headphones', 20: 'mouse', 30: 'storage', 11: 'phone' })[product.categoryId]] }));
 const products = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, slug: `tai-nghe-${i + 1}`, name: `Tai nghe ${i + 1}`, price: (i + 1) * 100000, categoryId: 7, imageUrl: '/missing-image.png' }));
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
@@ -338,40 +338,56 @@ try {
   assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
   await assertNoOverflow();
   const categoryRequestsBefore = requests.length;
+  useNavigationProducts = true;
   await navigatePage('/?danhMuc=laptop', "document.querySelector('#danh-muc-laptop-title')");
-  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 3);
   assert.equal(await evaluate("[...document.querySelectorAll('.product-card h3')].every(title => title.innerText.includes('Laptop'))"), true);
-  await navigatePage('/?danhMuc=pc', "document.querySelector('#danh-muc-pc-title')");
-  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 1);
+  assert.equal(await evaluate("document.querySelector('.home-products .view-all').getAttribute('href')"), '/san-pham?categoryId=42');
+  await navigatePage('/?danhMuc=san-pham-khac', "document.querySelector('#danh-muc-tai-nghe-title')");
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
+  assert.equal(await evaluate("Boolean(document.querySelector('#danh-muc-laptop-title') || document.querySelector('#danh-muc-dien-thoai-title'))"), false);
   await navigatePage('/?danhMuc=tat-ca', "document.querySelector('#danh-muc-laptop-title')");
-  assert.equal(await evaluate("document.querySelectorAll('.home-products').length"), 7);
-  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 22);
+  assert.equal(await evaluate("document.querySelectorAll('.home-products').length"), 5);
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 8);
   await assertNoOverflow();
   await navigatePage('/?danhMuc=khong-ton-tai', "document.querySelector('#home-category-empty-title')");
   assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 0);
-  assert.equal(requests.length, categoryRequestsBefore, 'Static home categories must work without product/category APIs');
-  console.log('PASS TV3: reusable layout example, category products on home, all categories and invalid category; no API dependency');
+  assert.ok(requests.slice(categoryRequestsBefore).some((url) => url.pathname === '/api/categories'));
+  assert.ok(requests.slice(categoryRequestsBefore).some((url) => url.pathname === '/api/products' && url.searchParams.get('categoryId') === '42'));
+  console.log('PASS home categories: API IDs, other categories, all categories, invalid category and full catalog links');
+
+  failProducts = true;
+  await navigatePage('/', "document.querySelector('.home-page [role=alert]')");
+  assert.equal(await evaluate("document.querySelectorAll('.home-products .product-card').length"), 0);
+  assert.equal(await evaluate("Boolean(document.querySelector('#home-hero-title'))"), true);
+  failProducts = false;
+  await click('.home-page [role=alert] button');
+  await waitFor("document.querySelector('#danh-muc-laptop-title')");
+  assert.equal(await evaluate("document.querySelectorAll('.home-products .product-card').length"), 12);
 
   // Home, navigation and forms remain connected after the layout change.
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
-  await navigatePage('/', "document.querySelector('#hero-title')");
+  await navigatePage('/', "document.querySelector('#danh-muc-laptop-title')");
   assert.equal(await evaluate("document.querySelectorAll('.home-products .product-card').length"), 12);
-  assert.equal(await evaluate("document.querySelectorAll('.featured-category-grid a').length"), 6);
+  assert.equal(await evaluate("document.querySelectorAll('.featured-category-grid a').length"), 5);
   await assertNoOverflow();
-  assert.deepEqual(await evaluate("[...document.querySelectorAll('.featured-category-grid a')].map(link => link.innerText)"), ['Điện thoại', 'Laptop', 'PC', 'Phụ kiện', 'Âm thanh', 'Khác']);
-  assert.deepEqual(await evaluate("[...document.querySelectorAll('.home-products .section-title')].map(title => title.innerText)"), ['GIẢM GIÁ NỔI BẬT', 'SẢN PHẨM BÁN CHẠY', 'SẢN PHẨM MỚI VỀ']);
-  assert.deepEqual(await evaluate("[...document.querySelectorAll('.home-products .product-card h3')].slice(0, 4).map(title => title.innerText)"), ['Samsung Galaxy A55', 'Lenovo IdeaPad Slim 5', 'Tai nghe Sony WH-CH520', 'SSD Samsung 1TB']);
-  assert.equal(await evaluate("document.querySelectorAll('.home-products .product-meta').length"), 12);
-  assert.equal(await evaluate("[...document.querySelectorAll('.home-products .product-buy')].every(action => action.innerText.trim() === 'Mua ngay')"), true);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.featured-category-grid a')].map(link => link.innerText)"), categories.map((category) => category.name));
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.home-products .section-title')].map(title => title.innerText)"), ['SẢN PHẨM MỚI NHẤT', 'LAPTOP', 'ĐIỆN THOẠI', 'SẢN PHẨM KHÁC']);
+  assert.deepEqual(await evaluate("[...document.querySelector('#san-pham-moi-nhat-title').closest('section').querySelectorAll('.product-card h3')].map(title => title.innerText)"), navigationProducts.slice(0, 4).map((product) => product.name));
+  assert.equal(await evaluate("document.querySelector('#home-hero-title').textContent"), 'SĂN DEAL CÔNG NGHỆ, GIÁ SỐC ĐẾN 50%');
+  assert.equal(await evaluate("document.querySelector('#san-pham-moi-nhat-title').closest('section').querySelector('.view-all').getAttribute('href')"), '/san-pham?sort=newest');
+  assert.equal(await evaluate("document.querySelectorAll('.home-products .product-meta, .home-products .product-original-price').length"), 0);
+  assert.equal(await evaluate("[...document.querySelectorAll('.home-products .product-buy')].every(action => action.innerText.includes('Mua ngay'))"), true);
   assert.equal(await evaluate("document.querySelectorAll('.commitment-grid li').length"), 4);
   assert.equal(await evaluate("document.querySelectorAll('.site-footer-full .footer-grid > *').length"), 4);
   assert.equal(await evaluate("Boolean(document.querySelector('.nav-hotline'))"), true);
   await screenshot('home-desktop');
   await click('.featured-category-grid a[href*=laptop]');
   await waitFor("document.querySelector('#danh-muc-laptop-title')");
-  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 3);
   await evaluate('history.back()');
-  await waitFor("document.querySelector('#hero-title')");
+  await waitFor("document.querySelector('#home-hero-title')");
+
 
   if (process.env.SCREENSHOT_DIR) {
     await call('Emulation.setDeviceMetricsOverride', { width: 1240, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -472,7 +488,7 @@ try {
   // A real touch sequence must open the disclosure without relying on hover.
   await call('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
   await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-  await navigatePage('/', "document.querySelector('#hero-title')");
+  await navigatePage('/', "document.querySelector('#home-hero-title')");
   await pointAt('.category-toggle', 'tap');
   await waitFor("!document.querySelector('.category-dropdown').hidden");
   await pointAt('#category-trigger-laptop', 'tap');
@@ -645,9 +661,21 @@ try {
 
   for (const width of [320, 360, 768, 1366]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
-    for (const [path, selector, name] of [['/', '#hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/lenovo-ideapad-slim-5', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
+    for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/lenovo-ideapad-slim-5', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
       await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
       if (path === '/san-pham') await waitFor(ready);
+      if (path === '/') {
+        await waitFor("document.querySelector('#danh-muc-laptop-title')");
+        const rowCounts = await evaluate(`Array.from(document.querySelectorAll('.home-products')).map(section => {
+          const tops = Array.from(section.querySelectorAll('.product-grid > li'))
+            .filter(item => getComputedStyle(item).display !== 'none')
+            .map(item => Math.round(item.getBoundingClientRect().top));
+          return { id: section.getAttribute('aria-labelledby'), rows: new Set(tops).size };
+        })`);
+        for (const section of rowCounts) {
+          assert.ok(section.rows <= (section.id === 'san-pham-khac-title' ? 2 : 1), `Too many rows at ${width}px: ${section.id}`);
+        }
+      }
       await assertNoOverflow();
       if (width === 360) await screenshot(name + '-mobile');
     }
@@ -694,7 +722,7 @@ try {
     for (const width of [1366, 360]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
       const suffix = width === 1366 ? 'desktop' : 'mobile';
-      for (const [path, selector, name] of [['/', '#hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/lenovo-ideapad-slim-5', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
+      for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/lenovo-ideapad-slim-5', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
         await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
         if (path === '/san-pham') await waitFor(ready);
         await assertNoOverflow();
@@ -712,5 +740,6 @@ try {
     await new Promise((done) => { chrome.once('exit', done); chrome.kill(); });
   }
   await new Promise((done) => server.close(done));
-  await rm(profile, { recursive: true, force: true });
+  assert.ok(profile.startsWith(join(root, 'node_modules/.cache/')), 'Chrome profile must stay inside frontend cache');
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

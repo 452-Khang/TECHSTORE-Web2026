@@ -2,19 +2,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import StoreIcon from '../components/StoreIcon.jsx';
 import ProductSection from '../components/products/ProductSection.jsx';
 import { categoryPath, paths } from '../config/storefront.js';
-import { bestSellingProducts, discountedProducts } from '../data/homeProducts.js';
-import { homeCatalogCategories, homeCatalogProducts, homeCategoryPath } from '../data/homeCatalog.js';
+import { homeCategoryIcon, homeCategoryPath, homeCategoryRole, isMainHomeCategory } from '../data/homeCatalog.js';
+import { useHomeCatalog } from '../services/useHomeCatalog.js';
+import HomeCatalogStatus from '../components/products/HomeCatalogStatus.jsx';
 import HomeCategoryView from './HomeCategoryView.jsx';
 import HomeHero from '../components/HomeHero.jsx';
+import './home.css';
 
-const featuredCategories = [
-  { label: 'Điện thoại', icon: 'dien-thoai', to: homeCategoryPath('dien-thoai') },
-  { label: 'Laptop', icon: 'laptop', to: homeCategoryPath('laptop') },
-  { label: 'PC', icon: 'desktop', to: homeCategoryPath('pc') },
-  { label: 'Phụ kiện', icon: 'phu-kien', to: homeCategoryPath('phu-kien') },
-  { label: 'Âm thanh', icon: 'tai-nghe', to: homeCategoryPath('tai-nghe') },
-  { label: 'Khác', icon: 'o-cung', to: homeCategoryPath('khac') },
-];
 const brands = ['APPLE', 'SAMSUNG', 'ASUS', 'LENOVO', 'SONY', 'LOGITECH'];
 const commitments = [
   { icon: 'shield', title: 'Sản phẩm chính hãng', description: 'Nguồn gốc rõ ràng' },
@@ -26,33 +20,51 @@ const commitments = [
 export default function HomePage() {
   const [params] = useSearchParams();
   const categorySlug = params.get('danhMuc');
-  if (categorySlug !== null) return <HomeCategoryView slug={categorySlug} />;
+  const catalog = useHomeCatalog({ includeNewest: categorySlug === null });
+  const { categories, newestProducts } = catalog;
+  if (categorySlug !== null) return <HomeCategoryView slug={categorySlug} catalog={catalog} />;
+
+  const mainCategories = categories.filter(isMainHomeCategory)
+    .sort((a, b) => ['laptop', 'dien-thoai'].indexOf(homeCategoryRole(a)) - ['laptop', 'dien-thoai'].indexOf(homeCategoryRole(b)));
+  const otherCategories = categories.filter((category) => !isMainHomeCategory(category));
+  const products = categories.flatMap((category) => category.products);
+  const discountedProducts = products.filter((product) => product.originalPrice > product.price);
+  const bestSellingProducts = products.filter((product) => product.sold > 0).sort((a, b) => b.sold - a.sold);
 
   return (
     <>
       <HomeHero />
       <div className="store-container home-page home-page-after-hero">
-      <ProductSection id="giam-gia" title="GIẢM GIÁ NỔI BẬT" description="Ưu đãi chọn lọc dành cho bạn" products={discountedProducts} viewAllTo={paths.products} actionLabel="Mua ngay" />
+      <HomeCatalogStatus {...catalog} empty={categories.length === 0} />
+      {discountedProducts.length > 0 && <ProductSection id="giam-gia" title="GIẢM GIÁ NỔI BẬT" description="Ưu đãi chọn lọc dành cho bạn" products={discountedProducts} viewAllTo={paths.products} actionLabel="Mua ngay" maxRows={1} />}
 
-      <section className="featured-categories" aria-labelledby="categories-title">
+      {categories.length > 0 && <section className="featured-categories" aria-labelledby="categories-title">
         <h2 id="categories-title" className="section-title">DANH MỤC SẢN PHẨM</h2>
         <ul className="featured-category-grid">
-          {featuredCategories.map((category) => (
-            <li key={category.label}><Link className="category-card" to={category.to}>
-              <span className="category-symbol"><StoreIcon name={category.icon} size={50} /></span><span>{category.label}</span>
+          {categories.map((category) => (
+            <li key={category.id}><Link className="category-card" to={homeCategoryPath(category.slug)}>
+              <span className="category-symbol"><StoreIcon name={homeCategoryIcon(category)} size={50} /></span><span>{category.name}</span>
             </Link></li>
           ))}
         </ul>
-      </section>
+      </section>}
 
-      <ProductSection id="ban-chay" title="SẢN PHẨM BÁN CHẠY" products={bestSellingProducts} viewAllTo={paths.products} actionLabel="Mua ngay" />
-      {homeCatalogCategories.filter((category) => ['laptop', 'dien-thoai'].includes(category.slug)).map((category) => (
+      {bestSellingProducts.length > 0 && <ProductSection id="ban-chay" title="SẢN PHẨM BÁN CHẠY" products={bestSellingProducts} viewAllTo={paths.products} actionLabel="Mua ngay" maxRows={1} />}
+      {newestProducts.length > 0 && <ProductSection
+        id="san-pham-moi-nhat"
+        title="SẢN PHẨM MỚI NHẤT"
+        products={newestProducts}
+        viewAllTo={`${paths.products}?sort=newest`}
+        actionLabel="Mua ngay"
+        maxRows={1}
+      />}
+      {mainCategories.map((category) => (
         <ProductSection
-          key={category.slug}
+          key={category.id}
           id={`danh-muc-${category.slug}`}
-          title={category.label.toLocaleUpperCase('vi-VN')}
-          products={homeCatalogProducts.filter((product) => product.categorySlug === category.slug)}
-          limitToTwoRows
+          title={category.name.toLocaleUpperCase('vi-VN')}
+          products={category.products}
+          maxRows={1}
           viewAllTo={homeCategoryPath(category.slug)}
           actionLabel="Mua ngay"
         />
@@ -80,14 +92,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      <ProductSection
+      {otherCategories.length > 0 && <ProductSection
         id="san-pham-khac"
         title="SẢN PHẨM KHÁC"
-        limitToTwoRows
-        products={homeCatalogProducts.filter((product) => !['laptop', 'dien-thoai'].includes(product.categorySlug))}
+        maxRows={2}
+        products={otherCategories.flatMap((category) => category.products)}
         viewAllTo={homeCategoryPath('san-pham-khac')}
         actionLabel="Mua ngay"
-      />
+      />}
 
       <section className="featured-brands home-section" aria-labelledby="brands-title">
         <h2 id="brands-title" className="section-title section-title-marked">THƯƠNG HIỆU NỔI BẬT</h2>
