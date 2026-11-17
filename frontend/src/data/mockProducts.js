@@ -4,8 +4,14 @@ import headphonesImage from '../assets/products/headphones.svg';
 import mouseImage from '../assets/products/mouse.svg';
 import storageImage from '../assets/products/storage.svg';
 
-// Dữ liệu giả cho giao diện TM-01 và khung TM-02, không phải seed CSDL hay thông tin bán hàng thật.
-// Các ảnh SVG là hình minh họa theo loại sản phẩm, không phải ảnh của nhà sản xuất.
+// Dữ liệu trang chủ khi chưa kết nối danh sách sản phẩm với API.
+const originalPrices = {
+  'sp-01': 17490000,
+  'sp-05': 11490000,
+  'sp-09': 2990000,
+  'sp-17': 2490000,
+};
+
 export const mockProducts = [
   { id: 'sp-01', slug: 'laptop-lenovo-ideapad-slim-3', name: 'Laptop Lenovo IdeaPad Slim 3', price: 15990000, categorySlug: 'laptop', createdAt: '2026-11-12', image: laptopImage, imageAlt: 'Hình minh họa laptop' },
   { id: 'sp-02', slug: 'laptop-asus-vivobook-15', name: 'Laptop ASUS Vivobook 15', price: 17490000, categorySlug: 'laptop', createdAt: '2026-11-06', image: laptopImage, imageAlt: 'Hình minh họa laptop' },
@@ -27,4 +33,4 @@ export const mockProducts = [
   { id: 'sp-18', slug: 'ssd-kingston-nv3-1tb', name: 'SSD Kingston NV3 1TB', price: 1590000, categorySlug: 'o-cung', createdAt: '2026-11-07', image: storageImage, imageAlt: 'Hình minh họa ổ lưu trữ SSD' },
   { id: 'sp-19', slug: 'ssd-wd-blue-sn580-1tb', name: 'SSD WD Blue SN580 1TB', price: 1790000, categorySlug: 'o-cung', createdAt: '2026-11-05', image: storageImage, imageAlt: 'Hình minh họa ổ lưu trữ SSD' },
   { id: 'sp-20', slug: 'ssd-crucial-p3-plus-1tb', name: 'SSD Crucial P3 Plus 1TB', price: 1690000, categorySlug: 'o-cung', createdAt: '2026-11-03', image: storageImage, imageAlt: 'Hình minh họa ổ lưu trữ SSD' },
-];
+].map((product) => ({ ...product, originalPrice: originalPrices[product.id] }));

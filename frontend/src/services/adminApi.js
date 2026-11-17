@@ -8,7 +8,6 @@ export class AdminApiError extends Error {
   }
 }
 
-// AI-assisted [AI-07]: Xác nhận quyền bằng endpoint đã có của BackendApi.
 export async function getAdminDashboard(token, signal) {
   let response;
   try {

@@ -18,7 +18,6 @@ function OrderStatus({ status }) {
   return <span className={'admin-status admin-status-' + status}>{statuses[status]}</span>;
 }
 
-// AI-assisted [AI-07]: Bản mẫu giao diện đơn hàng; chỉ API xác thực là dữ liệu thật.
 export default function AdminOrdersPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') || '';
@@ -36,10 +35,10 @@ export default function AdminOrdersPage() {
   const orders = filtered.slice((page - 1) * pageSize, page * pageSize);
   const completedTotal = adminPreviewOrders.filter((order) => order.status === 'completed').reduce((total, order) => total + order.total, 0);
   const statistics = [
-    { label: 'TỔNG ĐƠN', value: adminPreviewOrders.length, note: 'Đơn hàng mẫu', tone: 'blue' },
+    { label: 'TỔNG ĐƠN', value: adminPreviewOrders.length, note: 'Tất cả đơn', tone: 'blue' },
     { label: 'CHỜ XÁC NHẬN', value: adminPreviewOrders.filter((order) => order.status === 'pending').length, note: 'Cần xử lý', tone: 'yellow' },
     { label: 'ĐANG GIAO', value: adminPreviewOrders.filter((order) => order.status === 'shipping').length, note: 'Đang hoạt động', tone: 'blue' },
-    { label: 'DOANH THU', value: formatMoney(completedTotal), note: 'Đơn hoàn thành mẫu', tone: 'blue' },
+    { label: 'DOANH THU', value: formatMoney(completedTotal), note: 'Đơn hoàn thành', tone: 'blue' },
   ];
 
   useEffect(() => {
@@ -63,16 +62,16 @@ export default function AdminOrdersPage() {
       <div className="admin-page-heading">
         <div>
           <h1>QUẢN LÝ ĐƠN HÀNG</h1>
-          <p>Theo dõi, xác nhận và cập nhật trạng thái đơn</p>
+          <p>Tìm kiếm và xem thông tin đơn hàng</p>
         </div>
         <button className="primary-button admin-list-button" type="button" onClick={() => {
           document.getElementById('admin-don-hang')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           searchRef.current?.focus({ preventScroll: true });
         }}>Danh sách đơn hàng</button>
       </div>
-      <p className="admin-preview-note">Bản mẫu giao diện · Dữ liệu đơn hàng minh họa, chưa kết nối dữ liệu cửa hàng.</p>
+      <p className="admin-preview-note">Dữ liệu thử nghiệm</p>
 
-      <section id="admin-tong-quan" className="admin-statistics" aria-label="Tổng quan đơn hàng minh họa">
+      <section id="admin-tong-quan" className="admin-statistics" aria-label="Tổng quan đơn hàng">
         {statistics.map((stat) => (
           <article className="admin-stat-card" key={stat.label}>
             <h2>{stat.label}</h2>
@@ -102,7 +101,7 @@ export default function AdminOrdersPage() {
         </div>
         <div className="admin-table-scroll" role="region" aria-label="Bảng đơn hàng, cuộn ngang trên màn hình nhỏ" tabIndex={0}>
           <table className="admin-orders-table">
-            <caption className="sr-only">Danh sách đơn hàng minh họa theo wireframe TechStore</caption>
+            <caption className="sr-only">Danh sách đơn hàng</caption>
             <thead><tr><th scope="col">MÃ ĐƠN</th><th scope="col">KHÁCH HÀNG</th><th scope="col">NGÀY ĐẶT</th><th scope="col">TỔNG TIỀN</th><th scope="col">TRẠNG THÁI</th><th scope="col">THAO TÁC</th></tr></thead>
             <tbody>
               {orders.map((order) => (
@@ -125,7 +124,7 @@ export default function AdminOrdersPage() {
           </table>
         </div>
         <div className="admin-table-footer">
-          <p role="status">Hiển thị {orders.length} trên {filtered.length} đơn hàng mẫu</p>
+          <p role="status">Hiển thị {orders.length} trên {filtered.length} đơn hàng</p>
           <nav className="admin-pagination" aria-label="Phân trang đơn hàng">
             <span>Trang {page} / {pageCount}</span>
             <button type="button" disabled={page <= 1} aria-label="Trang trước" onClick={() => updateFilters('trang', String(page - 1))}>‹</button>
@@ -139,7 +138,7 @@ export default function AdminOrdersPage() {
         {selectedOrder && (
           <>
             <div className="admin-dialog-heading"><h2 id="admin-detail-title">Đơn hàng #{selectedOrder.id}</h2><button type="button" className="admin-dialog-close" aria-label="Đóng chi tiết" onClick={() => dialogRef.current.close()}>×</button></div>
-            <p className="admin-preview-note">Đơn hàng minh họa · Chỉ xem thông tin</p>
+            <p className="admin-preview-note">Dữ liệu thử nghiệm · Chỉ xem thông tin</p>
             <dl className="admin-order-details">
               <div><dt>Khách hàng</dt><dd>{selectedOrder.customer}</dd></div>
               <div><dt>Ngày đặt</dt><dd>{formatDate(selectedOrder.date)}</dd></div>

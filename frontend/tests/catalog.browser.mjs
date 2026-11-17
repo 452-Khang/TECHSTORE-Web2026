@@ -1,17 +1,37 @@
-// Smoke test trên bản build với API giả lập, không cần dependency trình duyệt.
+// Kiểm tra các trang hiện có trên bản build với API giả lập và Chrome headless.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const requests = [];
+const authRequests = [];
 let failCategories = false;
 let failProducts = false;
-const categories = [{ id: 7, name: 'Tai nghe', slug: 'tai-nghe' }, { id: 42, name: 'Laptop', slug: 'laptop' }];
+let useNavigationProducts = false;
+let failLogout = false;
+let expiredLogout = false;
+const categories = [
+  { id: 7, name: 'Tai nghe', slug: 'tai-nghe' }, { id: 42, name: 'Laptop', slug: 'laptop' },
+  { id: 11, name: 'Điện thoại', slug: 'dien-thoai' }, { id: 20, name: 'Phụ kiện', slug: 'phu-kien' },
+  { id: 30, name: 'Lưu trữ', slug: 'o-cung' },
+];
+const fixtureImage = async (name) => 'data:image/svg+xml;base64,' + (await readFile(join(root, 'src/assets/products', name + '.svg'))).toString('base64');
+const fixtureImages = Object.fromEntries(await Promise.all(['laptop', 'headphones', 'mouse', 'storage', 'phone'].map(async (name) => [name, await fixtureImage(name)])));
+const navigationProducts = [
+  { id: 101, name: 'Laptop ASUS Vivobook 15', price: 17490000, categoryId: 42 },
+  { id: 102, name: 'Laptop ASUS TUF Gaming', price: 24990000, categoryId: 42 },
+  { id: 103, name: 'Laptop Lenovo IdeaPad Slim 3', price: 15990000, categoryId: 42 },
+  { id: 104, name: 'Chuột Logitech MX Master 3S', price: 1690000, categoryId: 20 },
+  { id: 105, name: 'Chuột Razer DeathAdder', price: 1490000, categoryId: 20 },
+  { id: 106, name: 'SSD Samsung 990 EVO 1TB', price: 2090000, categoryId: 30 },
+  { id: 107, name: 'Tai nghe Sony WH-CH720N', price: 2490000, categoryId: 7 },
+  { id: 108, name: 'Samsung Galaxy A55', price: 8990000, categoryId: 11 },
+].map((product) => ({ ...product, imageUrl: fixtureImages[({ 42: 'laptop', 7: 'headphones', 20: 'mouse', 30: 'storage', 11: 'phone' })[product.categoryId]] }));
 const products = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, slug: `tai-nghe-${i + 1}`, name: `Tai nghe ${i + 1}`, price: (i + 1) * 100000, categoryId: 7, imageUrl: '/missing-image.png' }));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const server = createServer(async (request, response) => {
@@ -19,6 +39,47 @@ const server = createServer(async (request, response) => {
   if (url.pathname.startsWith('/api/')) {
     requests.push(url);
     response.setHeader('Content-Type', 'application/json');
+    if (url.pathname.startsWith('/api/auth/')) {
+      let body = '';
+      for await (const chunk of request) body += chunk;
+      const payload = body ? JSON.parse(body) : {};
+      authRequests.push({ action: url.pathname, payload, authorization: request.headers.authorization });
+      if (url.pathname === '/api/auth/register') {
+        if (payload.email === 'duplicate@example.com') {
+          response.writeHead(400).end(JSON.stringify({ message: 'Thông tin chưa hợp lệ.', errors: { Email: ['Email này đã được sử dụng.'] } }));
+        } else if (payload.email === 'duplicate-message@example.com') {
+          response.writeHead(400).end(JSON.stringify({ success: false, message: 'Email này đã được sử dụng.' }));
+        } else response.writeHead(201).end(JSON.stringify({ success: true }));
+      } else if (url.pathname === '/api/auth/login') {
+        if (payload.email === 'locked@example.com') {
+          response.writeHead(401).end(JSON.stringify({ message: 'Tài khoản đã bị khóa.' }));
+          return;
+        }
+        if (payload.password !== '123456') {
+          response.writeHead(401).end(JSON.stringify({ message: 'Email hoặc mật khẩu không đúng.' }));
+          return;
+        }
+        if (payload.email === 'bad-payload@example.com') {
+          response.end(JSON.stringify({ token: 'incomplete-response', user: {} }));
+          return;
+        }
+        const isAdmin = payload.email === 'admin@example.com';
+        response.end(JSON.stringify({ token: isAdmin ? 'admin-test-token' : 'customer-test-token',
+          user: { fullName: isAdmin ? 'Quản trị viên' : 'Nguyễn Văn A', email: payload.email, role: isAdmin ? 'admin' : 'customer' },
+          redirectUrl: isAdmin ? '/admin' : '/' }));
+      } else if (failLogout) {
+        response.writeHead(500).end(JSON.stringify({ message: 'Test server error' }));
+      } else if (expiredLogout) {
+        response.writeHead(401).end(JSON.stringify({ message: 'Phiên đăng nhập đã kết thúc.' }));
+      } else response.end(JSON.stringify({ success: true }));
+      return;
+    }
+    if (url.pathname === '/api/admin/dashboard') {
+      if (request.headers.authorization !== 'Bearer admin-test-token') {
+        response.writeHead(403).end(JSON.stringify({ message: 'Không có quyền truy cập.' }));
+      } else response.end(JSON.stringify({ message: 'OK', adminName: 'Quản trị viên' }));
+      return;
+    }
     if ((url.pathname === '/api/categories' && failCategories) || (url.pathname === '/api/products' && failProducts)) {
       response.writeHead(500).end(JSON.stringify({ message: 'Test error' }));
       return;
@@ -29,7 +90,7 @@ const server = createServer(async (request, response) => {
     }
     const q = url.searchParams;
     const keyword = (q.get('keyword') || '').toLowerCase();
-    let items = products.filter((item) => item.name.toLowerCase().includes(keyword)
+    let items = (useNavigationProducts ? navigationProducts : products).filter((item) => item.name.toLowerCase().includes(keyword)
       && (!q.has('categoryId') || String(item.categoryId) === q.get('categoryId'))
       && (!q.has('minPrice') || item.price >= Number(q.get('minPrice')))
       && (!q.has('maxPrice') || item.price <= Number(q.get('maxPrice'))));
@@ -94,6 +155,45 @@ try {
     if (value.exceptionDetails) throw new Error(JSON.stringify(value.exceptionDetails));
     return value.result.value;
   }
+  async function setInput(selector, value) {
+    await evaluate(`(() => {
+      const input = document.querySelector(${JSON.stringify(selector)});
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+  }
+  async function pointAt(selector, type = 'mouseMoved') {
+    const point = await evaluate(`(() => { const rect = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }; })()`);
+    if (type === 'tap') {
+      await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...point, radiusX: 2, radiusY: 2 }] });
+      await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      await call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+      if (type === 'click') {
+        await call('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...point });
+        await call('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...point });
+      }
+    }
+  }
+  async function pressKey(key) {
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key });
+  }
+  async function screenshot(name) {
+    if (!process.env.SCREENSHOT_DIR) return;
+    const directory = resolve(root, process.env.SCREENSHOT_DIR);
+    assert.ok(directory.startsWith(root + '/'), 'Screenshots must stay inside frontend');
+    await mkdir(directory, { recursive: true });
+    await evaluate(`document.fonts.ready.then(() => Promise.all([...document.images].map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); })))`);
+    const metrics = await call('Page.getLayoutMetrics');
+    const { width, height } = metrics.cssContentSize;
+    const result = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
+    await writeFile(join(directory, name + '.png'), Buffer.from(result.data, 'base64'));
+  }
+  async function navigatePage(path, expression) {
+    await call('Page.navigate', { url: origin + path });
+    await waitFor(expression);
+  }
   async function waitFor(expression) {
     for (let attempt = 0; attempt < 200; attempt++) {
       if (await evaluate(`Boolean(${expression})`)) return;
@@ -111,11 +211,15 @@ try {
 
   const initial = '/san-pham?keyword=tai+nghe&categoryId=7&minPrice=0&maxPrice=3000000&sort=price-asc&page=2';
   await navigate(initial);
-  await waitFor("document.querySelector('#catalog-category')?.value === '7'");
+  await waitFor("document.querySelector('input[name=categoryId]:checked')?.value === '7'");
   assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 12);
   assert.equal(await evaluate("document.querySelector('.product-card h3').innerText"), 'Tai nghe 13');
+  assert.equal(await evaluate("document.querySelector('.product-buy').innerText.trim()"), 'Xem chi tiết');
+  assert.equal(await evaluate("Boolean(document.querySelector('.site-footer-full'))"), false);
+  assert.equal(await evaluate("Boolean(document.querySelector('.nav-hotline'))"), false);
   await waitFor("document.querySelector('.product-card .product-placeholder')");
   await assertNoOverflow();
+  await screenshot('catalog-desktop');
   console.log('PASS desktop: server page 2, 12 cards, category ID, image fallback, no overflow');
 
   await click('.catalog-pagination a[rel="next"]');
@@ -147,7 +251,7 @@ try {
   console.log('PASS header search: filters retained and empty state rendered');
 
   await navigate('/san-pham?danhMuc=tai-nghe');
-  await waitFor("document.querySelector('#catalog-category')?.value === '7'");
+  await waitFor("document.querySelector('input[name=categoryId]:checked')?.value === '7'");
   assert.equal(requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams.get('categoryId'), '7');
   await navigate('/san-pham?danhMuc=unknown');
   assert.equal(await evaluate("document.body.innerText.includes('Danh mục trong đường dẫn không tồn tại')"), true);
@@ -179,6 +283,303 @@ try {
   assert.equal(requests.filter((url) => url.pathname === '/api/products').every((url) => url.searchParams.get('pageSize') === '12'), true);
   assert.deepEqual(runtimeErrors, []);
   console.log('PASS mobile 360 px: one column, no overflow, pageSize=12, no runtime exceptions');
+
+  await navigatePage('/mau-layout', "document.querySelector('#layout-example-title')");
+  assert.equal(await evaluate("Boolean(document.querySelector('.site-header') && document.querySelector('.category-nav') && document.querySelector('.site-footer'))"), true);
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
+  await assertNoOverflow();
+  const categoryRequestsBefore = requests.length;
+  await navigatePage('/?danhMuc=laptop', "document.querySelector('#danh-muc-laptop-title')");
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
+  assert.equal(await evaluate("[...document.querySelectorAll('.product-card h3')].every(title => title.innerText.includes('Laptop'))"), true);
+  await navigatePage('/?danhMuc=pc', "document.querySelector('#danh-muc-pc-title')");
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 1);
+  await navigatePage('/?danhMuc=tat-ca', "document.querySelector('#danh-muc-laptop-title')");
+  assert.equal(await evaluate("document.querySelectorAll('.home-products').length"), 7);
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 22);
+  await assertNoOverflow();
+  await navigatePage('/?danhMuc=khong-ton-tai', "document.querySelector('#home-category-empty-title')");
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 0);
+  assert.equal(requests.length, categoryRequestsBefore, 'Static home categories must work without product/category APIs');
+  console.log('PASS TV3: reusable layout example, category products on home, all categories and invalid category; no API dependency');
+
+  // Home, navigation and forms remain connected after the layout change.
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  await navigatePage('/', "document.querySelector('#hero-title')");
+  assert.equal(await evaluate("document.querySelectorAll('.home-products .product-card').length"), 12);
+  assert.equal(await evaluate("document.querySelectorAll('.featured-category-grid a').length"), 6);
+  await assertNoOverflow();
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.featured-category-grid a')].map(link => link.innerText)"), ['Điện thoại', 'Laptop', 'PC', 'Phụ kiện', 'Âm thanh', 'Khác']);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.home-products .section-title')].map(title => title.innerText)"), ['GIẢM GIÁ NỔI BẬT', 'SẢN PHẨM BÁN CHẠY', 'SẢN PHẨM MỚI VỀ']);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.home-products .product-card h3')].slice(0, 4).map(title => title.innerText)"), ['Samsung Galaxy A55', 'Lenovo IdeaPad Slim 5', 'Tai nghe Sony WH-CH520', 'SSD Samsung 1TB']);
+  assert.equal(await evaluate("document.querySelectorAll('.home-products .product-meta').length"), 12);
+  assert.equal(await evaluate("[...document.querySelectorAll('.home-products .product-buy')].every(action => action.innerText.trim() === 'Mua ngay')"), true);
+  assert.equal(await evaluate("document.querySelectorAll('.commitment-grid li').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.site-footer-full .footer-grid > *').length"), 4);
+  assert.equal(await evaluate("Boolean(document.querySelector('.nav-hotline'))"), true);
+  await screenshot('home-desktop');
+  await click('.featured-category-grid a[href*=laptop]');
+  await waitFor("document.querySelector('#danh-muc-laptop-title')");
+  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
+  await evaluate('history.back()');
+  await waitFor("document.querySelector('#hero-title')");
+
+  if (process.env.SCREENSHOT_DIR) {
+    await call('Emulation.setDeviceMetricsOverride', { width: 1240, height: 900, deviceScaleFactor: 1, mobile: false });
+    await screenshot('home-pdf-desktop');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+
+
+  await pointAt('.category-toggle');
+  await waitFor("document.querySelector('.category-toggle').getAttribute('aria-expanded') === 'true'");
+  await pointAt('#category-trigger-laptop');
+  await waitFor("!document.querySelector('#category-panel-laptop').hidden");
+  assert.equal(await evaluate("document.activeElement.closest('.category-menu') === null"), true, 'Hover must not steal keyboard focus');
+  await pointAt('#category-panel-laptop .category-filter-group-brands a');
+  assert.equal(await evaluate("document.querySelector('.category-toggle').getAttribute('aria-expanded')"), 'true', 'Moving into the second level must keep the menu open');
+  await assertNoOverflow();
+  await screenshot('category-dropdown-desktop');
+  for (const slug of ['dien-thoai', 'laptop', 'tai-nghe', 'phu-kien', 'o-cung']) {
+    await pointAt('#category-trigger-' + slug);
+    await waitFor(`!document.querySelector('#category-panel-${slug}').hidden`);
+    await assertNoOverflow();
+  }
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1350, y: 890 });
+  await waitFor("document.querySelector('.category-toggle').getAttribute('aria-expanded') === 'false'");
+
+  await evaluate("document.querySelector('.category-toggle').focus()");
+  await pressKey('ArrowDown');
+  await waitFor("document.activeElement.id === 'category-trigger-dien-thoai'");
+  await pressKey('ArrowDown');
+  await waitFor("document.activeElement.id === 'category-trigger-laptop' && !document.querySelector('#category-panel-laptop').hidden");
+  await pressKey('ArrowRight');
+  await waitFor("document.activeElement.matches('#category-panel-laptop .category-mega-heading a')");
+  await pressKey('Escape');
+  await waitFor("document.querySelector('.category-toggle').getAttribute('aria-expanded') === 'false'");
+  assert.equal(await evaluate('document.activeElement.className'), 'category-toggle');
+  console.log('PASS mega menu: hover opens, all five submenus, stable second-level navigation, mouse leave, keyboard arrows and Escape');
+
+  useNavigationProducts = true;
+  await pointAt('.category-toggle');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  await pointAt('#category-trigger-laptop');
+  await pointAt('#category-panel-laptop .category-filter-group-brands a[href*=ASUS]', 'click');
+  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 2`);
+  assert.equal(await evaluate("document.querySelectorAll('.product-card')[0].innerText.includes('ASUS')"), true);
+  let menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
+  assert.equal(menuRequest.get('categoryId'), '42');
+  assert.equal(menuRequest.get('keyword'), 'ASUS');
+  assert.equal(menuRequest.get('page'), '1');
+  assert.equal(menuRequest.has('maxPrice'), false);
+  assert.equal(await evaluate("document.querySelector('.category-toggle').getAttribute('aria-expanded')"), 'false');
+
+  await pointAt('.category-toggle');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  await pointAt('#category-trigger-laptop');
+  await pointAt('#category-panel-laptop .category-filter-group-price a[href*="minPrice=15000000"]', 'click');
+  await waitFor(`${ready} && document.querySelector('#catalog-min-price')?.value === '15000000' && document.querySelector('.catalog-results').innerText.includes('Lenovo')`);
+  menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
+  assert.equal(menuRequest.get('minPrice'), '15000000');
+  assert.equal(menuRequest.get('maxPrice'), '19999999');
+  assert.equal(menuRequest.has('keyword'), false);
+  assert.equal(await evaluate("document.querySelector('.catalog-results').innerText.includes('Lenovo')"), true, 'Choosing a price must clear the preceding brand keyword');
+
+  await pointAt('.category-toggle');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  await pointAt('#category-trigger-laptop');
+  await pointAt('#category-panel-laptop .category-filter-group-price a[href*="maxPrice=14999999"]', 'click');
+  await waitFor(`${ready} && document.querySelector('.catalog-empty')`);
+  menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
+  assert.equal(menuRequest.get('minPrice'), '0');
+  assert.equal(menuRequest.get('maxPrice'), '14999999');
+
+  await pointAt('.category-toggle');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  await pointAt('#category-trigger-phu-kien');
+  await pointAt('#category-panel-phu-kien .category-filter-group-types a', 'click');
+  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 2`);
+  menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
+  assert.equal(menuRequest.get('categoryId'), '20');
+  assert.equal(menuRequest.get('keyword'), 'Chuột');
+
+  await pointAt('.category-toggle');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  await pointAt('#category-trigger-o-cung');
+  await pointAt('#category-panel-o-cung .category-filter-group-capacity a[href*="1TB"]', 'click');
+  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 1`);
+  menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
+  assert.equal(menuRequest.get('categoryId'), '30');
+  assert.equal(menuRequest.get('keyword'), '1TB');
+  console.log('PASS submenu filters: brand, type, storage capacity and price reach the existing API, clear old filters and return matching products');
+
+  await pointAt('.category-toggle');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  const outside = await evaluate("(() => { const rect = document.querySelector('.catalog-heading').getBoundingClientRect(); return { x: rect.right - 5, y: rect.top + 5 }; })()");
+  await call('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...outside });
+  await call('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...outside });
+  await waitFor("document.querySelector('.category-toggle').getAttribute('aria-expanded') === 'false'");
+
+  // A real touch sequence must open the disclosure without relying on hover.
+  await call('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+  await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  await navigatePage('/', "document.querySelector('#hero-title')");
+  await pointAt('.category-toggle', 'tap');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  await pointAt('#category-trigger-laptop', 'tap');
+  await waitFor("!document.querySelector('#category-panel-laptop').hidden");
+  await assertNoOverflow();
+  assert.equal(await evaluate("document.querySelector('.category-dropdown').getBoundingClientRect().bottom <= innerHeight"), true);
+  await screenshot('category-dropdown-mobile');
+  await pointAt('#category-panel-laptop .category-filter-group-brands a[href*=ASUS]', 'tap');
+  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 2`);
+  assert.equal(await evaluate("document.querySelector('.category-toggle').getAttribute('aria-expanded')"), 'false');
+  await pointAt('.category-toggle', 'tap');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  await pointAt('.category-toggle', 'tap');
+  await waitFor("document.querySelector('.category-dropdown').hidden");
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  console.log('PASS mega menu mobile: tap open/close, select category and brand, bounded height, no horizontal overflow and close after navigation');
+
+  useNavigationProducts = false;
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  await navigate('/san-pham?danhMuc=tai-nghe');
+  await waitFor("document.querySelector('input[name=categoryId]:checked')?.value === '7'");
+
+  await navigatePage('/admin', "document.querySelector('#auth-email')");
+  assert.equal(await evaluate('location.pathname'), '/dang-nhap');
+  assert.equal(await evaluate("document.body.innerText.includes('Vui lòng đăng nhập bằng tài khoản quản trị')"), true);
+
+  await navigatePage('/dang-ky', "document.querySelector('#auth-fullName')");
+  await screenshot('register-desktop');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("document.querySelector('#auth-email').getAttribute('aria-invalid') === 'true'");
+  assert.equal(authRequests.length, 0, 'Invalid form must not call the API');
+  assert.equal(await evaluate("document.activeElement.className"), 'auth-feedback');
+  await setInput('#auth-fullName', 'Nguyễn Văn A');
+  await setInput('#auth-phone', '0901234567');
+  await setInput('#auth-email', 'duplicate@example.com');
+  await setInput('#auth-password', '123456');
+  await setInput('#auth-confirmPassword', '123456');
+  await click('.password-toggle');
+  assert.equal(await evaluate("document.querySelector('#auth-password').type"), 'text');
+  await click('.password-toggle');
+  assert.equal(await evaluate("document.querySelector('#auth-password').type"), 'password');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("document.querySelector('#auth-email-error')?.innerText.includes('Email này đã được sử dụng')");
+  assert.equal(await evaluate("document.querySelector('#auth-fullName').value"), 'Nguyễn Văn A');
+  assert.equal(await evaluate("document.querySelector('#auth-password').value"), '123456');
+  await setInput('#auth-email', 'duplicate-message@example.com');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("document.querySelector('.auth-feedback')?.innerText.includes('Email này đã được sử dụng.')");
+  assert.equal(await evaluate("document.querySelector('#auth-email').value"), 'duplicate-message@example.com');
+  await setInput('#auth-email', 'customer@example.com');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("location.pathname === '/dang-nhap' && document.querySelector('.auth-notice')?.innerText.includes('Đăng ký thành công')");
+  assert.equal(await evaluate("document.querySelector('#auth-email').value"), 'customer@example.com');
+  await screenshot('login-desktop');
+  await setInput('#auth-password', 'wrong-password');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("document.querySelector('.auth-feedback')?.innerText.includes('Email hoặc mật khẩu không đúng.')");
+  assert.equal(await evaluate("sessionStorage.getItem('techstore.auth')"), null);
+  await setInput('#auth-email', 'locked@example.com');
+  await setInput('#auth-password', '123456');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("document.querySelector('.auth-feedback')?.innerText.includes('Tài khoản đã bị khóa.')");
+  assert.equal(await evaluate("sessionStorage.getItem('techstore.auth')"), null);
+  await setInput('#auth-email', 'bad-payload@example.com');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("document.querySelector('.auth-feedback')?.innerText.includes('Chưa nhận được thông tin đăng nhập')");
+  assert.equal(await evaluate("sessionStorage.getItem('techstore.auth')"), null);
+  await setInput('#auth-email', 'customer@example.com');
+  await setInput('#auth-password', '123456');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("location.pathname === '/' && document.querySelector('.header-user-name')");
+  assert.equal(await evaluate("document.querySelector('.header-user-name').innerText"), 'Nguyễn Văn A');
+  await call('Page.reload');
+  await waitFor("document.querySelector('.header-user-name')?.innerText === 'Nguyễn Văn A'");
+  await navigatePage('/admin', "document.querySelector('.admin-access-card[role=alert]')");
+  assert.equal(await evaluate("document.body.innerText.includes('Không có quyền truy cập')"), true);
+  assert.equal(await evaluate("Boolean(document.querySelector('.admin-orders-table'))"), false);
+  await navigatePage('/', "document.querySelector('.header-user-name')");
+  failLogout = true;
+  await click('.logout-button');
+  await waitFor("document.querySelector('.header-auth-error') && !document.querySelector('.logout-button').disabled");
+  assert.equal(await evaluate("Boolean(document.querySelector('.header-user-name'))"), true);
+  assert.equal(await evaluate("Boolean(sessionStorage.getItem('techstore.auth'))"), true);
+  failLogout = false;
+  expiredLogout = true;
+  await click('.logout-button');
+  await waitFor("!document.querySelector('.header-user-name')");
+  assert.equal(authRequests.at(-1).authorization, 'Bearer customer-test-token');
+  assert.equal(await evaluate("sessionStorage.getItem('techstore.auth')"), null);
+  expiredLogout = false;
+  console.log('PASS TV3 auth: server field/general errors, wrong password, locked/malformed login, persisted greeting, customer denied admin, logout retry and expired session');
+  console.log('PASS account: validation, password visibility, server field errors, registration, login, greeting and logout');
+
+  for (const width of [320, 360, 768, 1366]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+    for (const [path, selector, name] of [['/', '#hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example']]) {
+      await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
+      if (path === '/san-pham') await waitFor(ready);
+      await assertNoOverflow();
+      if (width === 360) await screenshot(name + '-mobile');
+    }
+  }
+  console.log('PASS storefront responsive: home, catalog, login and register at 320, 360, 768 and 1366 px');
+
+  await navigatePage('/dang-nhap', "document.querySelector('#auth-email')");
+  await setInput('#auth-email', 'admin@example.com');
+  await setInput('#auth-password', '123456');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("location.pathname === '/admin' && document.querySelector('.admin-orders-table')");
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  await assertNoOverflow();
+  assert.equal(await evaluate("document.querySelectorAll('.admin-orders-table tbody tr').length"), 4);
+  await screenshot('admin-desktop');
+  await click('.admin-orders-table .admin-text-button');
+  await waitFor("document.querySelector('.admin-order-dialog').open");
+  assert.equal(await evaluate("document.querySelector('#admin-detail-title').innerText"), 'Đơn hàng #DH0128');
+  await click('.admin-dialog-close');
+  await waitFor("!document.querySelector('.admin-order-dialog').open");
+  await setInput('.admin-search input', 'DH0127');
+  await waitFor("document.querySelectorAll('.admin-orders-table tbody tr').length === 1");
+  assert.equal(await evaluate("document.querySelector('.admin-orders-table tbody').innerText.includes('Trần Thị B')"), true);
+  await setInput('.admin-search input', 'khong-co');
+  await waitFor("document.querySelector('.admin-empty-state')");
+  await click('.admin-empty-state button');
+  await waitFor("document.querySelectorAll('.admin-orders-table tbody tr').length === 4");
+  await call('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+  await assertNoOverflow();
+  await screenshot('admin-mobile');
+  await call('Page.bringToFront');
+  await evaluate("document.querySelector('#admin-menu-toggle').focus()");
+  await click('#admin-menu-toggle');
+  await waitFor("document.querySelector('#admin-menu-toggle').getAttribute('aria-expanded') === 'true'");
+  await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+  // Chrome headless có thể mất focus sau khi đổi chế độ chuột/chạm.
+  await evaluate("document.querySelector('#admin-menu-toggle').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))");
+  await waitFor("document.querySelector('#admin-menu-toggle').getAttribute('aria-expanded') === 'false'");
+  await click('.admin-account summary');
+  await click('.admin-account .logout-button');
+  await waitFor("location.pathname === '/dang-nhap' && document.querySelector('#auth-email')");
+  if (process.env.SCREENSHOT_DIR) {
+    useNavigationProducts = true;
+    for (const width of [1366, 360]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+      const suffix = width === 1366 ? 'desktop' : 'mobile';
+      for (const [path, selector, name] of [['/', '#hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example']]) {
+        await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
+        if (path === '/san-pham') await waitFor(ready);
+        await assertNoOverflow();
+        await screenshot(name + '-' + suffix);
+      }
+    }
+    console.log('PASS presentation screenshots: clean pages at 360 and 1366 px, using fixture API data');
+  }
+  assert.deepEqual(runtimeErrors, []);
+  console.log('PASS admin: protected route, login redirect, search, empty state, detail dialog, mobile menu and logout; no runtime exceptions');
+
 } finally {
   socket?.close();
   if (chrome.pid && chrome.exitCode === null) {

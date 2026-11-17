@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import StoreIcon from '../StoreIcon.jsx';
 
 export default function AuthField({ name, label, type = 'text', hint, errors = [], ...inputProps }) {
   const [visible, setVisible] = useState(false);
@@ -29,7 +30,7 @@ export default function AuthField({ name, label, type = 'text', hint, errors = [
             aria-controls={id}
             aria-pressed={visible}
           >
-            {visible ? 'Ẩn' : 'Hiện'}
+            <StoreIcon name={visible ? 'eye-off' : 'eye'} size={20} />
           </button>
         )}
       </div>

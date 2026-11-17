@@ -59,7 +59,7 @@ function normalizeProduct(product) {
   };
 }
 
-/** TM-02: tìm/lọc/sắp xếp/phân trang do server xử lý, luôn 12 sản phẩm/trang. */
+/** Tìm kiếm và phân trang do server xử lý, 12 sản phẩm/trang. */
 async function search(keyword = '', categoryId = '', minPrice = '', maxPrice = '', sort = 'newest', page = 1, { signal } = {}) {
   const priceError = validatePriceRange(String(minPrice ?? ''), String(maxPrice ?? ''));
   if (priceError) throw new ProductApiError(priceError);

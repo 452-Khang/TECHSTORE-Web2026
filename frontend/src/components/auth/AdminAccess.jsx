@@ -4,7 +4,6 @@ import { paths } from '../../config/storefront.js';
 import { AdminApiError, getAdminDashboard } from '../../services/adminApi.js';
 import { clearAuthSession, useAuthSession } from '../../services/authSession.js';
 
-// AI-assisted [AI-07]: Chỉ hiển thị trang quản trị sau khi server xác nhận quyền.
 export default function AdminAccess() {
   const session = useAuthSession();
   const token = session?.token;
@@ -41,7 +40,6 @@ export default function AdminAccess() {
         <div className="admin-access-card" role="status">
           <p className="hero-eyebrow">TECHSTORE / ADMIN</p>
           <h1>Đang kiểm tra quyền truy cập…</h1>
-          <p>Vui lòng chờ trong giây lát.</p>
         </div>
       </main>
     );
