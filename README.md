@@ -16,7 +16,7 @@ ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến tr�
 | --- | ------------------- | -------------- |
 | TV1 | Lê Đức Tiến         | Trưởng nhóm    |
 | TV2 | Lâm Thanh Phúc      | Backend        |
-| TV3 | Trinh Văn Vũ Khoa   | Frontend       |
+| TV3 | Trịnh Văn Vũ Khoa   | Frontend       |
 | TV4 | Tạ Nguyễn Đăng Khoa | Cơ sở dữ liệu  |
 | TV5 | Lê Khang            | Git & kiểm thử |
 
