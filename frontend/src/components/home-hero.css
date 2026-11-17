@@ -1,0 +1,33 @@
+@layer components {
+  .home-hero { position: relative; width: 100%; overflow: hidden; background: #172133; color: #fff; }
+  .home-page.home-page-after-hero { padding-top: 0; }
+  .home-hero-slide { position: relative; min-height: 460px; }
+  .home-hero-image, .home-hero-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .home-hero-image { object-fit: cover; object-position: 65% center; }
+  .home-hero-shade { background: linear-gradient(90deg, #0b1428ed 0%, #0b1428ba 38%, #0b142830 75%), linear-gradient(0deg, #0b142880, transparent 40%); }
+  .home-hero-copy { position: relative; z-index: 1; width: calc(100% - 96px); max-width: 1144px; margin-inline: auto; padding: 62px 0 110px; }
+  .home-hero-label { color: #ffe596; font-size: 11px; line-height: 20px; font-weight: 700; letter-spacing: 2px; }
+  .home-hero-copy h1 { margin-top: 18px; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.16; font-weight: 700; letter-spacing: -1.3px; white-space: pre-line; }
+  .home-hero-description { max-width: 350px; margin-top: 18px; color: #e2e8f0; font-size: 14px; line-height: 24px; }
+  .home-hero-cta { display: inline-flex; min-height: 46px; align-items: center; gap: 24px; margin-top: 26px; padding: 12px 20px; border-radius: 8px; background: #f6d94f; color: #172133; font-size: 13px; font-weight: 700; }
+  .home-hero-cta:hover { background: #ffe596; }
+  .home-hero-controls { position: absolute; inset: auto max(48px, calc((100% - 1144px) / 2)) 22px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .home-hero-dots, .home-hero-arrows { display: flex; align-items: center; gap: 8px; }
+  .home-hero-controls button { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid #ffffff50; border-radius: 50%; color: #fff; background: #0b142866; font-size: 18px; }
+  .home-hero-controls button:hover { background: #ffffff30; }
+  .home-hero-dots button { width: 28px; border: 0; border-radius: 0; background: transparent; }
+  .home-hero-dots button span { width: 8px; height: 8px; border-radius: 20px; background: #ffffff70; transition: width .2s; }
+  .home-hero-dots button[aria-current] span { width: 28px; background: #f6d94f; }
+  .home-hero-counter { padding-inline: 8px; font-size: 11px; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .home-advertisements { margin-top: 48px; }
+  @media (max-width: 767px) {
+    .home-hero-copy { width: calc(100% - 48px); padding: 40px 0 100px; }
+    .home-hero-label { font-size: 10px; letter-spacing: 1.4px; }
+    .home-hero-description { max-width: 290px; font-size: 13px; }
+    .home-hero-shade { background: linear-gradient(90deg, #0b1428ed, #0b142880), linear-gradient(0deg, #0b1428aa, transparent); }
+    .home-hero-controls { right: 20px; bottom: 18px; left: 20px; gap: 8px; }
+    .home-hero-counter { display: none; }
+    .home-hero-dots, .home-hero-arrows { gap: 4px; }
+    .home-advertisements { margin-top: 36px; }
+  }
+}

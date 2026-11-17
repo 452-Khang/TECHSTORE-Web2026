@@ -5,17 +5,21 @@ import { catalogPathForHomeCategory, homeCatalogCategories, homeCatalogProducts,
 
 export default function HomeCategoryView({ slug }) {
   const showAll = slug === 'tat-ca';
+  const showOther = slug === 'san-pham-khac';
   const selected = homeCatalogCategories.find((category) => category.slug === slug);
-  const visibleCategories = showAll ? homeCatalogCategories : selected ? [selected] : [];
+  const visibleCategories = showOther
+    ? homeCatalogCategories.filter((category) => !['laptop', 'dien-thoai'].includes(category.slug))
+    : showAll ? homeCatalogCategories : selected ? [selected] : [];
+  const title = showOther ? 'Sản phẩm khác' : selected?.label ?? 'Sản phẩm theo danh mục';
 
   return (
     <div className="store-container home-page">
       <nav className="breadcrumb" aria-label="Đường dẫn">
         <Link to={paths.home}>Trang chủ</Link><span aria-hidden="true">/</span>
-        <span aria-current="page">{selected?.label ?? 'Sản phẩm theo danh mục'}</span>
+        <span aria-current="page">{title}</span>
       </nav>
       <header className="catalog-heading">
-        <h1>{selected?.label ?? 'Sản phẩm theo danh mục'}</h1>
+        <h1>{title}</h1>
       </header>
       <nav className="mt-6 flex flex-wrap gap-3" aria-label="Chọn danh mục trên trang chủ">
         <Link className="logout-button" to={homeCategoryPath('tat-ca')} aria-current={showAll ? 'page' : undefined}>Tất cả danh mục</Link>
