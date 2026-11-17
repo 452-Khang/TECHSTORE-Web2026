@@ -5,6 +5,7 @@ import StoreIcon from '../StoreIcon.jsx';
 
 const links = [
   { label: 'Trang chủ', to: paths.home },
+  { label: 'Sản phẩm', to: paths.products },
   { label: 'Khuyến mãi', to: paths.promotions },
   { label: 'Liên hệ', to: '/lien-he' },
   { label: 'Chính sách', to: '/chinh-sach-giao-hang' },
