@@ -3,6 +3,8 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import StoreLayout from './components/layout/StoreLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ProductListPage from './pages/ProductListPage.jsx';
+import ProductDetailPage from './pages/ProductDetailPage.jsx';
+import CartPage from './pages/CartPage.jsx';
 import IntegrationPreviewPage from './pages/IntegrationPreviewPage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import AdminAccess from './components/auth/AdminAccess.jsx';
@@ -31,6 +33,8 @@ export default function App() {
         <Route element={<StoreLayout />}>
           <Route index element={<HomePage />} />
           <Route path="san-pham" element={<ProductListPage />} />
+          <Route path="san-pham/:slug" element={<ProductDetailPage />} />
+          <Route path="gio-hang" element={<CartPage />} />
           <Route path="mau-layout" element={<LayoutExamplePage />} />
           <Route path="dang-nhap" element={<AuthPage key="login" mode="login" />} />
           <Route path="dang-ky" element={<AuthPage key="register" mode="register" />} />

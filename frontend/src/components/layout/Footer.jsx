@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { categories, categoryPath, paths } from '../../config/storefront.js';
+import { paths } from '../../config/storefront.js';
 
 const fullFooterGroups = [
   { title: 'Hỗ trợ khách hàng', items: [
@@ -25,7 +25,7 @@ const fullFooterGroups = [
   ] },
 ];
 
-function FullFooter() {
+export default function Footer() {
   return (
     <footer className="site-footer site-footer-full">
       <div className="store-container">
@@ -51,38 +51,6 @@ function FullFooter() {
           <div><p>© 2026 TechStore. All rights reserved.</p><p>Website đồ án thương mại điện tử – Dữ liệu minh họa</p></div>
           <div className="footer-payments"><p>Thanh toán minh họa • Chưa tích hợp</p><div className="payment-methods"><span>Visa</span><span className="payment-circles" aria-label="Mastercard"><i /><i /></span><span>MoMo</span><span>VNPay</span></div></div>
         </div>
-      </div>
-    </footer>
-  );
-}
-
-export default function Footer({ variant = 'compact' }) {
-  if (variant === 'full') return <FullFooter />;
-
-  return (
-    <footer className="site-footer">
-      <div className="store-container">
-        <div className="footer-grid">
-          <div className="footer-about">
-            <Link className="brand" to={paths.home} aria-label="TECHSTORE — Trang chủ">TECH<span>STORE</span></Link>
-            <p>Laptop, điện thoại, tai nghe và phụ kiện.</p>
-          </div>
-          <nav aria-label="Danh mục sản phẩm">
-            <h2>Sản phẩm</h2>
-            <ul className="footer-links">
-              {categories.map((category) => <li key={category.slug}><Link to={categoryPath(category.slug)}>{category.label}</Link></li>)}
-              <li><Link to={paths.products}>Tất cả sản phẩm</Link></li>
-            </ul>
-          </nav>
-          <nav aria-label="Tài khoản">
-            <h2>Tài khoản</h2>
-            <ul className="footer-links">
-              <li><Link to={paths.login}>Đăng nhập</Link></li>
-              <li><Link to={paths.register}>Đăng ký</Link></li>
-            </ul>
-          </nav>
-        </div>
-        <div className="footer-bottom"><p>© 2026 TechStore</p></div>
       </div>
     </footer>
   );

@@ -36,7 +36,7 @@ export default function AuthField({ name, label, type = 'text', hint, errors = [
       </div>
       {hint && <p className="auth-hint" id={`${id}-hint`}>{hint}</p>}
       {errors.length > 0 && (
-        <ul className="auth-field-errors" id={`${id}-error`}>
+        <ul className="auth-field-errors" id={`${id}-error`} role="alert">
           {errors.map((error, index) => <li key={index}>{error}</li>)}
         </ul>
       )}

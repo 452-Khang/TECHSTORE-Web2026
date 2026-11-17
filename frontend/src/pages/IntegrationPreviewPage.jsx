@@ -4,6 +4,7 @@ import { categories, footerLinks, paths } from '../config/storefront.js';
 const titles = {
   [paths.login]: 'Đăng nhập',
   [paths.cart]: 'Giỏ hàng',
+  [paths.checkout]: 'Đặt hàng',
   [paths.wishlist]: 'Yêu thích',
   [paths.promotions]: 'Khuyến mãi',
   ...Object.fromEntries(footerLinks.map((link) => [link.to, link.label])),

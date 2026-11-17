@@ -1,0 +1,104 @@
+@layer components {
+  .cart-page { padding-block: 24px 44px; }
+  .cart-heading { margin-top: 12px; }
+  .cart-heading h1 { font-size: 26px; line-height: 36px; font-weight: 700; letter-spacing: -.5px; }
+  .cart-heading p { margin-top: 8px; color: var(--color-muted); font-size: 13px; line-height: 22px; }
+  .cart-layout { display: grid; grid-template-columns: minmax(0, 1fr) 376px; align-items: start; gap: 24px; margin-top: 24px; }
+  .cart-products { min-width: 0; }
+  .cart-list-header, .cart-item { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.18fr) minmax(0, 1.06fr) minmax(0, 1.55fr); gap: 12px; align-items: center; }
+  .cart-list-header { min-height: 42px; padding: 12px 16px; border-radius: 8px; background: #f7f7f7; color: var(--color-muted); font-size: 10px; line-height: 18px; font-weight: 600; }
+  .cart-items { display: grid; gap: 16px; margin-top: 16px; }
+  .cart-item { min-height: 144px; padding: 18px 15px; border: 1px solid var(--color-line); border-radius: 12px; font-size: 13px; line-height: 22px; }
+  .cart-product { display: flex; min-width: 0; align-items: center; gap: 14px; }
+  .cart-product-image { display: grid; width: 72px; height: 84px; flex-shrink: 0; place-items: center; border-radius: 8px; background: #f1f1f1; color: #505050; }
+  .cart-product-info { min-width: 0; }
+  .cart-product-name { font-size: 14px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+  .cart-product-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .cart-product-info p { margin-top: 8px; color: var(--color-muted); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
+  .cart-product-info .cart-stock { margin-top: 18px; }
+  .cart-unit-price { font-size: 12px; white-space: nowrap; }
+  .cart-quantity { display: flex; width: 96px; height: 36px; border: 1px solid #c6c6c6; border-radius: 7px; overflow: hidden; }
+  .cart-quantity button { width: 30px; flex-shrink: 0; background: white; font-size: 14px; }
+  .cart-quantity button:disabled { color: #aaa; cursor: not-allowed; }
+  .cart-quantity button:hover:not(:disabled) { background: #f1f1f1; }
+  .cart-quantity input { width: 34px; min-width: 0; padding: 0; border: 0; text-align: center; font-size: 13px; appearance: textfield; }
+  .cart-quantity input::-webkit-inner-spin-button, .cart-quantity input::-webkit-outer-spin-button { margin: 0; appearance: none; }
+  .cart-line-total { display: flex; min-width: 0; min-height: 100px; flex-direction: column; justify-content: center; gap: 20px; padding-top: 24px; }
+  .cart-line-total strong { font-size: 13px; white-space: nowrap; }
+  .cart-remove { align-self: flex-end; min-height: 28px; text-decoration: underline; text-underline-offset: 2px; font-size: 11px; }
+  .cart-remove:hover { color: #b91c1c; }
+  .cart-mobile-label { display: none; }
+  .cart-continue { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 9px 24px; margin-top: 48px; border: 1px solid #c6c6c6; border-radius: 8px; font-size: 13px; line-height: 22px; font-weight: 500; }
+  .cart-continue:hover { background: #f7f7f7; }
+  .cart-summary { min-width: 0; padding: 22px 23px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: #f7f7f7; }
+  .cart-summary h2 { font-size: 18px; line-height: 28px; font-weight: 700; }
+  .cart-summary-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 12px; font-size: 13px; line-height: 22px; }
+  .cart-summary-row > span { color: #626262; }
+  .cart-subtotal { margin-top: 26px; }
+  .cart-coupon { margin-top: 22px; }
+  .cart-coupon label { display: block; margin-bottom: 8px; font-size: 13px; line-height: 22px; font-weight: 500; }
+  .cart-coupon-controls { display: flex; gap: 12px; }
+  .cart-coupon-controls input { width: 100%; min-width: 0; height: 40px; padding: 9px 11px; border: 1px solid #c6c6c6; border-radius: 8px; background: white; font-size: 13px; }
+  .cart-coupon-controls input[aria-invalid="true"] { border-color: #b91c1c; }
+  .cart-coupon-controls button { min-width: 104px; min-height: 40px; padding: 8px 14px; border: 1px solid #c6c6c6; border-radius: 8px; background: white; font-size: 13px; font-weight: 500; }
+  .cart-coupon-controls button:hover { background: #eee; }
+  .cart-coupon-notice, .cart-coupon-error { margin-top: 10px; font-size: 11px; line-height: 18px; }
+  .cart-coupon-notice { color: #626262; }
+  .cart-coupon-error { color: #b91c1c; }
+  .cart-discount { margin-top: 26px; }
+  .cart-shipping { margin-top: 16px; }
+  .cart-total { padding-top: 22px; margin-top: 22px; border-top: 1px solid #d6d6d6; font-size: 14px; font-weight: 600; }
+  .cart-total strong { font-size: 18px; line-height: 26px; }
+  .cart-checkout { width: 100%; padding-block: 10px; margin-top: 26px; font-size: 13px; }
+  .cart-summary-note { margin-top: 12px; color: var(--color-muted); font-size: 11px; line-height: 18px; }
+  .cart-benefits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 18px 24px; margin-top: 60px; border: 1px solid var(--color-line); border-radius: 10px; background: #f7f7f7; color: #505050; font-size: 13px; line-height: 20px; }
+  .cart-error { padding: 12px; margin-top: 16px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; line-height: 22px; }
+  .cart-empty { display: flex; min-height: 190px; align-items: center; gap: 28px; padding: 28px; margin-top: 24px; border: 1px solid var(--color-line); border-radius: 12px; background: #f7f7f7; }
+  .cart-empty > .store-icon { color: #263238; }
+  .cart-empty > div { flex: 1; min-width: 0; }
+  .cart-empty h2 { font-size: 22px; line-height: 32px; font-weight: 700; }
+  .cart-empty p { margin-top: 10px; color: var(--color-muted); font-size: 13px; line-height: 22px; }
+  .cart-login { color: var(--color-brand); text-decoration: underline; text-underline-offset: 3px; }
+  .cart-empty > .primary-button { min-width: 220px; font-size: 13px; }
+  @media (max-width: 1199px) {
+    .cart-layout { grid-template-columns: minmax(0, 1fr) 330px; }
+    .cart-list-header, .cart-item { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1.2fr) 96px minmax(0, 1.35fr); gap: 10px; }
+    .cart-product { gap: 10px; }
+    .cart-product-image { width: 56px; height: 76px; }
+    .cart-product-name { font-size: 13px; }
+    .cart-summary { padding-inline: 18px; }
+  }
+  @media (max-width: 1023px) {
+    .cart-layout { grid-template-columns: minmax(0, 1fr); }
+    .cart-summary { width: 100%; }
+    .cart-list-header, .cart-item { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) 96px minmax(0, 1.2fr); }
+    .cart-product-image { width: 72px; height: 84px; }
+    .cart-continue { margin-top: 24px; }
+    .cart-benefits { margin-top: 32px; }
+    .cart-empty { flex-wrap: wrap; }
+  }
+  @media (max-width: 767px) {
+    .cart-page { padding-block: 20px 32px; }
+    .cart-heading h1 { font-size: 24px; line-height: 34px; }
+    .cart-list-header { display: none; }
+    .cart-items { margin-top: 0; }
+    .cart-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 12px; padding: 18px 16px; }
+    .cart-product { grid-column: 1 / -1; gap: 14px; }
+    .cart-product-info .cart-stock { margin-top: 8px; }
+    .cart-unit-price { display: flex; flex-direction: column; gap: 4px; white-space: normal; }
+    .cart-item-quantity { justify-self: end; }
+    .cart-mobile-label { display: block; margin-bottom: 4px; color: var(--color-muted); font-size: 12px; line-height: 20px; font-weight: 400; }
+    .cart-quantity { height: 40px; }
+    .cart-quantity input { font-size: 16px; }
+    .cart-line-total { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+    .cart-line-total > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+    .cart-line-total .cart-mobile-label { margin: 0; }
+    .cart-remove { min-height: 44px; align-self: center; padding-inline: 8px; font-size: 12px; }
+    .cart-coupon-controls input { font-size: 16px; }
+    .cart-coupon-controls button { min-width: 90px; }
+    .cart-benefits { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; }
+    .cart-empty { flex-direction: column; gap: 20px; padding: 28px 20px; text-align: center; }
+    .cart-empty h2 { font-size: 20px; line-height: 28px; }
+    .cart-empty > .primary-button { width: 100%; min-width: 0; }
+  }
+}

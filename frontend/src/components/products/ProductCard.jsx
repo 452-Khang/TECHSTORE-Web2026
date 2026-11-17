@@ -50,7 +50,7 @@ export default function ProductCard({ product, actionLabel = 'Xem chi tiết', s
 
   return (
     <article className="product-card">
-      <Link className="product-card-link" to={`${paths.products}/${encodeURIComponent(product.slug)}`}>
+      <Link className="product-card-link" state={{ product }} to={`${paths.products}/${encodeURIComponent(product.slug)}`}>
         <div className="product-media">
           <ProductImage key={product.image} src={product.image} alt={product.imageAlt ?? product.name} />
           {badge && <span className={`product-badge${badge === 'MỚI' ? ' product-badge-new' : ''}`}>{badge}</span>}
