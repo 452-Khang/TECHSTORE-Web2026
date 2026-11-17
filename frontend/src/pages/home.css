@@ -31,12 +31,6 @@
   .home-advertisements .promo-banner h2 { color: #30302c; }
   .home-advertisements .promo-banner > .store-icon { color: #85847a; }
   .home-advertisements .campaign-label { background: #fff; color: #65645b; }
-  .home-page-after-hero .brand-grid li { border-color: #e8e7e1; background: #fafaf8; }
-  .home-page-after-hero .brand-grid span { background: transparent; color: #45453e; }
-  .home-page-after-hero .commitment-grid li { border-color: #eeece6; background: #fafaf8; }
-  .home-page-after-hero .commitment-grid .store-icon { color: #626258; }
-  .home-page-after-hero .commitment-grid h3 { color: #30302c; }
-  .home-page-after-hero .commitment-grid p { color: #747369; }
 
   @media (max-width: 1023px) {
     .home-page-after-hero .featured-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

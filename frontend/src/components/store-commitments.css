@@ -1,0 +1,30 @@
+@layer components {
+  /* Four quiet, spacious cards with a single blue accent on hover. */
+  .home-page-after-hero .store-commitments { margin-top: 72px; padding-top: 36px; border-top: 1px solid #eeece7; }
+  .home-page-after-hero .store-commitments .section-title { color: #111827; font-size: clamp(24px, 2.5vw, 30px); line-height: 1.3; font-weight: 600; letter-spacing: -.8px; }
+  .store-commitments .commitment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 24px; margin-top: 32px; }
+  .store-commitments .commitment-card { display: flex; min-width: 0; min-height: 280px; flex-direction: column; align-items: flex-start; padding: 40px; border: 1px solid #11182706; border-radius: 24px; background: #f7f8fa; text-align: left; transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease; }
+  .store-commitments .commitment-card > .store-icon { width: 48px; height: 48px; flex-shrink: 0; margin-bottom: 28px; color: #111827; stroke-width: 1.4; transition: color .3s ease; }
+  .store-commitments .commitment-card h3 { color: #111827; font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -.6px; }
+  .store-commitments .commitment-card p { max-width: 390px; margin-top: 12px; color: #6b7280; font-size: 15px; line-height: 1.7; text-wrap: pretty; }
+
+  @media (hover: hover) {
+    .store-commitments .commitment-card:hover { transform: translateY(-4px); border-color: #2563eb18; box-shadow: 0 4px 12px #11182703, 0 16px 32px #11182707; }
+    .store-commitments .commitment-card:hover > .store-icon { color: #2563eb; }
+  }
+  @media (max-width: 1023px) {
+    .store-commitments .commitment-grid { gap: 20px; }
+    .store-commitments .commitment-card { padding: 32px; }
+    .store-commitments .commitment-card h3 { font-size: 22px; }
+  }
+  @media (max-width: 767px) {
+    .home-page-after-hero .store-commitments { margin-top: 48px; padding-top: 28px; }
+    .store-commitments .commitment-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 24px; }
+    .store-commitments .commitment-card { min-height: 248px; padding: 28px; border-radius: 20px; }
+    .store-commitments .commitment-card > .store-icon { width: 44px; height: 44px; margin-bottom: 24px; }
+    .store-commitments .commitment-card p { margin-top: 10px; font-size: 14px; line-height: 1.65; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .store-commitments .commitment-card, .store-commitments .commitment-card > .store-icon { transition: none; }
+  }
+}

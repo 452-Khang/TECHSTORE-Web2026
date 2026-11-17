@@ -222,6 +222,8 @@ try {
     assert.equal(await evaluate("[...document.querySelectorAll('[data-marquee-track]')].every(track => { const groups = track.querySelectorAll('[data-marquee-group]'); return groups.length === 2 && Math.abs(groups[0].getBoundingClientRect().width - groups[1].getBoundingClientRect().width) < 1; })"), true);
     assert.equal(await evaluate("Number(getComputedStyle(document.querySelector('.home-hero-content')).zIndex) > Number(getComputedStyle(document.querySelector('.hero-marquee-background')).zIndex)"), true);
     assert.equal(await evaluate("document.querySelector('.home-hero-benefits-wrap')"), null);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.commitment-grid')).gridTemplateColumns.split(' ').length"), width >= 768 ? 2 : 1);
+    assert.equal(await evaluate("(() => { const cards = [...document.querySelectorAll('.commitment-card')]; const heights = cards.map(card => card.getBoundingClientRect().height); return cards.length === 4 && Math.max(...heights) - Math.min(...heights) < 1 && cards.every(card => card.children.length === 3); })()"), true);
     assert.equal(await evaluate("document.querySelector('.home-hero-secondary')"), null);
     assert.equal(await evaluate("document.querySelector('.home-hero-eyebrow')"), null);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('#home-hero-title')).fontWeight"), '800');
@@ -291,6 +293,33 @@ try {
   await pause(200);
   assert.deepEqual(await readMarqueePositions(), offscreenMarquee);
   console.log('PASS hero marquee: seamless equal-width copies, two leftward speeds, pause, reduced motion and offscreen suspension');
+
+  for (const width of [1366, 768, 360]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await navigatePage('/', "document.querySelector('.brand-marquee-track')");
+    await evaluate("document.querySelector('.featured-brands').scrollIntoView({ block: 'center' })");
+    await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 10, y: 10 });
+    await evaluate("Promise.all([...document.querySelectorAll('.brand-logo')].map(image => { image.loading = 'eager'; return image.decode(); }))");
+    assert.equal(await evaluate("document.querySelectorAll('.brand-marquee-group:first-child img[alt]').length"), 6);
+    assert.equal(await evaluate("document.querySelector('.brand-marquee-group:nth-child(2)').getAttribute('aria-hidden')"), 'true');
+    assert.equal(await evaluate("(() => { const groups = document.querySelectorAll('.brand-marquee-group'); return Math.abs(groups[0].getBoundingClientRect().width - groups[1].getBoundingClientRect().width) < 1 && groups[0].getBoundingClientRect().width >= document.querySelector('.brand-marquee-viewport').clientWidth; })()"), true);
+    const initialBrandX = await evaluate("new DOMMatrix(getComputedStyle(document.querySelector('.brand-marquee-track')).transform).m41");
+    await pause(180);
+    assert.equal(await evaluate("new DOMMatrix(getComputedStyle(document.querySelector('.brand-marquee-track')).transform).m41") < initialBrandX, true);
+    await click('.brand-marquee-control');
+    await pause(80);
+    const pausedBrandX = await evaluate("getComputedStyle(document.querySelector('.brand-marquee-track')).transform");
+    await pause(180);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.brand-marquee-track')).transform"), pausedBrandX);
+    await assertNoOverflow();
+  }
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await waitFor("getComputedStyle(document.querySelector('.brand-marquee-track')).animationName === 'none'");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.brand-marquee-group:nth-child(2)')).display"), 'none');
+  assert.equal(await evaluate("[...document.querySelectorAll('.brand-marquee-group:first-child img')].every(image => { const rect = image.closest('li').getBoundingClientRect(); const viewport = document.querySelector('.brand-marquee-viewport').getBoundingClientRect(); return rect.left >= viewport.left && rect.right <= viewport.right; })"), true);
+  await assertNoOverflow();
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  console.log('PASS brand marquee: six downloaded logos, seamless leftward loop, manual pause, responsive widths and static reduced-motion layout');
 
   // Product detail follows page 3 of the supplied wireframe.
   const detailPath = '/san-pham/lenovo-ideapad-slim-5';
