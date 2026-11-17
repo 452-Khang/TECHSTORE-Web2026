@@ -31,7 +31,7 @@ namespace BackendApi.Services
                     throw new InvalidOperationException("Giỏ hàng của bạn đang trống.");
                 }
 
-                // 2. Kiểm tra trạng thái bán & tồn kho
+                // 2. Kiểm tra trạng thái bán & tồn kho sơ bộ
                 foreach (var item in cartItems)
                 {
                     if (item.Product == null || !item.Product.IsActive)
@@ -68,7 +68,7 @@ namespace BackendApi.Services
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
-                // 4. Tạo chi tiết đơn hàng & trừ tồn kho
+                // 4. Trừ tồn kho nguyên tử (khóa dòng & kiểm tra Stock >= Quantity) + tạo chi tiết đơn hàng
                 var orderItems = new List<OrderItem>();
                 var itemDtos = new List<OrderItemResponseDto>();
                 decimal totalAmount = 0;
@@ -76,6 +76,18 @@ namespace BackendApi.Services
                 foreach (var item in cartItems)
                 {
                     var product = item.Product!;
+
+                    // SQL Server tự đặt khóa độc quyền trên dòng sản phẩm khi chạy UPDATE có điều kiện Stock >= Quantity
+                    int affectedRows = await _context.Products
+                        .Where(p => p.Id == product.Id && p.IsActive && p.Stock >= item.Quantity)
+                        .ExecuteUpdateAsync(setters => setters
+                            .SetProperty(p => p.Stock, p => p.Stock - item.Quantity));
+
+                    if (affectedRows == 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"Sản phẩm '{product.Title}' không đủ tồn kho hoặc vừa có khách hàng khác đặt mua.");
+                    }
 
                     orderItems.Add(new OrderItem
                     {
@@ -85,7 +97,6 @@ namespace BackendApi.Services
                         UnitPrice = product.Price
                     });
 
-                    product.Stock -= item.Quantity;
                     totalAmount += item.Quantity * product.Price;
 
                     itemDtos.Add(new OrderItemResponseDto
