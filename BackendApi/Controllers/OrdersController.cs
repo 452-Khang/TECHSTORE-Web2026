@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using BackendApi.DTOs;
 using BackendApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace BackendApi.Controllers
 {
@@ -22,33 +22,21 @@ namespace BackendApi.Controllers
         public async Task<IActionResult> PlaceOrder([FromBody] PlaceOrderRequestDto request)
         {
             if (!ModelState.IsValid)
-            {
                 return BadRequest(ModelState);
-            }
 
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!int.TryParse(userIdClaim, out int userId))
-            {
-                return Unauthorized(new { message = "Token không hợp lệ hoặc thiếu thông tin người dùng." });
-            }
+                return Unauthorized(new { message = "Vui lòng đăng nhập để đặt hàng." });
 
             try
             {
                 var order = await _orderService.PlaceOrderAsync(userId, request);
-                return CreatedAtAction(nameof(PlaceOrder), new { id = order.Id }, new
-                {
-                    success = true,
-                    message = "Đặt hàng thành công!",
-                    data = order
-                });
+                return Ok(order);
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new
-                {
-                    success = false,
-                    message = ex.Message
-                });
+                // Trả về lỗi rõ ràng khi giỏ trống, hết hàng hoặc vượt tồn kho
+                return BadRequest(new { message = ex.Message });
             }
         }
     }
