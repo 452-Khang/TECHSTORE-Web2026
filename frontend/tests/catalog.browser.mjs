@@ -209,18 +209,67 @@ try {
   await call('Page.enable');
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
 
+  // Product detail follows page 3 of the supplied wireframe.
+  const detailPath = '/san-pham/lenovo-ideapad-slim-5';
+  await call('Emulation.setDeviceMetricsOverride', { width: 1240, height: 900, deviceScaleFactor: 1, mobile: false });
+  await navigatePage(detailPath, "document.querySelector('#product-detail-title')");
+  assert.equal(await evaluate("document.querySelector('#product-detail-title').innerText"), 'Lenovo IdeaPad Slim 5');
+  assert.equal(await evaluate("document.querySelector('.detail-price strong').innerText.includes('15.990.000')"), true);
+  assert.equal(await evaluate("document.querySelectorAll('.detail-thumbnails button').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.detail-related .product-card').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.site-footer-full').length"), 1);
+  await assertNoOverflow();
+  await screenshot('product-detail-wireframe');
+  await click('.detail-variants button:nth-child(2)');
+  assert.equal(await evaluate("document.querySelector('.detail-subtitle').innerText"), 'Laptop 14 inch · RAM 8GB · SSD 256GB');
+  assert.equal(await evaluate("document.querySelector('.detail-specs').innerText.includes('8GB')"), true);
+  assert.equal(await evaluate("document.querySelector('.detail-price strong').innerText.includes('13.990.000')"), true);
+  assert.equal(await evaluate("document.querySelector('.detail-price del')"), null);
+  await click('.detail-colors button:nth-child(2)');
+  assert.equal(await evaluate("document.querySelector('.detail-main-image figcaption').innerText.includes('Bạc')"), true);
+  await click('.detail-thumbnails button:nth-child(3)');
+  assert.equal(await evaluate("document.querySelector('.detail-main-image figcaption').innerText.includes('Bàn phím')"), true);
+  assert.equal(await evaluate("document.querySelector('.detail-thumbnails button:nth-child(3)').getAttribute('aria-pressed')"), 'true');
+  await setInput('#detail-quantity', '999');
+  await evaluate("document.querySelector('#detail-quantity').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))");
+  assert.equal(await evaluate("document.querySelector('#detail-quantity').value"), '18');
+  await setInput('#detail-quantity', '0');
+  await evaluate("document.querySelector('#detail-quantity').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))");
+  assert.equal(await evaluate("document.querySelector('#detail-quantity').value"), '1');
+  assert.equal(await evaluate("document.querySelector('.detail-quantity button').disabled"), true);
+  await click('.detail-add-button');
+  await waitFor("location.pathname === '/dang-nhap' && document.querySelector('#auth-email')");
+  assert.equal(await evaluate("document.querySelector('.cart-count').innerText"), '0');
+  await navigatePage(detailPath, "document.querySelector('#product-detail-title')");
+  await click('.detail-related .product-card-link');
+  await waitFor("document.querySelector('#product-detail-title')?.innerText === 'ASUS Vivobook 15'");
+  assert.equal(await evaluate("document.querySelector('#detail-quantity').value"), '1');
+  await navigatePage('/san-pham/khong-co-san-pham-nay', "document.querySelector('.integration-panel h1')");
+  assert.equal(await evaluate("document.querySelector('.integration-panel h1').innerText"), 'Không tìm thấy sản phẩm');
+  console.log('PASS product detail: wireframe sections, variant price/specs, colors, gallery, quantity limits, login requirement, related navigation and missing product');
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+
   const initial = '/san-pham?keyword=tai+nghe&categoryId=7&minPrice=0&maxPrice=3000000&sort=price-asc&page=2';
   await navigate(initial);
   await waitFor("document.querySelector('input[name=categoryId]:checked')?.value === '7'");
   assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 12);
   assert.equal(await evaluate("document.querySelector('.product-card h3').innerText"), 'Tai nghe 13');
   assert.equal(await evaluate("document.querySelector('.product-buy').innerText.trim()"), 'Xem chi tiết');
-  assert.equal(await evaluate("Boolean(document.querySelector('.site-footer-full'))"), false);
+  assert.equal(await evaluate("document.querySelectorAll('.site-footer-full .footer-grid > *').length"), 4);
   assert.equal(await evaluate("Boolean(document.querySelector('.nav-hotline'))"), false);
   await waitFor("document.querySelector('.product-card .product-placeholder')");
   await assertNoOverflow();
   await screenshot('catalog-desktop');
   console.log('PASS desktop: server page 2, 12 cards, category ID, image fallback, no overflow');
+  await click('.product-card-link');
+  await waitFor("document.querySelector('#product-detail-title')?.innerText === 'Tai nghe 13'");
+  assert.equal(await evaluate("document.querySelector('.detail-price strong').innerText.includes('1.300.000')"), true);
+  await call('Page.reload');
+  await waitFor("document.querySelector('#product-detail-title')?.innerText === 'Tai nghe 13'");
+  await evaluate('history.back()');
+  await waitFor(ready);
+  console.log('PASS API product detail: catalog card passes its actual product and survives reload');
+
 
   await click('.catalog-pagination a[rel="next"]');
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 1`);
@@ -455,7 +504,8 @@ try {
   await evaluate("document.querySelector('.auth-card form').requestSubmit()");
   await waitFor("document.querySelector('#auth-email').getAttribute('aria-invalid') === 'true'");
   assert.equal(authRequests.length, 0, 'Invalid form must not call the API');
-  assert.equal(await evaluate("document.activeElement.className"), 'auth-feedback');
+  assert.equal(await evaluate("document.activeElement.id"), 'auth-fullName');
+  assert.equal(await evaluate("document.querySelector('.auth-feedback')"), null);
   await setInput('#auth-fullName', 'Nguyễn Văn A');
   await setInput('#auth-phone', '0901234567');
   await setInput('#auth-email', 'duplicate@example.com');
@@ -468,11 +518,13 @@ try {
   await evaluate("document.querySelector('.auth-card form').requestSubmit()");
   await waitFor("document.querySelector('#auth-email-error')?.innerText.includes('Email này đã được sử dụng')");
   assert.equal(await evaluate("document.querySelector('#auth-fullName').value"), 'Nguyễn Văn A');
+  assert.equal(await evaluate("document.querySelector('.auth-feedback')"), null);
   assert.equal(await evaluate("document.querySelector('#auth-password').value"), '123456');
   await setInput('#auth-email', 'duplicate-message@example.com');
   await evaluate("document.querySelector('.auth-card form').requestSubmit()");
-  await waitFor("document.querySelector('.auth-feedback')?.innerText.includes('Email này đã được sử dụng.')");
+  await waitFor("document.querySelector('#auth-email-error')?.innerText.includes('Email này đã được sử dụng.')");
   assert.equal(await evaluate("document.querySelector('#auth-email').value"), 'duplicate-message@example.com');
+  assert.equal(await evaluate("document.querySelector('.auth-feedback')"), null);
   await setInput('#auth-email', 'customer@example.com');
   await evaluate("document.querySelector('.auth-card form').requestSubmit()");
   await waitFor("location.pathname === '/dang-nhap' && document.querySelector('.auth-notice')?.innerText.includes('Đăng ký thành công')");
@@ -480,12 +532,13 @@ try {
   await screenshot('login-desktop');
   await setInput('#auth-password', 'wrong-password');
   await evaluate("document.querySelector('.auth-card form').requestSubmit()");
-  await waitFor("document.querySelector('.auth-feedback')?.innerText.includes('Email hoặc mật khẩu không đúng.')");
+  await waitFor("document.querySelector('#auth-password-error')?.innerText.includes('Email hoặc mật khẩu không đúng.')");
   assert.equal(await evaluate("sessionStorage.getItem('techstore.auth')"), null);
+  assert.equal(await evaluate("document.querySelector('.auth-feedback')"), null);
   await setInput('#auth-email', 'locked@example.com');
   await setInput('#auth-password', '123456');
   await evaluate("document.querySelector('.auth-card form').requestSubmit()");
-  await waitFor("document.querySelector('.auth-feedback')?.innerText.includes('Tài khoản đã bị khóa.')");
+  await waitFor("document.querySelector('#auth-email-error')?.innerText.includes('Tài khoản đã bị khóa.')");
   assert.equal(await evaluate("sessionStorage.getItem('techstore.auth')"), null);
   await setInput('#auth-email', 'bad-payload@example.com');
   await evaluate("document.querySelector('.auth-card form').requestSubmit()");
@@ -517,9 +570,82 @@ try {
   console.log('PASS TV3 auth: server field/general errors, wrong password, locked/malformed login, persisted greeting, customer denied admin, logout retry and expired session');
   console.log('PASS account: validation, password visibility, server field errors, registration, login, greeting and logout');
 
+  await navigatePage(detailPath, "document.querySelector('#product-detail-title')");
+  await click('.detail-add-button');
+  await waitFor("location.pathname === '/dang-nhap' && document.querySelector('#auth-email')");
+  await setInput('#auth-email', 'customer@example.com');
+  await setInput('#auth-password', '123456');
+  await evaluate("document.querySelector('.auth-card form').requestSubmit()");
+  await waitFor("location.pathname === '/san-pham/lenovo-ideapad-slim-5' && document.querySelector('#product-detail-title')");
+  await click('.detail-variants button:nth-child(3)');
+  await click('.detail-colors button:nth-child(2)');
+  await click('[aria-label="Tăng số lượng"]');
+  await click('.detail-add-button');
+  await waitFor("document.querySelector('.cart-count')?.innerText === '2'");
+  await click('.detail-feedback-success button');
+  await waitFor("location.pathname === '/gio-hang' && document.querySelector('.cart-item')");
+  assert.equal(await evaluate("document.querySelector('.cart-items').innerText.includes('32GB / 1TB · Bạc')"), true);
+  assert.equal(await evaluate("document.querySelector('.cart-total strong').innerText.includes('43.980.000')"), true);
+  await click('.cart-quantity button:last-child');
+  assert.equal(await evaluate("document.querySelector('.cart-count').innerText"), '3');
+  await setInput('.cart-quantity input', '999');
+  await evaluate("document.querySelector('.cart-quantity input').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))");
+  assert.equal(await evaluate("document.querySelector('.cart-quantity input').value"), '99');
+  assert.equal(await evaluate("document.querySelector('.cart-quantity button:last-child').disabled"), true);
+  await setInput('.cart-quantity input', '0');
+  await evaluate("document.querySelector('.cart-quantity input').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))");
+  assert.equal(await evaluate("document.querySelector('.cart-quantity input').value"), '1');
+  await click('.cart-quantity button:last-child');
+  await setInput('#cart-coupon-code', 'BAD');
+  await evaluate("document.querySelector('.cart-coupon').requestSubmit()");
+  await waitFor("document.querySelector('#cart-coupon-error')");
+  assert.equal(await evaluate("document.querySelector('.cart-total strong').innerText.includes('43.980.000')"), true);
+  await setInput('#cart-coupon-code', ' tech100 ');
+  await evaluate("document.querySelector('.cart-coupon').requestSubmit()");
+  await waitFor("document.querySelector('#cart-coupon-notice')");
+  assert.equal(await evaluate("document.querySelector('.cart-total strong').innerText.includes('43.880.000')"), true);
+  await call('Page.reload');
+  await waitFor("document.querySelector('.cart-count')?.innerText === '2' && document.querySelector('#cart-coupon-notice')");
+  await navigatePage(detailPath, "document.querySelector('#product-detail-title')");
+  await click('.detail-actions .primary-button');
+  await waitFor("location.pathname === '/gio-hang' && document.querySelectorAll('.cart-item').length === 2");
+  assert.equal(await evaluate("document.querySelector('.cart-count').innerText"), '3');
+  await click('.cart-remove');
+  assert.equal(await evaluate("document.querySelector('.cart-count').innerText"), '1');
+  await navigatePage('/san-pham/chuot-logitech-mx-master-3s', "document.querySelector('#product-detail-title')");
+  await click('.detail-add-button');
+  await click('.cart-action');
+  await waitFor("location.pathname === '/gio-hang' && document.querySelectorAll('.cart-item').length === 2");
+  assert.equal(await evaluate("document.querySelector('.cart-subtotal strong').innerText.includes('17.680.000')"), true);
+  assert.equal(await evaluate("document.querySelector('.cart-total strong').innerText.includes('17.580.000')"), true);
+  for (const width of [320, 360, 768, 1240, 1366]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+    await assertNoOverflow();
+    if (width === 360 || width === 1240) await screenshot('cart-filled-' + width);
+  }
+  await click('.cart-checkout');
+  await waitFor("location.pathname === '/dat-hang' && document.querySelector('#integration-title')");
+  assert.equal(await evaluate("document.querySelector('#integration-title').innerText"), 'Đặt hàng');
+  await evaluate('history.back()');
+  await waitFor("document.querySelectorAll('.cart-item').length === 2");
+  await click('.cart-remove');
+  await click('.cart-remove');
+  await waitFor("document.querySelector('.cart-empty')");
+  assert.equal(await evaluate("document.querySelector('.cart-count').innerText"), '0');
+  assert.equal(await evaluate("document.querySelector('.cart-summary')"), null);
+  await screenshot('cart-empty');
+  await navigatePage(detailPath, "document.querySelector('#product-detail-title')");
+  await click('.detail-actions .primary-button');
+  await waitFor("location.pathname === '/gio-hang' && document.querySelector('.cart-item')");
+  await click('.logout-button');
+  await waitFor("!document.querySelector('.header-user-name')");
+  assert.equal(await evaluate("document.querySelector('.cart-count').innerText"), '0');
+  console.log('PASS cart: login return, configurations, quantity boundaries, coupon validation/persistence, exact wireframe totals, checkout link, removal, empty state, account isolation and responsive 320–1366 px');
+
+
   for (const width of [320, 360, 768, 1366]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
-    for (const [path, selector, name] of [['/', '#hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example']]) {
+    for (const [path, selector, name] of [['/', '#hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/lenovo-ideapad-slim-5', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
       await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
       if (path === '/san-pham') await waitFor(ready);
       await assertNoOverflow();
@@ -568,7 +694,7 @@ try {
     for (const width of [1366, 360]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
       const suffix = width === 1366 ? 'desktop' : 'mobile';
-      for (const [path, selector, name] of [['/', '#hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example']]) {
+      for (const [path, selector, name] of [['/', '#hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/lenovo-ideapad-slim-5', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
         await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
         if (path === '/san-pham') await waitFor(ready);
         await assertNoOverflow();

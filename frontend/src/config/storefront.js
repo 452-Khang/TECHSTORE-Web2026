@@ -6,6 +6,7 @@ export const paths = {
   register: '/dang-ky',
   admin: '/admin',
   cart: '/gio-hang',
+  checkout: '/dat-hang',
   wishlist: '/yeu-thich',
   promotions: '/khuyen-mai',
 };
