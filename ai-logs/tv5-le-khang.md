@@ -67,3 +67,17 @@
 - Cách kiểm chứng: `dotnet build` thành công 0 lỗi; chạy API và gọi bằng BackendApi.http với tài khoản khachhang01: thêm hợp lệ (200), thêm cùng sản phẩm hai lần (một dòng, cộng dồn), thêm vượt tồn kho (400 kèm thông báo), thêm không có token (401); kiểm tra bảng cart_items bằng SELECT thấy dữ liệu được lưu; chạy `dotnet test BackendApi.Tests` test cũ vẫn xanh; đối chiếu tiêu chí chấp nhận TM-05 trong đặc tả.
 - Tỷ lệ mã AI còn giữ lại (ước lượng): 70%
 - Điều học được: Kiểm tra tồn kho phải thực hiện ở tầng Service trên máy chủ, không tin số lượng từ giao diện; khi thêm cùng một sản phẩm phải cộng với số lượng đang có trong giỏ rồi mới so với tồn kho.
+
+### [AI-06] Tìm nguyên nhân thêm sản phẩm nhưng giỏ hàng không hiện
+- Ngày / Người dùng: 2026-11-17 / Lê Khang
+- Công cụ: Claude
+- Giai đoạn: Lập trình
+- Task / Commit / PR: [TM-05] Giỏ hàng / feat(TM-05): sua so luong xoa tong tien / PR #52
+- Mục đích: Kết nối API vào giỏ hàng, tìm vì sao bấm "Thêm vào giỏ" ở trang chi tiết nhưng trang /gio-hang không hiện sản phẩm.
+- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): Kiểm tra xem nguyên nhân gì khiến cho giao diện chưa hiện sản phẩm khi thêm giỏ hàng
+- Kết quả AI trả về (tóm tắt): ProductDetailPage ghi vào giỏ minh họa (usePreviewCart, sessionStorage) trong khi CartPage đọc giỏ từ API /api/cart (useServerCart), nên hai bên không thấy dữ liệu của nhau. Ngoài ra ID sản phẩm mock dạng chữ không khớp ID số trong CSDL, và backend lúc đó chưa có API sản phẩm công khai.
+- Đánh giá: Đúng — đối chiếu mã thấy đúng hai nguồn dữ liệu khác nhau.
+- Đã chỉnh sửa gì: Đổi nút thêm vào giỏ sang gọi API thật (useAddToCart), CartPage dùng useServerCart nối /api/cart, thêm kiểm tra tồn kho ở giao diện. Phần mã tự viết/chỉnh: [liệt kê].
+- Cách kiểm chứng: Đăng nhập khách hàng → thêm sản phẩm → mở /gio-hang thấy dòng sản phẩm; tăng/giảm/xóa và kiểm tra bảng cart_items trong SQL Server; thử nhập số lượng vượt tồn kho; số trên header cập nhật theo.
+- Tỷ lệ mã AI còn giữ lại (ước lượng): 40%
+- Điều học được: Khi dữ liệu không hiện, kiểm tra trước xem các trang có đọc cùng một nguồn dữ liệu không; mã preview của người khác chỉ cần đổi nơi lưu dữ liệu, giữ nguyên giao diện.
