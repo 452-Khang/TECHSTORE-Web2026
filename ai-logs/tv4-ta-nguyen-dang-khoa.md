@@ -67,6 +67,22 @@
 
 ---
 
+## [AI-06] Ngày 6 – TM-11: CRUD danh mục dành cho Admin
+
+- **Người thực hiện / Vai trò:** TV4 – Cơ sở dữ liệu.
+- **Công cụ:** ChatGPT (OpenAI).
+- **Thẻ Trello:** `[TM-11] Danh mục` – chuyển `Chờ review` sau khi kiểm thử và mở PR.
+- **Nhánh làm việc:** `feature/TM-11-danh-muc` (cần xác nhận nhánh và commit khi áp dụng patch vào repository).
+- **Prompt chính:** “hãy chỉnh lại này theo nhiệm vụ của tôi” và bản mã nguồn `TECHSTORE-Web2026(8).rar`; trước đó trao đổi lỗi API HTTP 500 và conflict `Program.cs`.
+- **Phần AI hỗ trợ:** Xây dựng `CategoryService`, `AdminCategoriesController`, giao diện React Admin; chuẩn hóa slug từ tiếng Việt; kiểm tra tên/slug trùng; không xóa danh mục còn sản phẩm; dùng JWT quyền `admin`; tách phần frontend API và thông báo lỗi.
+- **Điều chỉnh thủ công / đối chiếu code nhóm:** Sử dụng đúng `Category` hiện hành (`Id`, `Name`, `Slug`), **không thêm** `Description`/`IsDeleted`. Chỉ thêm DI `CategoryService` vào `Program.cs` để giảm conflict; không sửa Migration, Seeder, AuthService hoặc JWT.
+- **Kiểm chứng đã thực hiện với gói mã nguồn này:** Kiểm tra cú pháp JavaScript/JSX; `npm test` chạy **21/21** bài test frontend thành công (trong đó 5 bài mới cho TM-11).
+- **Chưa xác nhận:** `dotnet build`, `dotnet test`, `dotnet run`, đăng nhập Admin và CRUD trên SQL Server cần chạy trên máy có .NET 10 + LocalDB; chưa xác nhận commit/PR được merge.
+- **Kiểm thử nghiệp vụ cần làm:** GET/POST/PUT/DELETE; không trùng tên và slug; tên rỗng; chặn xóa có sản phẩm; mã 401/403 cho người không có quyền; không thay đổi chức năng đăng nhập/đặt hàng.
+- **Điều học được:** EF Core phải khớp Model và Migration; việc đổi nhiều cấu hình `Program.cs` làm tăng conflict; kiểm chứng cả mã C# và thao tác thực tế trên SQL Server trước khi đánh dấu hoàn thành.
+
+---
+
 ## Việc TV4 cần bổ sung trước khi nộp AI log
 
 - [ ] Gắn liên kết Trello thực tế cho từng mục AI-01, AI-02, AI-03.
