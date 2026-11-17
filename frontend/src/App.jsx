@@ -11,6 +11,7 @@ import AdminAccess from './components/auth/AdminAccess.jsx';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import AdminOrdersPage from './pages/AdminOrdersPage.jsx';
 import AdminCategoriesPage from './pages/AdminCategoriesPage.jsx';
+import AdminProductsPage from './pages/AdminProductsPage.jsx';
 import LayoutExamplePage from './pages/LayoutExamplePage.jsx';
 
 function RouteScrollReset() {
@@ -30,6 +31,7 @@ export default function App() {
           <Route element={<AdminLayout />}>
             <Route index element={<AdminOrdersPage />} />
             <Route path="danh-muc" element={<AdminCategoriesPage />} />
+            <Route path="san-pham" element={<AdminProductsPage />} />
           </Route>
         </Route>
         <Route element={<StoreLayout />}>
