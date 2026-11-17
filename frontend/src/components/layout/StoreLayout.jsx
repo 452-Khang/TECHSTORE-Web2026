@@ -1,7 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import { paths } from '../../config/storefront.js';
 import Header from './Header.jsx';
-import CategoryMenu from './CategoryMenu.jsx';
 import Footer from './Footer.jsx';
 import { useCartCount } from '../../services/useCartCount.js';
 import { usePreviewCart } from '../../services/previewCart.js';
@@ -18,8 +17,7 @@ export default function StoreLayout({ children, cartCount, accountLabel = 'Tài 
   return (
     <div className="store-layout flex min-h-screen flex-col">
       <a className="skip-link" href="#noi-dung-chinh">Chuyển đến nội dung chính</a>
-      <Header cartCount={cartCount ?? combinedCartCount} accountLabel={accountLabel} />
-      <CategoryMenu showHotline={isHome || isProductDetail || pathname === paths.cart} />
+      <Header cartCount={cartCount ?? combinedCartCount} accountLabel={accountLabel} showHotline={isHome || isProductDetail || pathname === paths.cart} />
       <main id="noi-dung-chinh" className="flex-1" tabIndex={-1}>
         {children ?? <Outlet />}
       </main>

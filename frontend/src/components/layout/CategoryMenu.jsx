@@ -8,14 +8,13 @@ const links = [
   { label: 'Sản phẩm', to: paths.products },
   { label: 'Khuyến mãi', to: paths.promotions },
   { label: 'Liên hệ', to: '/lien-he' },
-  { label: 'Chính sách', to: '/chinh-sach-giao-hang' },
 ];
 
 export default function CategoryMenu({ showHotline = false }) {
   const { pathname } = useLocation();
 
   return (
-    <nav className="category-nav" aria-label="Điều hướng cửa hàng">
+    <nav id="store-navigation" className="category-nav" aria-label="Điều hướng cửa hàng">
       <div className="store-container category-nav-content">
         <CategoryDropdown />
         <ul className="store-nav-links">

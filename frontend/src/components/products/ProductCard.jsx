@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ImagePlaceholder from '../ImagePlaceholder.jsx';
-import StoreIcon from '../StoreIcon.jsx';
 import { paths } from '../../config/storefront.js';
 import { useAddToCart } from '../../services/useAddToCart.js';
 
@@ -24,7 +23,7 @@ function ProductImage({ src, alt }) {
       src={src}
       alt={alt}
       width="320"
-      height="220"
+      height="280"
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
@@ -33,11 +32,17 @@ function ProductImage({ src, alt }) {
 }
 
 
-export default function ProductCard({ product, actionLabel = 'Xem chi tiết', showAddToCart = false }) {
+export default function ProductCard({ product, showAddToCart = false }) {
   const addToCart = useAddToCart();
   const [message, setMessage] = useState('');
   const hasDiscount = Number.isFinite(product.originalPrice) && product.originalPrice > product.price;
-  const badge = product.badge ?? (hasDiscount ? `-${Math.round((1 - product.price / product.originalPrice) * 100)}%` : '');
+  // Dữ liệu demo cho giao diện khi API chưa có thông tin khuyến mãi và đánh giá.
+  const originalPrice = hasDiscount ? product.originalPrice : product.price;
+  const discountPercent = hasDiscount ? Math.round((1 - product.price / originalPrice) * 100) : 20;
+  const rating = Math.min(5, Math.max(0, product.rating ?? 4.8));
+  const reviewCount = product.reviewCount ?? 128;
+  const sold = product.sold ?? 356;
+  const badge = product.badge;
 
   async function handleAdd() {
     try {
@@ -57,14 +62,20 @@ export default function ProductCard({ product, actionLabel = 'Xem chi tiết', s
         </div>
         <div className="product-copy">
           <h3>{product.name}</h3>
-          {(product.rating != null || product.sold != null) && <div className="product-meta">
-            {product.rating != null && <span><span aria-hidden="true">★</span> {product.rating}{product.reviewCount != null && ` (${product.reviewCount} đánh giá)`}</span>}
-            {product.sold != null && <span>Đã bán {product.sold}+</span>}
-          </div>}
           <div className="product-prices"><p className="product-price">{priceFormatter.format(product.price)}</p>
-            {hasDiscount && <del className="product-original-price">{priceFormatter.format(product.originalPrice)}</del>}
+            <div className="product-discount-row">
+              <del className="product-original-price">{priceFormatter.format(originalPrice)}</del>
+              <span className="product-discount">-{discountPercent}%</span>
+            </div>
           </div>
-          <span className="product-buy">{actionLabel} <StoreIcon name="arrow" size={16} /></span>
+          <div className="product-meta">
+            <span className="product-rating" aria-label={`${rating} trên 5 sao, ${reviewCount} đánh giá`}>
+              <span className="product-stars" aria-hidden="true">★★★★★<span style={{ width: `${rating * 20}%` }}>★★★★★</span></span>
+              <strong>{rating.toLocaleString('vi-VN', { minimumFractionDigits: 1 })}</strong>
+              <span className="product-review-count">({reviewCount})</span>
+            </span>
+            <span className="product-sold">Đã bán {sold.toLocaleString('vi-VN')}</span>
+          </div>
         </div>
       </Link>
       {showAddToCart && (

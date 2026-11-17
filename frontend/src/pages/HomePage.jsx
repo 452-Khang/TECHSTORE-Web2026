@@ -8,6 +8,20 @@ import HomeCatalogStatus from '../components/products/HomeCatalogStatus.jsx';
 import HomeCategoryView from './HomeCategoryView.jsx';
 import HomeHero from '../components/HomeHero.jsx';
 import './home.css';
+import laptopCategoryImage from '../assets/category/latop.png';
+import phoneCategoryImage from '../assets/category/dienthoai.png';
+import headphonesCategoryImage from '../assets/category/tainghe.png';
+import accessoriesCategoryImage from '../assets/category/phu_kien.jpg';
+import storageCategoryImage from '../assets/category/luu_tru.jpg';
+
+const categoryImages = {
+  laptop: laptopCategoryImage,
+  'dien-thoai': phoneCategoryImage,
+  'tai-nghe': headphonesCategoryImage,
+  'phu-kien': accessoriesCategoryImage,
+  'luu-tru': storageCategoryImage,
+  'o-cung': storageCategoryImage,
+};
 
 const brands = ['APPLE', 'SAMSUNG', 'ASUS', 'LENOVO', 'SONY', 'LOGITECH'];
 const commitments = [
@@ -38,12 +52,15 @@ export default function HomePage() {
       <HomeCatalogStatus {...catalog} empty={categories.length === 0} />
       {discountedProducts.length > 0 && <ProductSection id="giam-gia" title="GIẢM GIÁ NỔI BẬT" description="Ưu đãi chọn lọc dành cho bạn" products={discountedProducts} viewAllTo={paths.products} actionLabel="Mua ngay" maxRows={1} />}
 
-      {categories.length > 0 && <section className="featured-categories" aria-labelledby="categories-title">
-        <h2 id="categories-title" className="section-title">DANH MỤC SẢN PHẨM</h2>
+      {categories.length > 0 && <section className="featured-categories" aria-label="Danh mục sản phẩm">
         <ul className="featured-category-grid">
           {categories.map((category) => (
             <li key={category.id}><Link className="category-card" to={homeCategoryPath(category.slug)}>
-              <span className="category-symbol"><StoreIcon name={homeCategoryIcon(category)} size={50} /></span><span>{category.name}</span>
+              <span className="category-symbol">
+                {categoryImages[homeCategoryRole(category)] ? (
+                  <img className={`category-image${homeCategoryRole(category) === 'laptop' ? ' category-image-laptop' : ''}`} src={categoryImages[homeCategoryRole(category)]} alt="" loading="lazy" decoding="async" />
+                ) : <StoreIcon name={homeCategoryIcon(category)} size={50} />}
+              </span><span>{category.name}</span>
             </Link></li>
           ))}
         </ul>

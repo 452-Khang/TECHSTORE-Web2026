@@ -107,7 +107,7 @@ export default function CategoryDropdown() {
       }}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeMenu(); }}
       onKeyDown={handleKeyDown}>
-      <button ref={toggleRef} className="category-toggle" type="button" aria-expanded={open} aria-controls="category-links"
+      <button ref={toggleRef} className="category-toggle" type="button" aria-label="Danh mục sản phẩm" aria-expanded={open} aria-controls="category-links"
         onPointerDown={(event) => { pointerType.current = event.pointerType; }}
         onClick={(event) => {
           // Rê chuột đã mở menu; nhấn chuột không đóng lại ngay.
