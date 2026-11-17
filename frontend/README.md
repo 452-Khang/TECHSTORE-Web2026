@@ -18,8 +18,9 @@ Vite mặc định mở tại `http://localhost:5173`. Các request `/api` đư�
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `/` | Trang chủ |
-| `/?danhMuc=laptop` | Trang chủ hiển thị nhóm laptop từ dữ liệu mẫu |
-| `/?danhMuc=tat-ca` | Các nhóm sản phẩm mẫu trên trang chủ |
+| `/?danhMuc=laptop` | Nhóm laptop từ API |
+| `/?danhMuc=tat-ca` | Các danh mục và sản phẩm từ API |
+| `/?danhMuc=san-pham-khac` | Các danh mục ngoài Laptop và Điện thoại |
 | `/mau-layout` | Trang mẫu tái sử dụng layout và thẻ sản phẩm |
 | `/san-pham` | Tìm kiếm, lọc và phân trang sản phẩm |
 | `/dang-nhap` | Đăng nhập |
@@ -54,13 +55,13 @@ src/
 </Route>
 ```
 
-Trang chủ `/` giữ giao diện theo PDF. Các ô danh mục mở chế độ `/?danhMuc=...`, dùng `HomeCategoryView` và dữ liệu trong `src/data/homeCatalog.js`; không cần API sản phẩm để xem các nhóm mẫu. Dropdown trên thanh điều hướng tiếp tục dẫn tới danh sách dùng API.
+Trang chủ `/` và `HomeCategoryView` gọi API để lấy danh mục, giá và sản phẩm, không dùng dữ liệu mẫu khi API lỗi. Các nhóm trên trang chủ hiển thị tối đa một hàng, riêng Sản phẩm khác tối đa hai hàng, tự điều chỉnh theo kích thước màn hình. Backend cung cấp hai endpoint đọc công khai qua `CatalogService`; xem [hợp đồng API trang chủ](docs/home-catalog-api.md). Dropdown trên thanh điều hướng tiếp tục dẫn tới danh sách dùng API.
 
 Menu danh mục mở bằng rê chuột trên desktop, chạm trên mobile. Hỗ trợ Tab, phím mũi tên và Escape. Chỉnh các nhóm con tại `src/config/categoryNavigation.js`. Liên kết được tạo bằng `categoryPath(slug, filters)`; hãng/dòng/loại/dung lượng dùng tìm kiếm theo từ khóa trong danh mục, chưa có bộ lọc thuộc tính riêng từ backend.
 
 ## Dữ liệu và API
 
-Trang chủ dùng `src/data/homeProducts.js`; bảng quản trị dùng `src/data/adminPreviewOrders.js`. Đây là dữ liệu thử nghiệm. Danh sách sản phẩm và các thao tác xác thực gọi API. Bảng đơn hàng hiện chỉ cho xem, tìm theo mã và lọc trạng thái; chưa lưu thay đổi lên server.
+Trang chủ, các nhóm danh mục và danh sách sản phẩm gọi API. `homeProducts.js` còn được dùng trong trang chi tiết minh họa; `/mau-layout` dùng dữ liệu thử nghiệm. Bảng quản trị đơn hàng dùng `src/data/adminPreviewOrders.js`, hiện chỉ cho xem, tìm theo mã và lọc trạng thái; chưa lưu thay đổi lên server.
 
 Danh sách sản phẩm dùng:
 
