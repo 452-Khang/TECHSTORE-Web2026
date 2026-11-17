@@ -5,7 +5,7 @@ import ProductCard from '../components/products/ProductCard.jsx';
 import { categoryPath, paths } from '../config/storefront.js';
 import { getProductDetail, getRelatedProducts } from '../data/productDetails.js';
 import { useAuthSession } from '../services/authSession.js';
-import { usePreviewCart } from '../services/previewCart.js';
+import { useAddToCart } from '../services/useAddToCart.js';
 import './product-detail.css';
 
 const money = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
@@ -34,7 +34,7 @@ function ProductDetail({ product }) {
   const [quantity, setQuantity] = useState(1);
   const [feedback, setFeedback] = useState(null);
   const session = useAuthSession();
-  const cart = usePreviewCart();
+  const addToCart = useAddToCart();
   const variant = product.variants[variantIndex];
   const maxQuantity = Math.min(product.stock ?? 99, 99);
   const hasDiscount = variant.originalPrice > variant.price;
@@ -48,7 +48,7 @@ function ProductDetail({ product }) {
     return () => { document.title = 'TECHSTORE'; };
   }, [product.name]);
 
-  function purchase(openCart) {
+  async function purchase(openCart) {
     if (!session) {
       navigate(paths.login, {
         state: { returnTo: paths.products + '/' + encodeURIComponent(product.slug), returnProduct: product },
@@ -60,8 +60,9 @@ function ProductDetail({ product }) {
       return;
     }
     try {
-      cart.addItem(product, variant, color, quantity);
-      setFeedback({ type: 'success', message: 'Đã thêm ' + quantity + ' sản phẩm vào giỏ hàng minh họa.' });
+      const result = await addToCart(product.id, quantity);
+      if (!result.ok) return;
+      setFeedback({ type: 'success', message: 'Đã thêm ' + quantity + ' sản phẩm vào giỏ hàng.' });
       if (openCart) navigate(paths.cart);
     } catch (error) { setFeedback({ type: 'error', message: error.message }); }
   }
