@@ -209,6 +209,118 @@ try {
   await call('Page.enable');
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
 
+  // The consolidated header keeps its color and remains one row on all screens.
+  for (const width of [1366, 1024, 768, 360, 320]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await navigatePage('/', "document.querySelector('.featured-category-grid')");
+    await evaluate("document.querySelector('.home-hero-image').decode()");
+    assert.equal(await evaluate("document.querySelectorAll('.hero-floating-badge').length"), 3);
+    assert.equal(await evaluate("document.querySelectorAll('[data-marquee-track]').length"), 2);
+    assert.equal(await evaluate("document.querySelector('.hero-marquee-background').getAttribute('aria-hidden')"), 'true');
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.hero-marquee-background')).pointerEvents"), 'none');
+    assert.equal(await evaluate("[...document.querySelectorAll('[data-marquee-layer]')].every(layer => { const opacity = Number(getComputedStyle(layer).opacity); return opacity >= .05 && opacity <= .12; })"), true);
+    assert.equal(await evaluate("[...document.querySelectorAll('[data-marquee-track]')].every(track => { const groups = track.querySelectorAll('[data-marquee-group]'); return groups.length === 2 && Math.abs(groups[0].getBoundingClientRect().width - groups[1].getBoundingClientRect().width) < 1; })"), true);
+    assert.equal(await evaluate("Number(getComputedStyle(document.querySelector('.home-hero-content')).zIndex) > Number(getComputedStyle(document.querySelector('.hero-marquee-background')).zIndex)"), true);
+    assert.equal(await evaluate("document.querySelector('.home-hero-benefits-wrap')"), null);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.commitment-grid')).gridTemplateColumns.split(' ').length"), width >= 768 ? 2 : 1);
+    assert.equal(await evaluate("(() => { const cards = [...document.querySelectorAll('.commitment-card')]; const heights = cards.map(card => card.getBoundingClientRect().height); return cards.length === 4 && Math.max(...heights) - Math.min(...heights) < 1 && cards.every(card => card.children.length === 3); })()"), true);
+    assert.equal(await evaluate("document.querySelector('.home-hero-secondary')"), null);
+    assert.equal(await evaluate("document.querySelector('.home-hero-eyebrow')"), null);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('#home-hero-title')).fontWeight"), '800');
+    assert.equal(await evaluate("(() => { const copy = document.querySelector('.home-hero-copy').getBoundingClientRect(); const image = document.querySelector('.home-hero-visual').getBoundingClientRect(); return image.left >= copy.right; })()"), width >= 768);
+    const background = await evaluate("getComputedStyle(document.querySelector('.site-header')).backgroundColor");
+    assert.equal(background, 'rgb(246, 217, 79)');
+    assert.equal(await evaluate("document.querySelector('.site-header').getBoundingClientRect().height < 90"), true);
+    assert.equal(await evaluate("document.querySelectorAll('.category-nav').length"), 1);
+    await evaluate('window.scrollTo(0, 450)');
+    await waitFor("document.querySelector('.site-header').classList.contains('is-scrolled')");
+    assert.equal(await evaluate("document.querySelector('.site-header').getBoundingClientRect().top"), 0);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.site-header')).backgroundColor"), background);
+    assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.site-header')).boxShadow"), 'none');
+    if (width < 1024) {
+      await pointAt('.mobile-menu-toggle', 'click');
+      assert.equal(await evaluate("getComputedStyle(document.querySelector('.category-nav')).display"), 'block');
+      await pressKey('Escape');
+      assert.equal(await evaluate("document.querySelector('.mobile-menu-toggle').getAttribute('aria-expanded')"), 'false');
+    }
+    if (width < 768) {
+      await click('.mobile-search-toggle');
+      assert.equal(await evaluate('document.activeElement.id'), 'store-search');
+      await pressKey('Escape');
+    }
+    await assertNoOverflow();
+  }
+  console.log('PASS consolidated header: sticky, unchanged background, scroll shadow, mobile menus and search focus, 320–1366 px');
+
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  await navigatePage('/', "document.querySelector('.home-hero-slide.is-active')");
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 10, y: 10 });
+  const firstSlide = await evaluate("document.querySelector('.home-hero-slide.is-active').getAttribute('aria-label')");
+  await waitFor("[...document.querySelectorAll('[data-marquee-track]')].every(track => track.style.willChange === 'transform')");
+  const readMarqueePositions = () => evaluate("[...document.querySelectorAll('[data-marquee-track]')].map(track => new DOMMatrix(getComputedStyle(track).transform).m41)");
+  const beforeMarquee = await readMarqueePositions();
+  await pause(250);
+  const afterMarquee = await readMarqueePositions();
+  assert.equal(afterMarquee.every((x, index) => x < beforeMarquee[index]), true);
+  assert.equal(Math.abs(afterMarquee[0] - beforeMarquee[0]) > Math.abs(afterMarquee[1] - beforeMarquee[1]), true);
+  await pause(5200);
+  assert.notEqual(await evaluate("document.querySelector('.home-hero-slide.is-active').getAttribute('aria-label')"), firstSlide);
+  await click('.hero-slide-pause');
+  assert.equal(await evaluate("document.querySelector('.hero-slide-pause').getAttribute('aria-pressed')"), 'true');
+  await waitFor("[...document.querySelectorAll('[data-marquee-track]')].every(track => track.style.willChange === 'auto')");
+  // Native compositor animations commit their paused position on the next frame.
+  await pause(80);
+  const stoppedMarquee = await readMarqueePositions();
+  const pausedSlide = await evaluate("document.querySelector('.home-hero-slide.is-active').getAttribute('aria-label')");
+  await pause(5200);
+  assert.equal(await evaluate("document.querySelector('.home-hero-slide.is-active').getAttribute('aria-label')"), pausedSlide);
+  assert.deepEqual(await readMarqueePositions(), stoppedMarquee);
+  await click('.hero-slide-dot:nth-child(3)');
+  assert.equal(await evaluate("document.querySelector('.hero-slide-dot:nth-child(3)').getAttribute('aria-pressed')"), 'true');
+  await click('.hero-slide-dot');
+  assert.equal(await evaluate("document.querySelector('.hero-slide-dot').getAttribute('aria-pressed')"), 'true');
+  console.log('PASS hero carousel: automatic advance, pause, manual selection and removed campaign pill/secondary CTA');
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await click('.hero-slide-pause');
+  await waitFor("[...document.querySelectorAll('[data-marquee-track]')].every(track => new DOMMatrix(getComputedStyle(track).transform).m41 === 0)");
+  await pause(200);
+  assert.deepEqual(await readMarqueePositions(), [0, 0]);
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  await evaluate('window.scrollTo(0, 1500)');
+  await waitFor("[...document.querySelectorAll('[data-marquee-track]')].every(track => track.style.willChange === 'auto')");
+  await pause(80);
+  const offscreenMarquee = await readMarqueePositions();
+  await pause(200);
+  assert.deepEqual(await readMarqueePositions(), offscreenMarquee);
+  console.log('PASS hero marquee: seamless equal-width copies, two leftward speeds, pause, reduced motion and offscreen suspension');
+
+  for (const width of [1366, 768, 360]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await navigatePage('/', "document.querySelector('.brand-marquee-track')");
+    await evaluate("document.querySelector('.featured-brands').scrollIntoView({ block: 'center' })");
+    await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 10, y: 10 });
+    await evaluate("Promise.all([...document.querySelectorAll('.brand-logo')].map(image => { image.loading = 'eager'; return image.decode(); }))");
+    assert.equal(await evaluate("document.querySelectorAll('.brand-marquee-group:first-child img[alt]').length"), 6);
+    assert.equal(await evaluate("document.querySelector('.brand-marquee-group:nth-child(2)').getAttribute('aria-hidden')"), 'true');
+    assert.equal(await evaluate("(() => { const groups = document.querySelectorAll('.brand-marquee-group'); return Math.abs(groups[0].getBoundingClientRect().width - groups[1].getBoundingClientRect().width) < 1 && groups[0].getBoundingClientRect().width >= document.querySelector('.brand-marquee-viewport').clientWidth; })()"), true);
+    const initialBrandX = await evaluate("new DOMMatrix(getComputedStyle(document.querySelector('.brand-marquee-track')).transform).m41");
+    await pause(180);
+    assert.equal(await evaluate("new DOMMatrix(getComputedStyle(document.querySelector('.brand-marquee-track')).transform).m41") < initialBrandX, true);
+    await click('.brand-marquee-control');
+    await pause(80);
+    const pausedBrandX = await evaluate("getComputedStyle(document.querySelector('.brand-marquee-track')).transform");
+    await pause(180);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.brand-marquee-track')).transform"), pausedBrandX);
+    await assertNoOverflow();
+  }
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await waitFor("getComputedStyle(document.querySelector('.brand-marquee-track')).animationName === 'none'");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.brand-marquee-group:nth-child(2)')).display"), 'none');
+  assert.equal(await evaluate("[...document.querySelectorAll('.brand-marquee-group:first-child img')].every(image => { const rect = image.closest('li').getBoundingClientRect(); const viewport = document.querySelector('.brand-marquee-viewport').getBoundingClientRect(); return rect.left >= viewport.left && rect.right <= viewport.right; })"), true);
+  await assertNoOverflow();
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  console.log('PASS brand marquee: six downloaded logos, seamless leftward loop, manual pause, responsive widths and static reduced-motion layout');
+
   // Product detail follows page 3 of the supplied wireframe.
   const detailPath = '/san-pham/lenovo-ideapad-slim-5';
   await call('Emulation.setDeviceMetricsOverride', { width: 1240, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -254,7 +366,7 @@ try {
   await waitFor("document.querySelector('input[name=categoryId]:checked')?.value === '7'");
   assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 12);
   assert.equal(await evaluate("document.querySelector('.product-card h3').innerText"), 'Tai nghe 13');
-  assert.equal(await evaluate("document.querySelector('.product-buy').innerText.trim()"), 'Xem chi tiết');
+  assert.equal(await evaluate("document.querySelector('.product-buy')"), null);
   assert.equal(await evaluate("document.querySelectorAll('.site-footer-full .footer-grid > *').length"), 4);
   assert.equal(await evaluate("Boolean(document.querySelector('.nav-hotline'))"), false);
   await waitFor("document.querySelector('.product-card .product-placeholder')");
@@ -376,8 +488,8 @@ try {
   assert.deepEqual(await evaluate("[...document.querySelector('#san-pham-moi-nhat-title').closest('section').querySelectorAll('.product-card h3')].map(title => title.innerText)"), navigationProducts.slice(0, 4).map((product) => product.name));
   assert.equal(await evaluate("document.querySelector('#home-hero-title').textContent"), 'SĂN DEAL CÔNG NGHỆ, GIÁ SỐC ĐẾN 50%');
   assert.equal(await evaluate("document.querySelector('#san-pham-moi-nhat-title').closest('section').querySelector('.view-all').getAttribute('href')"), '/san-pham?sort=newest');
-  assert.equal(await evaluate("document.querySelectorAll('.home-products .product-meta, .home-products .product-original-price').length"), 0);
-  assert.equal(await evaluate("[...document.querySelectorAll('.home-products .product-buy')].every(action => action.innerText.includes('Mua ngay'))"), true);
+  assert.equal(await evaluate("[...document.querySelectorAll('.home-products .product-card')].every(card => card.querySelector('.product-meta') && card.querySelector('.product-original-price') && card.querySelector('.product-discount'))"), true);
+  assert.equal(await evaluate("document.querySelectorAll('.home-products .product-buy').length"), 0);
   assert.equal(await evaluate("document.querySelectorAll('.commitment-grid li').length"), 4);
   assert.equal(await evaluate("document.querySelectorAll('.site-footer-full .footer-grid > *').length"), 4);
   assert.equal(await evaluate("Boolean(document.querySelector('.nav-hotline'))"), true);
@@ -489,6 +601,7 @@ try {
   await call('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
   await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
   await navigatePage('/', "document.querySelector('#home-hero-title')");
+  await pointAt('.mobile-menu-toggle', 'tap');
   await pointAt('.category-toggle', 'tap');
   await waitFor("!document.querySelector('.category-dropdown').hidden");
   await pointAt('#category-trigger-laptop', 'tap');
@@ -499,6 +612,7 @@ try {
   await pointAt('#category-panel-laptop .category-filter-group-brands a[href*=ASUS]', 'tap');
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 2`);
   assert.equal(await evaluate("document.querySelector('.category-toggle').getAttribute('aria-expanded')"), 'false');
+  await pointAt('.mobile-menu-toggle', 'tap');
   await pointAt('.category-toggle', 'tap');
   await waitFor("!document.querySelector('.category-dropdown').hidden");
   await pointAt('.category-toggle', 'tap');
@@ -564,14 +678,16 @@ try {
   await setInput('#auth-password', '123456');
   await evaluate("document.querySelector('.auth-card form').requestSubmit()");
   await waitFor("location.pathname === '/' && document.querySelector('.header-user-name')");
+  await click('.header-account summary');
   assert.equal(await evaluate("document.querySelector('.header-user-name').innerText"), 'Nguyễn Văn A');
   await call('Page.reload');
-  await waitFor("document.querySelector('.header-user-name')?.innerText === 'Nguyễn Văn A'");
+  await waitFor("document.querySelector('.header-user-name')?.textContent === 'Nguyễn Văn A'");
   await navigatePage('/admin', "document.querySelector('.admin-access-card[role=alert]')");
   assert.equal(await evaluate("document.body.innerText.includes('Không có quyền truy cập')"), true);
   assert.equal(await evaluate("Boolean(document.querySelector('.admin-orders-table'))"), false);
   await navigatePage('/', "document.querySelector('.header-user-name')");
   failLogout = true;
+  await click('.header-account summary');
   await click('.logout-button');
   await waitFor("document.querySelector('.header-auth-error') && !document.querySelector('.logout-button').disabled");
   assert.equal(await evaluate("Boolean(document.querySelector('.header-user-name'))"), true);
@@ -604,6 +720,7 @@ try {
   assert.equal(await evaluate("document.querySelector('.cart-total strong').innerText.includes('43.980.000')"), true);
   await click('.cart-quantity button:last-child');
   assert.equal(await evaluate("document.querySelector('.cart-count').innerText"), '3');
+  assert.equal(await evaluate("document.querySelector('.cart-count').classList.contains('is-bouncing')"), true);
   await setInput('.cart-quantity input', '999');
   await evaluate("document.querySelector('.cart-quantity input').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))");
   assert.equal(await evaluate("document.querySelector('.cart-quantity input').value"), '99');
