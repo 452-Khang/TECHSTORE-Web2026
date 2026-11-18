@@ -94,3 +94,16 @@
 - Cách kiểm chứng: dotnet run → npm run dev → Đăng nhập tài khoản → URL: /don-hang-cua-toi. Đơn chờ xác nhận ở khachhang01 có thể hủy khi ấn xem chi tiết, khachhang02 không thể thấy đơn của khachhang01 khi tìm id trên URL, đơn đã xác nhận của khachhang03 không còn nút hủy khi ấn xem chi tiết
 - Tỷ lệ mã AI còn giữ lại (ước lượng): 40%
 - Điều học được: Đưa điều kiện chủ sở hữu vào chính truy vấn an toàn hơn lấy đơn ra rồi mới so sánh; thao tác hủy phải nguyên tử để không hoàn kho hai lần.
+
+### [AI-08] Máy trạng thái đơn hàng và trang quản lý đơn hàng admin (TM-13)
+- Ngày / Người dùng: 2026-11-19 / Lê Khang
+- Công cụ: Claude
+- Giai đoạn: Lập trình
+- Task / Commit / PR: [TM-13] Quản lý đơn hàng / feat(TM-13): chuyen trang thai don, test(TM-13): test chuyen trang thai don, feat(TM-13): giao dien quan ly don hang admin,  / PR #57
+- Mục đích: Lọc đơn theo trạng thái và chuyển trạng thái không đi ngược, hủy đơn có hoàn tồn kho, nối vào trang admin đơn hàng có sẵn.
+- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): Tiếp tục ngày 9.
+- Kết quả AI trả về (tóm tắt): AdminOrderService với bảng chuyển trạng thái hợp lệ (Dictionary), đổi trạng thái nguyên tử bằng ExecuteUpdateAsync, hoàn tồn kho khi hủy trong transaction, AdminOrdersController phân quyền admin, thay dữ liệu giả trong AdminOrdersPage bằng API, 5 unit test.
+- Đánh giá: Đúng một phần. Đặc tả chỉ có 4 trạng thái còn seed có thêm "confirmed" và OrderService ghi "Chờ xác nhận", nên máy trạng thái phải xử lý cả ba trường hợp; AI không chạy được mã nên tôi phải tự build và thử.
+- Cách kiểm chứng: dotnet test; thử chuyển pending → completed bị 400; completed → shipping bị 400; hủy đơn đang giao rồi SELECT tồn kho; gọi API bằng token khách hàng được 403
+- Tỷ lệ mã AI còn giữ lại (ước lượng): 30%
+- Điều học được: Máy trạng thái nên khai báo thành bảng dữ liệu để dễ kiểm chứng; đổi trạng thái bằng một câu cập nhật có điều kiện để hai thao tác đồng thời không làm hoàn kho hai lần.

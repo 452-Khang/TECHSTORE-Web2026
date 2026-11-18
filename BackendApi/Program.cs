@@ -30,6 +30,7 @@ builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<IMyOrderService, MyOrderService>();
 builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 
 // TV4 - TM-12: CRUD san pham + upload anh.
 builder.Services.AddScoped<ProductService>();
