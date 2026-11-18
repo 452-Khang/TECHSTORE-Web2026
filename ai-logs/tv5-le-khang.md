@@ -81,3 +81,16 @@
 - Cách kiểm chứng: Đăng nhập khách hàng → thêm sản phẩm → mở /gio-hang thấy dòng sản phẩm; tăng/giảm/xóa và kiểm tra bảng cart_items trong SQL Server; thử nhập số lượng vượt tồn kho; số trên header cập nhật theo.
 - Tỷ lệ mã AI còn giữ lại (ước lượng): 40%
 - Điều học được: Khi dữ liệu không hiện, kiểm tra trước xem các trang có đọc cùng một nguồn dữ liệu không; mã preview của người khác chỉ cần đổi nơi lưu dữ liệu, giữ nguyên giao diện.
+
+### [AI-07] Đơn hàng của tôi, hủy đơn và chặn xem đơn người khác (TM-07)
+- Ngày / Người dùng: 2026-11-18 / Lê Khang
+- Công cụ: Claude
+- Giai đoạn: Lập trình
+- Task / Commit / PR: [TM-07] Đơn hàng của tôi / feat(TM-07): don hang cua toi, feat(TM-07): trang don hang cua toi va huy don / PR #54
+- Mục đích: Xem danh sách, chi tiết đơn của chính mình, hủy đơn chờ xác nhận có hoàn tồn kho, và chặn xem đơn của người khác.
+- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): "Đã xong ngày 7 tiếp tục ngày 8 cần làm gì?"
+- Kết quả AI trả về (tóm tắt): MyOrderService, MyOrdersController, hủy đơn trong transaction (đổi trạng thái nguyên tử rồi hoàn kho bằng ExecuteUpdateAsync), hàm OrderStatus.Normalize, các trang danh sách và chi tiết đơn.
+- Đánh giá: Đúng một phần. Khi đọc mã, AI phát hiện OrderService ghi trạng thái "Chờ xác nhận" còn dữ liệu seed dùng "pending", nên phải thêm hàm chuẩn hóa; AI không chạy được mã nên phải tự build và thử.
+- Cách kiểm chứng: dotnet run → npm run dev → Đăng nhập tài khoản → URL: /don-hang-cua-toi. Đơn chờ xác nhận ở khachhang01 có thể hủy khi ấn xem chi tiết, khachhang02 không thể thấy đơn của khachhang01 khi tìm id trên URL, đơn đã xác nhận của khachhang03 không còn nút hủy khi ấn xem chi tiết
+- Tỷ lệ mã AI còn giữ lại (ước lượng): 40%
+- Điều học được: Đưa điều kiện chủ sở hữu vào chính truy vấn an toàn hơn lấy đơn ra rồi mới so sánh; thao tác hủy phải nguyên tử để không hoàn kho hai lần.
