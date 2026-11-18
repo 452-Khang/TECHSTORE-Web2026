@@ -1,0 +1,83 @@
+using BackendApi.Data;
+using BackendApi.DTOs;
+using BackendApi.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace BackendApi.Services;
+
+public class MyOrderService : IMyOrderService
+{
+    private readonly AppDbContext _context;
+
+    public MyOrderService(AppDbContext context) => _context = context;
+
+    public async Task<List<OrderResponseDto>> GetMyOrdersAsync(int userId)
+    {
+        var orders = await _context.Orders.AsNoTracking()
+            .Include(o => o.OrderItems).ThenInclude(i => i.Product)
+            .Where(o => o.UserId == userId)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync();
+        return orders.Select(ToDto).ToList();
+    }
+
+    // TM-NFR4: điều kiện UserId nằm ngay trong truy vấn; đơn của người khác trả null (404).
+    public async Task<OrderResponseDto?> GetMyOrderAsync(int userId, int orderId)
+    {
+        var order = await _context.Orders.AsNoTracking()
+            .Include(o => o.OrderItems).ThenInclude(i => i.Product)
+            .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId);
+        return order == null ? null : ToDto(order);
+    }
+
+    public async Task<OrderResponseDto?> CancelAsync(int userId, int orderId)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        var exists = await _context.Orders.AnyAsync(o => o.Id == orderId && o.UserId == userId);
+        if (!exists) return null;
+
+        // Chuyển trạng thái nguyên tử: chỉ một yêu cầu hủy thành công, không hoàn kho hai lần.
+        var updated = await _context.Orders
+            .Where(o => o.Id == orderId && o.UserId == userId
+                        && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.LegacyPending))
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Cancelled));
+        if (updated == 0)
+            throw new InvalidOperationException("Chỉ hủy được đơn hàng đang chờ xác nhận.");
+
+        var items = await _context.Orders
+            .Where(o => o.Id == orderId)
+            .SelectMany(o => o.OrderItems)
+            .Select(i => new { i.ProductId, i.Quantity })
+            .ToListAsync();
+
+        foreach (var item in items)
+        {
+            await _context.Products
+                .Where(p => p.Id == item.ProductId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock + item.Quantity));
+        }
+
+        await transaction.CommitAsync();
+        return await GetMyOrderAsync(userId, orderId);
+    }
+
+    private static OrderResponseDto ToDto(Order o) => new()
+    {
+        Id = o.Id,
+        ReceiverName = o.ReceiverName,
+        ReceiverPhone = o.ReceiverPhone,
+        ShippingAddress = o.ShippingAddress,
+        Status = OrderStatus.Normalize(o.Status),
+        PaymentMethod = o.PaymentMethod,
+        TotalAmount = o.OrderItems.Sum(i => i.Quantity * i.UnitPrice),
+        CreatedAt = o.CreatedAt,
+        Items = o.OrderItems.Select(i => new OrderItemResponseDto
+        {
+            ProductId = i.ProductId,
+            ProductTitle = i.Product?.Title ?? string.Empty,
+            Quantity = i.Quantity,
+            UnitPrice = i.UnitPrice
+        }).ToList()
+    };
+}

@@ -28,6 +28,8 @@ builder.Services.AddScoped<ICartRepository, CartRepository>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<CatalogService>();
+builder.Services.AddScoped<IMyOrderService, MyOrderService>();
+
 // TV4 - TM-12: CRUD san pham + upload anh.
 builder.Services.AddScoped<ProductService>();
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
