@@ -14,6 +14,10 @@ public sealed class ProductsController(CatalogService catalog) : ControllerBase
     public async Task<IActionResult> Search([FromQuery] CatalogQuery query, CancellationToken cancellationToken) =>
         Ok(await catalog.SearchAsync(query, cancellationToken));
 
+    [HttpGet("brands")]
+    public async Task<IActionResult> GetBrands(CancellationToken cancellationToken) =>
+        Ok(await catalog.GetBrandsAsync(cancellationToken));
+
     [HttpGet("{id:long:min(1)}")]
     public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {

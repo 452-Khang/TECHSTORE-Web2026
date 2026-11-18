@@ -1,4 +1,4 @@
-import { productPageSize, productSortOptions, validatePriceRange } from './catalogQuery.js';
+import { productPageSize, validateCatalogQuery } from './catalogQuery.js';
 
 const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 const invalidResponse = 'Dữ liệu sản phẩm từ máy chủ chưa đúng định dạng. Vui lòng thử lại.';
@@ -25,9 +25,11 @@ async function getJson(path, signal) {
       return null;
     });
     if (!response.ok || payload?.success === false) {
-      throw new ProductApiError(response.status < 500 && typeof payload?.message === 'string'
-        ? payload.message
-        : 'Không thể tải dữ liệu sản phẩm. Vui lòng thử lại.');
+      const validationMessage = payload?.errors && typeof payload.errors === 'object'
+        ? Object.values(payload.errors).flat().find((message) => typeof message === 'string' && message.trim()) : '';
+      const message = typeof payload?.message === 'string' && payload.message.trim() ? payload.message : validationMessage;
+      throw new ProductApiError(response.status < 500 && message
+        ? message : 'Không thể tải dữ liệu sản phẩm. Vui lòng thử lại.');
     }
     if (!payload || typeof payload !== 'object') throw new ProductApiError(invalidResponse);
     return payload.data ?? payload;
@@ -105,12 +107,11 @@ async function getHome({ signal } = {}) {
 }
 
 /** Tìm kiếm và phân trang do server xử lý, 12 sản phẩm/trang. */
-async function search(keyword = '', categoryId = '', minPrice = '', maxPrice = '', sort = 'newest', page = 1, { signal } = {}) {
-  const priceError = validatePriceRange(String(minPrice ?? ''), String(maxPrice ?? ''));
-  if (priceError) throw new ProductApiError(priceError);
-  if (!Number.isSafeInteger(page) || page < 1) throw new ProductApiError('Số trang chưa hợp lệ.');
-  if (!productSortOptions.some(({ value }) => value === sort)) throw new ProductApiError('Cách sắp xếp chưa hợp lệ.');
+async function search(keyword = '', categoryId = '', minPrice = '', maxPrice = '', sort = 'newest', page = 1, { signal, brands = [] } = {}) {
+  const queryError = validateCatalogQuery({ keyword, categoryId, brands, minPrice, maxPrice, sort, page });
+  if (queryError) throw new ProductApiError(queryError);
   const params = new URLSearchParams({ sort, page: String(page), pageSize: String(productPageSize) });
+  for (const brand of [...new Set(brands)]) params.append('brands', brand.trim());
   for (const [name, value] of Object.entries({ keyword: keyword.trim(), categoryId, minPrice, maxPrice })) {
     if (value !== '' && value != null) params.set(name, String(value));
   }
@@ -134,4 +135,10 @@ async function getCategories({ signal } = {}) {
   return data.map(({ id, name, slug }) => ({ id: String(id), name, slug }));
 }
 
-export const ProductService = { search, getCategories, getHome };
+async function getBrands({ signal } = {}) {
+  const data = await getJson('/products/brands', signal);
+  if (!Array.isArray(data) || data.some((brand) => typeof brand !== 'string' || !brand.trim())) throw new ProductApiError(invalidResponse);
+  return [...new Set(data.map((brand) => brand.trim()))];
+}
+
+export const ProductService = { search, getCategories, getHome, getBrands };

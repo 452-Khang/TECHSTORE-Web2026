@@ -23,6 +23,7 @@ Vite mặc định mở tại `http://localhost:5173`. Các request `/api` đư�
 | `/?danhMuc=san-pham-khac` | Các danh mục ngoài Laptop và Điện thoại |
 | `/mau-layout` | Trang mẫu tái sử dụng layout và thẻ sản phẩm |
 | `/san-pham` | Tìm kiếm, lọc và phân trang sản phẩm |
+| `/mau-bo-loc` | Thử ProductFilter với 12 sản phẩm giả, không cần backend |
 | `/dang-nhap` | Đăng nhập |
 | `/dang-ky` | Đăng ký |
 | `/admin` | Xem và tìm đơn hàng; cần quyền quản trị |
@@ -66,7 +67,10 @@ Trang chủ, các nhóm danh mục và danh sách sản phẩm gọi API. `homeP
 Danh sách sản phẩm dùng:
 
 - `GET /api/categories`: mảng `{ id, name, slug }`.
-- `GET /api/products`: nhận `keyword`, `categoryId`, `minPrice`, `maxPrice`, `sort`, `page`, `pageSize`.
+- `GET /api/products/brands`: các thương hiệu của sản phẩm đang hiển thị.
+- `GET /api/products`: nhận `keyword`, `categoryId`, `brands` (có thể lặp nhiều lần), `minPrice`, `maxPrice`, `sort`, `page`, `pageSize`.
+
+`ProductFilter` thay cột lọc cũ bằng nút Bộ lọc. Desktop mở popover, mobile mở bottom sheet. Panel chỉ có thương hiệu và khoảng giá; danh mục/sắp xếp nằm trên thanh công cụ. Chọn nhiều thương hiệu theo điều kiện OR, kết hợp giá theo AND; chỉ áp dụng khi bấm “Xem kết quả”. Xem [API component, mock data và cách tái sử dụng](docs/product-filter.md).
 
 `pageSize` luôn là `12`. Response sản phẩm:
 
@@ -79,7 +83,7 @@ Danh sách sản phẩm dùng:
 }
 ```
 
-Có thể bọc response trong `{ "data": ... }`. `sort` nhận `newest`, `price-asc`, `price-desc`, `name-asc`. URL cũ dùng `q` và `danhMuc` vẫn hoạt động; danh mục được đối chiếu với API để lấy `categoryId`. Khoảng giá tính bằng đồng, nhận giá `0`, để trống là không giới hạn. Bộ lọc được giữ khi chuyển trang hoặc quay lại bằng Back/Forward.
+Có thể bọc response trong `{ "data": ... }`. `sort` nhận `newest`, `price-asc`, `price-desc`, `name-asc`, `discount-desc`, `best-selling`. Hai lựa chọn cuối chỉ lấy sản phẩm đang giảm giá hoặc đã bán trong đơn hoàn thành. URL cũ dùng `q` và `danhMuc` vẫn hoạt động; danh mục được đối chiếu với API để lấy `categoryId`. Khoảng giá nhập trên giao diện là số nguyên tính bằng đồng, từ `0` đến `9.999.999.999`, để trống là không giới hạn. Bộ lọc được giữ khi chuyển trang, tải lại hoặc quay lại bằng Back/Forward. Xem [phạm vi và checklist TM-02 của TV3](docs/tm02-search.md).
 
 Xác thực dùng `POST /api/auth/register`, `/api/auth/login`, `/api/auth/logout`. Đăng ký gửi `fullName`, `email`, `phone`, `password`, `confirmPassword`; số điện thoại có thể bỏ trống. Mật khẩu từ 6 đến 100 ký tự. Đăng nhập cần response `{ token, user, redirectUrl }`, trong đó `user` có `fullName`, `email`, `role`. Phiên lưu trong `sessionStorage`, không lưu mật khẩu.
 
@@ -92,11 +96,12 @@ Các request có thời gian chờ 15 giây và được hủy khi rời trang h
 ```sh
 npm test
 npm run build
+npm run test:catalog
 npm run test:browser
 npm run preview
 ```
 
-Kiểm tra trình duyệt dùng Chrome headless và API giả lập, không ghi dữ liệu backend. Mặc định dùng Google Chrome trên macOS; đặt `CHROME_BIN` nếu Chrome nằm ở vị trí khác. Các luồng được kiểm tra gồm tìm/lọc/phân trang, menu chuột/chạm/bàn phím, tài khoản, kiểm tra quyền quản trị và responsive.
+Kiểm tra trình duyệt dùng Chrome headless và API giả lập, không ghi dữ liệu backend. Tự tìm Chrome tại các vị trí thông dụng trên Windows/macOS/Linux; đặt `CHROME_BIN` nếu Chrome nằm ở vị trí khác. `test:catalog` chỉ kiểm tra TM-02; `test:browser` kiểm tra thêm trang chủ, menu chuột/chạm/bàn phím, tài khoản, quyền quản trị và responsive. Cần build trước khi chạy kiểm tra trình duyệt.
 
 Để chụp ảnh trong frontend:
 

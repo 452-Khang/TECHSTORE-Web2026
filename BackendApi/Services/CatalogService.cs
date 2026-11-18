@@ -7,6 +7,10 @@ namespace BackendApi.Services;
 
 public sealed class CatalogService(AppDbContext db)
 {
+    public Task<List<string>> GetBrandsAsync(CancellationToken cancellationToken = default) => db.Products
+        .AsNoTracking().Where(product => product.IsVisible && product.Brand != null && product.Brand.Trim() != "")
+        .Select(product => product.Brand!.Trim()).Distinct().OrderBy(brand => brand).ToListAsync(cancellationToken);
+
     public Task<List<CategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default) => db.Categories
         .AsNoTracking()
         .OrderBy(category => category.Id)
@@ -22,6 +26,11 @@ public sealed class CatalogService(AppDbContext db)
                 || (product.Brand != null && product.Brand.Contains(keyword)));
         if (query.CategoryId.HasValue)
             products = products.Where(product => product.CategoryId == query.CategoryId.Value);
+        if (query.Brands.Length > 0)
+        {
+            var brands = query.Brands.Select(brand => brand.Trim()).Distinct().ToArray();
+            products = products.Where(product => product.Brand != null && brands.Contains(product.Brand.Trim()));
+        }
         if (query.MinPrice.HasValue)
             products = products.Where(product => (product.SalePrice ?? product.Price) >= query.MinPrice.Value);
         if (query.MaxPrice.HasValue)

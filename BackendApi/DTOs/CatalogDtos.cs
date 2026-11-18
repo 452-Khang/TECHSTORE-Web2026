@@ -11,6 +11,8 @@ public sealed class CatalogQuery : IValidatableObject
     [Range(typeof(long), "1", "9223372036854775807")]
     public long? CategoryId { get; set; }
 
+    public string[] Brands { get; set; } = [];
+
     [Range(typeof(decimal), "0", "9999999999.99")]
     public decimal? MinPrice { get; set; }
 
@@ -28,6 +30,8 @@ public sealed class CatalogQuery : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (Brands.Length > 50 || Brands.Any(brand => string.IsNullOrWhiteSpace(brand) || brand.Length > 100))
+            yield return new ValidationResult("Chọn tối đa 50 thương hiệu, mỗi tên không quá 100 ký tự.", [nameof(Brands)]);
         if (MinPrice.HasValue && MaxPrice.HasValue && MinPrice > MaxPrice)
             yield return new ValidationResult("Giá thấp nhất không được lớn hơn giá cao nhất.",
                 [nameof(MinPrice), nameof(MaxPrice)]);
