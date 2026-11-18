@@ -43,9 +43,22 @@ async function requestProduct(path, token, { method = 'GET', data, file, signal 
   return result;
 }
 
-export const listAdminProducts = (token, signal) => requestProduct('', token, { signal });
+// TM-12 ngày 8: backend lọc, đếm và phân trang, không lấy toàn bộ bảng.
+export async function listAdminProducts(token, { keyword = '', categoryId = '', page = 1, pageSize = 10 } = {}, signal) {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (keyword.trim()) params.set('keyword', keyword.trim());
+  if (categoryId !== '' && categoryId != null) params.set('categoryId', String(categoryId));
+  const result = await requestProduct(`?${params.toString()}`, token, { signal });
+  if (!Array.isArray(result?.items) || !Number.isInteger(result.totalCount) || result.totalCount < 0 ||
+      !Number.isInteger(result.page) || result.page < 1 || result.pageSize !== pageSize ||
+      result.totalPages !== Math.max(1, Math.ceil(result.totalCount / pageSize)) ||
+      result.page > result.totalPages || result.items.length > pageSize) {
+    throw new ProductApiError('Dữ liệu phân trang sản phẩm không hợp lệ. Kiểm tra phiên bản Backend.');
+  }
+  return result;
+}
 export const createAdminProduct = (token, values) => requestProduct('', token, { method: 'POST', data: values });
 export const updateAdminProduct = (token, id, values) => requestProduct(`/${id}`, token, { method: 'PUT', data: values });
-export const setAdminProductVisibility = (token, id, isActive) => requestProduct(`/${id}/visibility`, token, { method: 'PATCH', data: { isActive } });
+export const setAdminProductVisibility = (token, id, isVisible) => requestProduct(`/${id}/visibility`, token, { method: 'PATCH', data: { isVisible } });
 export const deleteAdminProduct = (token, id) => requestProduct(`/${id}`, token, { method: 'DELETE' });
 export const uploadAdminProductImage = (token, id, file) => requestProduct(`/${id}/image`, token, { method: 'POST', file });
