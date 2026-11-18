@@ -103,7 +103,10 @@ public class AdminProductsController : ControllerBase
             return BadRequest(new { message = "Đuôi file không khớp định dạng nội dung ảnh." });
 
         // Đây là kiểm tra chữ ký cơ bản; môi trường production nên bổ sung thư viện giải mã ảnh đầy đủ.
-        var folder = Path.Combine(_environment.ContentRootPath, "wwwroot", "uploads", "products");
+        // Luu anh moi vao cung URL voi du lieu san pham seed: /images/products/ten-anh.jpg.
+        // Anh cu trong /uploads/products/ van duoc phuc vu boi UseStaticFiles().
+        var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+        var folder = Path.Combine(webRoot, "images", "products");
         Directory.CreateDirectory(folder);
         string generatedName = $"{Guid.NewGuid():N}.{(png ? "png" : "jpg")}";
         string fullPath = Path.Combine(folder, generatedName);
@@ -113,7 +116,7 @@ public class AdminProductsController : ControllerBase
             {
                 await output.WriteAsync(content, ct);
             }
-            var result = await _service.SetImageAsync(id, $"/uploads/products/{generatedName}");
+            var result = await _service.SetImageAsync(id, $"/images/products/{generatedName}");
             if (result.Error != null)
             {
                 System.IO.File.Delete(fullPath);
