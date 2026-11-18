@@ -13,6 +13,8 @@ import AdminOrdersPage from './pages/AdminOrdersPage.jsx';
 import AdminCategoriesPage from './pages/AdminCategoriesPage.jsx';
 import AdminProductsPage from './pages/AdminProductsPage.jsx';
 import LayoutExamplePage from './pages/LayoutExamplePage.jsx';
+import MyOrdersPage from './pages/MyOrdersPage.jsx';
+import MyOrderDetailPage from './pages/MyOrderDetailPage.jsx';
 
 function RouteScrollReset() {
   const { pathname, search } = useLocation();
@@ -43,6 +45,8 @@ export default function App() {
           <Route path="dang-nhap" element={<AuthPage key="login" mode="login" />} />
           <Route path="dang-ky" element={<AuthPage key="register" mode="register" />} />
           <Route path="*" element={<IntegrationPreviewPage />} />
+          <Route path="don-hang-cua-toi" element={<MyOrdersPage />} />
+          <Route path="don-hang-cua-toi/:id" element={<MyOrderDetailPage />} />
         </Route>
       </Routes>
     </>
