@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import StoreLayout from './components/layout/StoreLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ProductListPage from './pages/ProductListPage.jsx';
+import ProductFilterDemoPage from './pages/ProductFilterDemoPage.jsx';
 import ProductDetailPage from './pages/ProductDetailPage.jsx';
 import CartPage from './pages/CartPage.jsx';
 import IntegrationPreviewPage from './pages/IntegrationPreviewPage.jsx';
@@ -39,6 +40,7 @@ export default function App() {
         <Route element={<StoreLayout />}>
           <Route index element={<HomePage />} />
           <Route path="san-pham" element={<ProductListPage />} />
+          <Route path="mau-bo-loc" element={<ProductFilterDemoPage />} />
           <Route path="san-pham/:slug" element={<ProductDetailPage />} />
           <Route path="gio-hang" element={<CartPage />} />
           <Route path="mau-layout" element={<LayoutExamplePage />} />

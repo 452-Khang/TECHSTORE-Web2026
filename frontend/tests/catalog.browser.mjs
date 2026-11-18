@@ -2,16 +2,18 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, extname, join, resolve } from 'node:path';
+import { access, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const catalogOnly = process.argv.includes('--catalog-only');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const requests = [];
 const authRequests = [];
 let failCategories = false;
 let failProducts = false;
+let failBrands = false;
 let useNavigationProducts = false;
 let failLogout = false;
 let expiredLogout = false;
@@ -33,7 +35,7 @@ const navigationProducts = [
   { id: 107, name: 'Tai nghe Sony WH-CH720N', price: 2490000, categoryId: 7 },
   { id: 108, name: 'Samsung Galaxy A55', price: 8990000, categoryId: 11 },
 ].map((product) => ({ ...product, imageUrl: fixtureImages[({ 42: 'laptop', 7: 'headphones', 20: 'mouse', 30: 'storage', 11: 'phone' })[product.categoryId]] }));
-const products = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, slug: `tai-nghe-${i + 1}`, name: `Tai nghe ${i + 1}`, price: (i + 1) * 100000, categoryId: 7, imageUrl: '/missing-image.png' }));
+const products = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, slug: `tai-nghe-${i + 1}`, name: `Tai nghe ${i + 1}`, brand: i % 2 ? 'JBL' : 'Sony', price: (i + 1) * 100000, categoryId: 7, imageUrl: '/missing-image.png' }));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
@@ -114,6 +116,10 @@ const server = createServer(async (request, response) => {
       response.end(JSON.stringify(categories));
       return;
     }
+    if (url.pathname === '/api/products/brands') {
+      response.writeHead(failBrands ? 500 : 200).end(JSON.stringify(failBrands ? { message: 'Test brands error' } : ['Sony', 'JBL']));
+      return;
+    }
     if (url.pathname === '/api/home') {
       const brandNames = ['Apple', 'Samsung', 'ASUS', 'Lenovo', 'Sony', 'Logitech'];
       const source = (useNavigationProducts ? navigationProducts : products).map((product, index) => {
@@ -132,6 +138,7 @@ const server = createServer(async (request, response) => {
     const q = url.searchParams;
     const keyword = (q.get('keyword') || '').toLowerCase();
     let items = (useNavigationProducts ? navigationProducts : products).filter((item) => item.name.toLowerCase().includes(keyword)
+      && (!q.has('brands') || q.getAll('brands').includes(item.brand))
       && (!q.has('categoryId') || String(item.categoryId) === q.get('categoryId'))
       && (!q.has('minPrice') || item.price >= Number(q.get('minPrice')))
       && (!q.has('maxPrice') || item.price <= Number(q.get('maxPrice'))));
@@ -156,7 +163,17 @@ await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
 await mkdir(join(root, 'node_modules/.cache'), { recursive: true });
 const profile = await mkdtemp(join(root, 'node_modules/.cache/tm02-chrome-'));
-const chrome = spawn(process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
+const chromeCandidates = [process.env.CHROME_BIN,
+  process.env.PROGRAMFILES && join(process.env.PROGRAMFILES, 'Google/Chrome/Application/chrome.exe'),
+  process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
+].filter(Boolean);
+let chromeBinary;
+for (const candidate of chromeCandidates) {
+  try { await access(candidate); chromeBinary = candidate; break; } catch { /* Try the next installed browser. */ }
+}
+if (!chromeBinary) throw new Error('Không tìm thấy Chrome. Đặt CHROME_BIN trỏ tới trình duyệt.');
+const chrome = spawn(chromeBinary, [
   '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
   '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
 ], { stdio: 'ignore' });
@@ -223,7 +240,7 @@ try {
   async function screenshot(name) {
     if (!process.env.SCREENSHOT_DIR) return;
     const directory = resolve(root, process.env.SCREENSHOT_DIR);
-    assert.ok(directory.startsWith(root + '/'), 'Screenshots must stay inside frontend');
+    assert.ok(directory.startsWith(root + sep), 'Screenshots must stay inside frontend');
     await mkdir(directory, { recursive: true });
     await evaluate(`document.fonts.ready.then(() => Promise.all([...document.images].map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); })))`);
     const metrics = await call('Page.getLayoutMetrics');
@@ -250,6 +267,7 @@ try {
   await call('Page.enable');
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
 
+  if (!catalogOnly) {
   // The consolidated header keeps its color and remains one row on all screens.
   for (const width of [1366, 1024, 768, 360, 320]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -402,9 +420,10 @@ try {
   console.log('PASS product detail: wireframe sections, variant price/specs, colors, gallery, quantity limits, login requirement, related navigation and missing product');
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
 
+  }
   const initial = '/san-pham?keyword=tai+nghe&categoryId=7&minPrice=0&maxPrice=3000000&sort=price-asc&page=2';
   await navigate(initial);
-  await waitFor("document.querySelector('input[name=categoryId]:checked')?.value === '7'");
+  await waitFor("document.querySelector('#catalog-category')?.value === '7'");
   assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 12);
   assert.equal(await evaluate("document.querySelector('.product-card h3').innerText"), 'Tai nghe 13');
   assert.equal(await evaluate("document.querySelector('.product-buy')"), null);
@@ -427,7 +446,7 @@ try {
   await click('.catalog-pagination a[rel="next"]');
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 1`);
   assert.equal(await evaluate('new URL(location.href).searchParams.get("page")'), '3');
-  assert.equal(await evaluate("document.querySelector('#catalog-min-price').value"), '0');
+  assert.equal(await evaluate('new URL(location.href).searchParams.get("minPrice")'), '0');
   assert.equal(await evaluate("document.querySelector('#catalog-sort').value"), 'price-asc');
   await call('Page.reload');
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 1`);
@@ -437,11 +456,21 @@ try {
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 1`);
   console.log('PASS pagination: preserved filters, reload, Back/Forward');
 
-  await evaluate("document.querySelector('#catalog-min-price').value = '2000000'; document.querySelector('#catalog-max-price').value = '1000000'; document.querySelector('.catalog-filters').requestSubmit()");
-  await waitFor("document.querySelector('#catalog-price-error')");
+  assert.equal(await evaluate("document.querySelector('.product-filter-dialog').open"), false);
+  assert.equal(await evaluate("document.querySelector('.catalog-sidebar')"), null);
+  await click('.product-filter-trigger');
+  await waitFor("document.querySelector('.product-filter-dialog').open");
+  await setInput('.product-filter-dialog [name=minPrice]', '2000000');
+  await setInput('.product-filter-dialog [name=maxPrice]', '1000000');
+  await evaluate("document.querySelector('.product-filter-dialog form').requestSubmit()");
+  await waitFor("document.querySelector('.product-filter-dialog [role=alert]')");
   assert.equal(await evaluate('new URL(location.href).searchParams.get("page")'), '3');
-  assert.equal(await evaluate('document.activeElement.id'), 'catalog-min-price');
-  await evaluate("document.querySelector('#catalog-min-price').value = '0'; document.querySelector('#catalog-max-price').value = '3000000'; document.querySelector('#catalog-sort').value = 'price-desc'; document.querySelector('.catalog-filters').requestSubmit()");
+  assert.equal(await evaluate('document.activeElement.name'), 'minPrice');
+  await setInput('.product-filter-dialog [name=minPrice]', '0');
+  await setInput('.product-filter-dialog [name=maxPrice]', '3000000');
+  await evaluate("document.querySelector('.product-filter-dialog form').requestSubmit()");
+  await waitFor("!document.querySelector('.product-filter-dialog').open");
+  await evaluate("document.querySelector('#catalog-sort').value = 'price-desc'; document.querySelector('#catalog-sort').dispatchEvent(new Event('change', { bubbles: true }))");
   await waitFor(`${ready} && document.querySelector('.product-card h3')?.innerText === 'Tai nghe 25'`);
   assert.equal(await evaluate('new URL(location.href).searchParams.has("page")'), false);
   console.log('PASS filters: invalid range blocked, focus restored, sort sent, reset to page 1');
@@ -453,7 +482,7 @@ try {
   console.log('PASS header search: filters retained and empty state rendered');
 
   await navigate('/san-pham?danhMuc=tai-nghe');
-  await waitFor("document.querySelector('input[name=categoryId]:checked')?.value === '7'");
+  await waitFor("document.querySelector('#catalog-category')?.value === '7'");
   assert.equal(requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams.get('categoryId'), '7');
   await navigate('/san-pham?danhMuc=unknown');
   assert.equal(await evaluate("document.body.innerText.includes('Danh mục trong đường dẫn không tồn tại')"), true);
@@ -462,6 +491,23 @@ try {
   await click('.catalog-empty .primary-button');
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 12`);
   console.log('PASS legacy category URL, unknown category, and out of range recovery');
+
+  const beforeInvalidQueries = requests.filter((url) => url.pathname === '/api/products').length;
+  for (const [query, message] of [
+    ['categoryId=abc', 'Danh mục chưa hợp lệ'],
+    ['minPrice=10000000000', '9.999.999.999'],
+    ['keyword=' + 'a'.repeat(121), '120 ký tự'],
+  ]) {
+    await navigate('/san-pham?' + query);
+    assert.equal(await evaluate(`document.querySelector('.catalog-empty').innerText.includes(${JSON.stringify(message)})`), true);
+  }
+  assert.equal(requests.filter((url) => url.pathname === '/api/products').length, beforeInvalidQueries);
+  await click('.catalog-empty .catalog-clear');
+  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 12`);
+  await navigate('/san-pham?page=2147483648');
+  assert.equal(requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams.get('page'), '1');
+  assert.equal(await evaluate("document.querySelector('.catalog-pagination [aria-current=page]').innerText"), '1');
+  console.log('PASS URL validation: invalid filters do not call products API, clear recovers, overflowing page falls back safely');
 
   failProducts = true;
   await navigate('/san-pham');
@@ -480,12 +526,125 @@ try {
   await call('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
   await navigate(initial);
   await assertNoOverflow();
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('.catalog-grid')).gridTemplateColumns.split(' ').length"), 1);
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('.catalog-layout')).gridTemplateColumns.split(' ').length"), 1);
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.catalog-grid')).gridTemplateColumns.split(' ').length"), 2);
+  assert.equal(await evaluate("document.querySelector('.catalog-sidebar')"), null);
   assert.equal(requests.filter((url) => url.pathname === '/api/products').every((url) => url.searchParams.get('pageSize') === '12'), true);
   assert.deepEqual(runtimeErrors, []);
-  console.log('PASS mobile 360 px: one column, no overflow, pageSize=12, no runtime exceptions');
+  console.log('PASS mobile 360 px: two columns, no sidebar, no overflow, pageSize=12, no runtime exceptions');
 
+  await navigate('/san-pham');
+  const beforeDraft = await evaluate('location.search');
+  const chooseFilter = async (label) => evaluate(`[...document.querySelectorAll('.product-filter-dialog button')].find(button => button.textContent.trim() === ${JSON.stringify(label)}).click()`);
+  const panelOpen = "document.querySelector('.product-filter-dialog').open";
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  await pause(220);
+  assert.equal(await evaluate("document.querySelectorAll('.product-filter-dialog fieldset').length"), 2);
+  assert.equal(await evaluate("document.body.style.overflow"), 'hidden');
+  assert.ok(await evaluate("Math.abs(document.querySelector('.product-filter-dialog').getBoundingClientRect().bottom - innerHeight) < 2"));
+  await chooseFilter('Sony');
+  await chooseFilter('Dưới 5 triệu');
+  assert.equal(await evaluate("document.querySelector('.product-filter-dialog [name=maxPrice]').value"), '4999999');
+  assert.equal(await evaluate('location.search'), beforeDraft);
+  await screenshot('filter-mobile-open');
+  for (let index = 0; index < 20; index++) {
+    await pressKey('Tab');
+    assert.equal(await evaluate("document.querySelector('.product-filter-dialog').contains(document.activeElement)"), true);
+  }
+  await pressKey('Escape');
+  await waitFor('!' + panelOpen);
+  assert.equal(await evaluate('document.activeElement.classList.contains("product-filter-trigger")'), true);
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  assert.equal(await evaluate("[...document.querySelectorAll('.product-filter-dialog button')].find(button => button.textContent.trim() === 'Sony').getAttribute('aria-pressed')"), 'false');
+  await click('.product-filter-dialog [aria-label="Đóng bộ lọc"]');
+  await waitFor('!' + panelOpen);
+  console.log('PASS mobile filter: bottom sheet, exactly two sections, draft isolation, presets, focus trap, Escape and focus restoration');
+
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  await pause(220);
+  assert.ok(await evaluate("document.querySelector('.product-filter-dialog').getBoundingClientRect().width < 650"));
+  assert.ok(await evaluate("Math.abs(document.querySelector('.product-filter-dialog').getBoundingClientRect().top - document.querySelector('.product-filter-trigger').getBoundingClientRect().bottom - 10) < 2"));
+  await chooseFilter('Sony');
+  await screenshot('filter-desktop-open');
+  await chooseFilter('Xem kết quả');
+  await waitFor(`${ready} && new URL(location.href).searchParams.get('brands') === 'Sony' && !${panelOpen}`);
+  assert.equal(await evaluate("document.querySelector('.catalog-toolbar').innerText.includes('13 sản phẩm')"), true);
+  await click('.catalog-pagination [rel=next]');
+  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 1`);
+  assert.equal(await evaluate('new URL(location.href).searchParams.get("brands")'), 'Sony');
+  await call('Page.reload');
+  await waitFor(ready);
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  await chooseFilter('JBL');
+  await chooseFilter('Xem kết quả');
+  await waitFor(`${ready} && !${panelOpen} && document.querySelector('.catalog-toolbar').innerText.includes('25 sản phẩm')`);
+  assert.deepEqual(await evaluate('new URL(location.href).searchParams.getAll("brands")'), ['Sony', 'JBL']);
+  assert.equal(await evaluate('new URL(location.href).searchParams.has("page")'), false);
+  console.log('PASS desktop filter: anchored popover, OR brand selection, server pagination and reload preserve multiple brands');
+
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  await chooseFilter('Bỏ chọn');
+  assert.deepEqual(await evaluate('new URL(location.href).searchParams.getAll("brands")'), ['Sony', 'JBL']);
+  await setInput('.product-filter-dialog [name=minPrice]', '1.500.000');
+  await setInput('.product-filter-dialog [name=maxPrice]', '2500000');
+  await chooseFilter('Xem kết quả');
+  await waitFor(`${ready} && !${panelOpen} && document.querySelector('.catalog-toolbar').innerText.includes('11 sản phẩm')`);
+  assert.equal(await evaluate('new URL(location.href).searchParams.get("minPrice")'), '1500000');
+  assert.deepEqual(await evaluate('new URL(location.href).searchParams.getAll("brands")'), []);
+  await click('.catalog-active-filters [aria-label="Bỏ lọc khoảng giá"]');
+  await waitFor(`${ready} && document.querySelector('.catalog-toolbar').innerText.includes('25 sản phẩm')`);
+  console.log('PASS filter reset: clears draft only until apply; custom grouped prices, active chips and one-click removal');
+
+  failBrands = true;
+  await navigate('/san-pham');
+  await click('.product-filter-trigger');
+  await waitFor("document.querySelector('.product-filter-dialog [role=alert] button')");
+  failBrands = false;
+  await click('.product-filter-dialog [role=alert] button');
+  await waitFor("[...document.querySelectorAll('.product-filter-dialog button')].some(button => button.textContent.trim() === 'Sony')");
+  await evaluate("document.querySelector('.product-filter-dialog').click()");
+  await waitFor('!' + panelOpen);
+  console.log('PASS brands API error: retry restores choices; outside click closes the panel');
+
+  const requestsBeforeDemo = requests.filter(url => url.pathname === '/api/products').length;
+  await navigatePage('/mau-bo-loc', "document.querySelectorAll('.demo-filter-product').length === 12");
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  await chooseFilter('Samsung');
+  await chooseFilter('Dưới 5 triệu');
+  await chooseFilter('Xem kết quả');
+  await waitFor(`!${panelOpen} && document.querySelectorAll('.demo-filter-product').length === 1`);
+  assert.equal(await evaluate("document.querySelector('.demo-filter-product h2').innerText"), 'Samsung Galaxy A16');
+  await call('Page.reload');
+  await waitFor("document.querySelectorAll('.demo-filter-product').length === 1");
+  assert.equal(requests.filter(url => url.pathname === '/api/products').length, requestsBeforeDemo);
+  for (const width of [320, 360, 768, 1366]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width < 768 });
+    await assertNoOverflow();
+    await click('.product-filter-trigger');
+    await waitFor(panelOpen);
+    await pause(220);
+    assert.equal(await evaluate("document.querySelector('.product-filter-dialog').getBoundingClientRect().width <= innerWidth"), true);
+    assert.equal(await evaluate("document.querySelector('.product-filter-dialog footer').getBoundingClientRect().bottom <= innerHeight + 1"), true);
+    await click('.product-filter-dialog [aria-label="Đóng bộ lọc"]');
+    await waitFor('!' + panelOpen);
+  }
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.product-filter-dialog')).animationDuration"), '0.001s');
+  await click('.product-filter-dialog [aria-label="Đóng bộ lọc"]');
+  await waitFor('!' + panelOpen);
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  assert.deepEqual(runtimeErrors, []);
+  console.log('PASS mock demo: brand and price results, URL reload, no product API, 320–1366px responsive and reduced motion');
+
+  if (!catalogOnly) {
   await navigatePage('/mau-layout', "document.querySelector('#layout-example-title')");
   assert.equal(await evaluate("Boolean(document.querySelector('.site-header') && document.querySelector('.category-nav') && document.querySelector('.site-footer'))"), true);
   assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
@@ -596,7 +755,7 @@ try {
   await waitFor("!document.querySelector('.category-dropdown').hidden");
   await pointAt('#category-trigger-laptop');
   await pointAt('#category-panel-laptop .category-filter-group-price a[href*="minPrice=15000000"]', 'click');
-  await waitFor(`${ready} && document.querySelector('#catalog-min-price')?.value === '15000000' && document.querySelector('.catalog-results').innerText.includes('Lenovo')`);
+  await waitFor(`${ready} && new URL(location.href).searchParams.get('minPrice') === '15000000' && document.querySelector('.catalog-results').innerText.includes('Lenovo')`);
   menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
   assert.equal(menuRequest.get('minPrice'), '15000000');
   assert.equal(menuRequest.get('maxPrice'), '19999999');
@@ -664,7 +823,7 @@ try {
   useNavigationProducts = false;
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
   await navigate('/san-pham?danhMuc=tai-nghe');
-  await waitFor("document.querySelector('input[name=categoryId]:checked')?.value === '7'");
+  await waitFor("document.querySelector('#catalog-category')?.value === '7'");
 
   await navigatePage('/admin', "document.querySelector('#auth-email')");
   assert.equal(await evaluate('location.pathname'), '/dang-nhap');
@@ -885,6 +1044,7 @@ try {
   }
   assert.deepEqual(runtimeErrors, []);
   console.log('PASS admin: protected route, login redirect, search, empty state, detail dialog, mobile menu and logout; no runtime exceptions');
+  }
 
 } finally {
   socket?.close();

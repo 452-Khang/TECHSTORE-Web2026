@@ -166,3 +166,54 @@
 - Tỷ lệ mã AI: Mã mới và chỉnh sửa trong phạm vi này do Codex đề xuất/chỉnh sửa; người dùng chưa đánh giá tỷ lệ giữ lại.
 - Điều cần tự kiểm tra: Phân biệt dữ liệu mẫu phía frontend với dữ liệu đọc từ CSDL; cách bảo toàn dữ liệu khi migration; lý do giới hạn quyền đánh giá theo người mua; cách tính lượt bán và điểm trung bình từ các quan hệ.
 - Trailer commit: `AI-assisted: Codex (OpenAI) [AI-09]`.
+
+### [AI-10] Hoàn thiện và kiểm chứng TM-02 theo phân công Ngày 7
+
+- Ngày / Người dùng: 2026-11-17 / Trịnh Văn Vũ Khoa — TV3.
+- Công cụ: Codex (OpenAI), Node.js/npm, .NET SDK, Chrome headless qua CDP và API đang nối SQL Server.
+- Yêu cầu: Sau khi phân tích `Ngay07_Thu3_Tuan2_01_ThuongMaiDienTu.pdf`, người dùng yêu cầu “đầu tiên bạn hãy giúp tôi hoàn thành công việc của tôi trước đi”. Phạm vi thực hiện là lập trình/kiểm chứng TM-02 của Ngày 7.
+- Nhánh: Tạo `feature/TM-02-tim-kiem` từ HEAD `533a9ee` của nhánh sản phẩm hiện tại để kế thừa schema/API đã tích hợp. Chưa commit, push, mở PR hoặc gửi cập nhật Trello; không thao tác review PR của thành viên khác.
+- Hiện trạng: Repo đã có `ProductService.search()` phía frontend, `CatalogService.SearchAsync()` phía backend và giao diện lọc/phân trang server 12 sản phẩm. Giữ cách tổ chức này để không sửa service CRUD TM-12 của TV4.
+- Thay đổi:
+  - Dùng chung kiểm tra đầu vào giữa đọc URL và gọi API: từ khóa 120 ký tự, danh mục nguyên dương theo giới hạn long, giá nguyên VND trong miền backend, trang không vượt int. URL sai có thông báo; trang sai dùng trang 1.
+  - Hiển thị thông báo validation dạng `errors` của ASP.NET cho lỗi 4xx; lỗi 5xx tiếp tục dùng thông báo chung.
+  - Bổ sung 3 test frontend và 10 trường hợp backend cho TM-02; thêm kiểm tra trình duyệt chặn URL sai và phục hồi.
+  - Thêm `npm run test:catalog` để kiểm tra TM-02 riêng với API giả lập; hỗ trợ tìm Chrome trên Windows/macOS/Linux và sửa kiểm tra đường dẫn screenshot cho Windows.
+  - Cập nhật README và `frontend/docs/tm02-search.md` với phạm vi, API, checklist và điểm phối hợp TV4/TV5.
+- Kiểm chứng:
+  - `npm test`: 37/37 test đạt. `npm run build`: thành công; còn cảnh báo kích thước bundle có sẵn.
+  - `dotnet test BackendApi.Tests/BackendApi.Tests.csproj --configuration TM02Check --no-restore --verbosity minimal`: 80/80 test đạt. Test relational SQLite kiểm tra truy vấn/lọc/phân trang, tính giá khuyến mãi, ký tự tìm kiếm như văn bản, sản phẩm ẩn, giá 0 và metadata trang lớn.
+  - `npm run test:catalog`: 9 nhóm Chrome đạt, gồm phân trang, giữ URL/reload/Back/Forward, đổi lọc về trang 1, lỗi/thử lại, URL sai, responsive và không có runtime exception.
+  - API thật cổng 5292: đối chiếu 80 sản phẩm qua các trang, thứ tự giá/mới nhất, lọc danh mục/giá, trang rỗng và HTTP 400 cho đầu vào sai.
+  - Chrome trên bản production cổng 4173 nối backend thật: thẻ sản phẩm khớp response, chuyển trang và lịch sử giữ bộ lọc, tìm kiếm header/đổi sort đúng dữ liệu; viewport 320/360/768/1366 px không tràn ngang, không có runtime exception.
+  - Bộ kiểm tra toàn website `test:browser` dừng ở selector nút slide trang chủ đã bị xóa trong thay đổi có sẵn trước phiên. Không sửa các thay đổi trang chủ đó; bộ TM-02 riêng đã chạy đủ.
+- Bảo toàn dữ liệu: Không đổi schema/migration hoặc dữ liệu CSDL. Giữ nguyên 5 tệp đã sửa từ trước phiên: cấu hình backend riêng và các thay đổi trang chủ. Script/ảnh/kết quả thử nghiệm thật ở `frontend/.vite/tm02-check/`, không đưa vào Git.
+- Tỷ lệ mã AI: Các chỉnh sửa trong phiên do Codex đề xuất; người dùng chưa đánh giá tỷ lệ giữ lại.
+- Điều cần tự kiểm tra: Giải thích vì sao phải lọc và đếm trước Skip/Take; vì sao sắp xếp có khóa phụ để không trùng sản phẩm giữa các trang; cách dùng URL làm nguồn trạng thái; phân biệt kiểm tra API giả lập với API/CSDL thật.
+
+### [AI-11] ProductFilter thương hiệu/giá dạng popover và bottom sheet
+
+- Ngày / Người dùng: 2026-11-17 / Trịnh Văn Vũ Khoa — TV3.
+- Công cụ: Codex (OpenAI), React/Tailwind CSS hiện có, .NET SDK, Node.js/npm và Chrome headless qua CDP.
+- Yêu cầu: Viết UI bộ lọc lấy cảm hứng CellphoneS với trigger, chip thương hiệu, giá nhanh và min/max, footer Bỏ chọn/Xem kết quả, animation desktop/mobile và mock data. Người dùng xác nhận “Thay bộ lọc hiện tại ngay trên /san-pham”.
+- Nhánh: Tiếp tục `feature/TM-02-tim-kiem`; chưa commit/push hoặc mở PR.
+- Thực hiện:
+  - Thêm `ProductFilter`, các phần BrandFilter/PriceFilter/FilterChip, model preset và CSS animation. Dùng native dialog trong portal để làm popover trên desktop, bottom sheet trên mobile; hỗ trợ Escape, click ngoài, Tab/Shift+Tab, focus restoration, khóa cuộn và reduced motion.
+  - Thay sidebar của `/san-pham` bằng trigger. Chỉ panel chứa thương hiệu và giá; danh mục/sắp xếp giữ riêng ở toolbar. Áp dụng mới đổi URL/đưa về trang 1; thay đổi nháp hoặc Bỏ chọn chưa ảnh hưởng kết quả; đóng sẽ hủy nháp. Có chip xóa từng điều kiện.
+  - Thêm endpoint GET `/api/products/brands` đọc thương hiệu thật; thêm `brands` dạng nhiều tham số để lọc chính xác theo OR và kết hợp giá/danh mục/từ khóa theo AND trước khi phân trang. Không đổi schema, migration hoặc service CRUD của TV4.
+  - Thêm `/mau-bo-loc`, 12 sản phẩm giả/8 thương hiệu riêng để thử component mà không cần API sản phẩm. Tài liệu tại `frontend/docs/product-filter.md`.
+- Kiểm chứng: 40/40 test frontend; build thành công; 82/82 test backend; 14 nhóm `npm run test:catalog` đạt. Test trình duyệt gồm cả bộ lọc thật theo fixture, kiểm tra bàn phím và demo; không có runtime exception.
+- Kiểm chứng API/CSDL thật: 28 thương hiệu; chọn Apple/Samsung và giá tối đa 20 triệu trả 13 kết quả, UI khớp API ở trang 1/2, reload giữ lựa chọn. Viewport 320/360/768/1366 px không tràn ngang; đã xem ảnh panel desktop/mobile. Script, ảnh và kết quả cục bộ ở `frontend/.vite/product-filter-check/` (Git bỏ qua).
+- Runtime: Kiểm tra tiến trình cổng 5292 đúng executable trong workspace rồi khởi động lại backend với bản build TM02Check để nạp endpoint mới. Giữ proxy hiện có; frontend dev cổng 5173 và preview 4173 truy cập được. Không tạo migration mới; startup báo CSDL đã cập nhật.
+- Giới hạn: Bộ test toàn website vẫn vướng selector slide trang chủ cũ đã ghi ở AI-10; kiểm tra TM-02/ProductFilter riêng đạt. Các thay đổi có sẵn ở cấu hình backend và trang chủ được giữ nguyên.
+- Tỷ lệ mã AI: Mã/chỉnh sửa trong phiên do Codex đề xuất; người dùng chưa đánh giá tỷ lệ giữ lại.
+- Điều cần tự kiểm tra: Tách bản nháp khỏi bộ lọc đang áp dụng; lý do dùng giá trị controlled và callback; xử lý nhiều thương hiệu trong query string và truy vấn server; phân biệt mock demo với dữ liệu thật.
+
+### [AI-12] Đồng bộ GitHub và commit TM-02 lên nhánh chức năng
+
+- Ngày / Người dùng: 2026-11-17 / Trịnh Văn Vũ Khoa — TV3.
+- Yêu cầu: “cập nhật code mới nhất từ trên github xuống”, sau đó “thực hiện coomit lên nhánh đi”.
+- Nhánh: `feature/TM-02-tim-kiem`. Lấy `origin/develop` và fast-forward từ `533a9ee` lên `dc23c1e`; không xung đột, giữ nguyên mọi thay đổi local. Đã sao lưu 27 tệp thay đổi ngoài repo trước khi tích hợp và kiểm tra hash bảo toàn.
+- Phạm vi commit: Phần TM-02 và ProductFilter đã mô tả ở AI-10/AI-11, test, demo và tài liệu liên quan. Giữ local cấu hình riêng `BackendApi/appsettings.Development.json` và bốn tệp thay đổi trang chủ có sẵn trước phiên, không commit chúng.
+- Kiểm chứng sau đồng bộ: 40/40 test frontend; build thành công; 14 nhóm `npm run test:catalog` đạt; 89/89 test backend với cấu hình GitHubSync. `git diff --check` đạt. Không phát sinh thay đổi mã ứng dụng sau các kiểm tra này.
+- Git: Người dùng cho phép commit/push lên nhánh; commit chứa mục nhật ký này dùng thông điệp `feat(TM-02): hoan thien tim kiem va bo loc san pham`, trailer `AI-assisted: Codex (OpenAI) [AI-10, AI-11, AI-12]`. Không merge vào develop hoặc tạo PR trong bước này.
