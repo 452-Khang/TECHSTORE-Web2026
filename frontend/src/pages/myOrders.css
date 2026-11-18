@@ -1,0 +1,12 @@
+.my-orders-page { padding-block: 24px 48px; }
+.my-orders-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.my-order-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; background: #fff; }
+.my-order-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.my-order-status { padding: 2px 10px; border-radius: 999px; background: #f3f4f6; font-size: 0.875rem; }
+.my-order-status[data-status='pending'] { background: #fef3c7; }
+.my-order-status[data-status='shipping'] { background: #dbeafe; }
+.my-order-status[data-status='completed'] { background: #dcfce7; }
+.my-order-status[data-status='cancelled'] { background: #fee2e2; }
+.my-order-items { margin: 12px 0; padding-left: 18px; }
+.my-order-error { color: #b91c1c; }
+.my-order-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
