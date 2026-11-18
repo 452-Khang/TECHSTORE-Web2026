@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import ImagePlaceholder from '../ImagePlaceholder.jsx';
 import { paths } from '../../config/storefront.js';
 import { useAddToCart } from '../../services/useAddToCart.js';
+import { discountLabel } from '../../services/productPresentation.js';
 
 const priceFormatter = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
 });
 
 function ProductImage({ src, alt }) {
@@ -36,12 +37,10 @@ export default function ProductCard({ product, showAddToCart = false }) {
   const addToCart = useAddToCart();
   const [message, setMessage] = useState('');
   const hasDiscount = Number.isFinite(product.originalPrice) && product.originalPrice > product.price;
-  // Dữ liệu demo cho giao diện khi API chưa có thông tin khuyến mãi và đánh giá.
-  const originalPrice = hasDiscount ? product.originalPrice : product.price;
-  const discountPercent = hasDiscount ? Math.round((1 - product.price / originalPrice) * 100) : 20;
-  const rating = Math.min(5, Math.max(0, product.rating ?? 4.8));
-  const reviewCount = product.reviewCount ?? 128;
-  const sold = product.sold ?? 356;
+  const rating = product.rating;
+  const reviewCount = product.reviewCount;
+  const hasReviews = reviewCount > 0 && Number.isFinite(rating) && rating >= 1 && rating <= 5;
+  const sold = product.sold;
   const badge = product.badge;
 
   async function handleAdd() {
@@ -63,18 +62,18 @@ export default function ProductCard({ product, showAddToCart = false }) {
         <div className="product-copy">
           <h3>{product.name}</h3>
           <div className="product-prices"><p className="product-price">{priceFormatter.format(product.price)}</p>
-            <div className="product-discount-row">
-              <del className="product-original-price">{priceFormatter.format(originalPrice)}</del>
-              <span className="product-discount">-{discountPercent}%</span>
-            </div>
+            {hasDiscount && <div className="product-discount-row">
+              <del className="product-original-price">{priceFormatter.format(product.originalPrice)}</del>
+              <span className="product-discount">-{discountLabel(product.originalPrice, product.price)}</span>
+            </div>}
           </div>
           <div className="product-meta">
-            <span className="product-rating" aria-label={`${rating} trên 5 sao, ${reviewCount} đánh giá`}>
+            {hasReviews ? <span className="product-rating" aria-label={`${rating} trên 5 sao, ${reviewCount} đánh giá`}>
               <span className="product-stars" aria-hidden="true">★★★★★<span style={{ width: `${rating * 20}%` }}>★★★★★</span></span>
-              <strong>{rating.toLocaleString('vi-VN', { minimumFractionDigits: 1 })}</strong>
+              <strong>{rating.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong>
               <span className="product-review-count">({reviewCount})</span>
-            </span>
-            <span className="product-sold">Đã bán {sold.toLocaleString('vi-VN')}</span>
+            </span> : reviewCount === 0 ? <span className="product-no-reviews">Chưa có đánh giá</span> : null}
+            {Number.isSafeInteger(sold) && sold >= 0 && <span className="product-sold">Đã bán {sold.toLocaleString('vi-VN')}</span>}
           </div>
         </div>
       </Link>

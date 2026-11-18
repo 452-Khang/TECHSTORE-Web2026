@@ -53,9 +53,13 @@ public class MyOrderService : IMyOrderService
 
         foreach (var item in items)
         {
-            await _context.Products
-                .Where(p => p.Id == item.ProductId)
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock + item.Quantity));
+            var restored = await _context.Products
+                .Where(p => p.Id == item.ProductId && p.StockQuantity <= (long)uint.MaxValue - item.Quantity)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.StockQuantity, p => p.StockQuantity + item.Quantity)
+                    .SetProperty(p => p.UpdatedAt, DateTime.UtcNow));
+            if (restored == 0)
+                throw new InvalidOperationException("Không thể hoàn kho vì số lượng tồn kho vượt giới hạn cho phép.");
         }
 
         await transaction.CommitAsync();
@@ -74,8 +78,9 @@ public class MyOrderService : IMyOrderService
         CreatedAt = o.CreatedAt,
         Items = o.OrderItems.Select(i => new OrderItemResponseDto
         {
+            OrderItemId = i.Id,
             ProductId = i.ProductId,
-            ProductTitle = i.Product?.Title ?? string.Empty,
+            ProductTitle = i.Product?.Name ?? string.Empty,
             Quantity = i.Quantity,
             UnitPrice = i.UnitPrice
         }).ToList()

@@ -29,6 +29,7 @@ builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<IMyOrderService, MyOrderService>();
+builder.Services.AddScoped<ReviewService>();
 
 // TV4 - TM-12: CRUD san pham + upload anh.
 builder.Services.AddScoped<ProductService>();

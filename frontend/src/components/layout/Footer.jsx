@@ -48,7 +48,7 @@ export default function Footer() {
           ))}
         </div>
         <div className="footer-bottom">
-          <div><p>© 2026 TechStore. All rights reserved.</p><p>Website đồ án thương mại điện tử – Dữ liệu minh họa</p></div>
+          <div><p>© 2026 TechStore. All rights reserved.</p><p>Website đồ án thương mại điện tử</p></div>
           <div className="footer-payments"><p>Thanh toán minh họa • Chưa tích hợp</p><div className="payment-methods"><span>Visa</span><span className="payment-circles" aria-label="Mastercard"><i /><i /></span><span>MoMo</span><span>VNPay</span></div></div>
         </div>
       </div>

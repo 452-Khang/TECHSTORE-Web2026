@@ -16,8 +16,8 @@ public class AdminCategoriesController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll() => Ok(await _service.GetAllAsync());
 
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
+    [HttpGet("{id:long}")]
+    public async Task<IActionResult> GetById(long id)
     {
         var category = await _service.GetByIdAsync(id);
         return category == null
@@ -33,16 +33,16 @@ public class AdminCategoriesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 
-    [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, [FromBody] CategoryRequest request)
+    [HttpPut("{id:long}")]
+    public async Task<IActionResult> Update(long id, [FromBody] CategoryRequest request)
     {
         var result = await _service.UpdateAsync(id, request);
         if (result.Error != null) return CategoryError(result.Error);
         return Ok(result.Data);
     }
 
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> Delete(long id)
     {
         var error = await _service.DeleteAsync(id);
         return error == null ? NoContent() : CategoryError(error);

@@ -8,7 +8,7 @@ public class Category
 {
     [Key]
     [Column("id")]
-    public int Id { get; set; }
+    public long Id { get; set; }
 
     [Required, MaxLength(100)]
     [Column("name", TypeName = "nvarchar(100)")]

@@ -4,6 +4,8 @@ export const productSortOptions = [
   { value: 'price-asc', label: 'Giá tăng dần' },
   { value: 'price-desc', label: 'Giá giảm dần' },
   { value: 'name-asc', label: 'Tên A–Z' },
+  { value: 'discount-desc', label: 'Giảm giá nhiều nhất' },
+  { value: 'best-selling', label: 'Bán chạy' },
 ];
 
 export function validatePriceRange(minPrice, maxPrice) {

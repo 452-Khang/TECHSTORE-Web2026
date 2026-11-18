@@ -138,3 +138,31 @@
 - Chưa kiểm chứng: Đăng nhập và thu hồi token với backend/CSDL thật; môi trường chưa có .NET SDK và backend chưa chạy ở cổng 5292. API giả lập chỉ phục vụ kiểm tra trình duyệt, không thay thế API trong source.
 - Tỷ lệ mã AI còn giữ lại (ước lượng): Không phát sinh mã ứng dụng mới trong lần này; người dùng chưa đánh giá tỷ lệ của mã triển khai trước đó.
 - Điều học được đề xuất để tự kiểm tra: Phân biệt lỗi thiếu route với lỗi API xác nhận quyền; giải thích vì sao cần kiểm tra cả đăng nhập thành công và quyền truy cập `/admin`. Người dùng bổ sung điều thực tế học được sau khi đọc mã.
+
+
+### [AI-09] Đồng bộ products, reviews và dữ liệu trang chủ với CSDL
+
+- Ngày / Người dùng: 2026-11-17 / Trịnh Văn Vũ Khoa — TV3.
+- Công cụ: Codex (OpenAI), .NET SDK, EF Core, SQL Server, Node.js/npm, Chrome headless qua Chrome DevTools Protocol và Git.
+- Giai đoạn: Backend | Tích hợp frontend với CSDL | Kiểm thử | Tài liệu | Git.
+- Nhánh / Commit: `feature/TM-12-products-reviews-home-csdl`, tạo từ `develop` tại `035aaae`; commit chứa mục nhật ký này, theo yêu cầu commit và push của người dùng.
+- Yêu cầu chính: Cập nhật backend sản phẩm theo ảnh bảng `products` 14 cột; đồng bộ code GitHub mới nhất với thay đổi local; thêm bảng `reviews` 6 cột theo ảnh; chuyển dữ liệu demo trên trang chủ sang truy xuất CSDL; commit và push lên một nhánh mới.
+- Kết quả:
+  - Chuyển model/DTO/API sản phẩm sang tên, slug, thương hiệu, thông số JSON, giá gốc/giá khuyến mãi, tồn kho, đường dẫn ảnh, trạng thái hiển thị và hai mốc thời gian. Đồng bộ khóa bigint và giá thập phân trong các quan hệ giỏ hàng/đơn hàng. Giữ các tên trường API tương thích với form quản trị hiện tại.
+  - Thêm migration `AlignProductsWithSchema` giữ dữ liệu cũ bằng đổi tên cột, tạo slug cho bản ghi cũ và xử lý các khóa ngoại; tiếp tục dùng SQL Server với ánh xạ kiểu dữ liệu phù hợp.
+  - Lấy code `origin/develop` mới nhất, tích hợp chức năng Đơn hàng của tôi/hủy đơn và đổi phần hoàn kho sang model sản phẩm mới, có kiểm tra giới hạn tồn kho và cập nhật timestamp.
+  - Thêm bảng `reviews`, model, migration, DTO và API xem/tạo/sửa/xóa. Số sao từ 1 đến 5; mỗi chi tiết đơn hàng có tối đa một đánh giá; người mua gửi/sửa khi đơn hoàn thành và chỉ quản lý đánh giá của mình. Bổ sung `orderItemId` trong response đơn hàng.
+  - Thêm API công khai `GET /api/home`; lấy danh mục, nhóm sản phẩm, giá, ảnh, thương hiệu, số sao, lượt đánh giá và số lượng đã bán từ CSDL. Chỉ tính lượt bán từ đơn hoàn thành; nhóm giảm giá/bán chạy truy vấn toàn bộ sản phẩm đang hiển thị.
+  - Bỏ các sao/lượt bán/phần trăm giảm mẫu trên thẻ sản phẩm; banner dùng sản phẩm và mức giảm hiện có; thương hiệu xuất phát từ CSDL. Xử lý CSDL trống, ảnh thiếu và lỗi API; thêm liên kết xem tất cả theo giảm giá/bán chạy.
+- Kiểm chứng:
+  - `dotnet test BackendApi.Tests/BackendApi.Tests.csproj --configuration HomeCheck --no-restore --verbosity minimal`: 70 test đạt.
+  - `npm test`: 34 test đạt; `npm run build` thành công.
+  - `npm run test:browser` với Chrome trên Windows: các kiểm tra carousel, danh mục, bộ lọc, lỗi/thử lại, tài khoản, API giỏ hàng, responsive và quản trị đều đạt; không có JavaScript exception chưa xử lý.
+  - Migration nâng/hạ cấp được thử trên CSDL SQL Server tạm; kiểm tra dữ liệu cũ, khóa ngoại, giới hạn sao/tồn kho, ID vượt int và unique index.
+  - API reviews được kiểm tra với SQL Server thật, gồm quyền sở hữu và 8 request gửi đồng thời cho cùng một chi tiết đơn hàng: 1 response 201, 7 response 409.
+  - Kiểm tra trang chủ trong trình duyệt ở 1366/360 px, đối chiếu giá, đánh giá, lượng bán, thương hiệu và banner với API đọc SQL Server; xác nhận Vite ở cổng 5173 truy cập được backend ở 5292 với CSDL hiện tại.
+  - `dotnet ef migrations has-pending-model-changes`: không có thay đổi model chưa có migration. `git diff --check` đạt.
+- Dữ liệu và cấu hình: Cấu hình kết nối SQL Server riêng của máy giữ ở local. CSDL tạm đã được dọn; ảnh/script kiểm tra và output build nằm trong thư mục được Git bỏ qua. Ảnh thiếu/lỗi hiển thị “Chưa có ảnh”; không tự gán ảnh của sản phẩm khác.
+- Tỷ lệ mã AI: Mã mới và chỉnh sửa trong phạm vi này do Codex đề xuất/chỉnh sửa; người dùng chưa đánh giá tỷ lệ giữ lại.
+- Điều cần tự kiểm tra: Phân biệt dữ liệu mẫu phía frontend với dữ liệu đọc từ CSDL; cách bảo toàn dữ liệu khi migration; lý do giới hạn quyền đánh giá theo người mua; cách tính lượt bán và điểm trung bình từ các quan hệ.
+- Trailer commit: `AI-assisted: Codex (OpenAI) [AI-09]`.

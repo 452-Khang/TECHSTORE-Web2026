@@ -34,6 +34,10 @@
   .home-hero-visual { position: relative; min-width: 0; height: 470px; }
   .home-hero-images, .home-hero-slide { position: absolute; inset: 0; }
   .home-hero-images { z-index: 1; }
+  .home-hero-product-link { display: block; width: 100%; height: 100%; }
+  .home-hero-product-name { position: absolute; right: 24px; bottom: 0; left: 24px; overflow: hidden; color: var(--hero-ink); font-size: 14px; font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .home-hero-placeholder, .home-hero-empty { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: #94a3b8; }
+  .home-hero-placeholder { flex-direction: column; gap: 16px; background: transparent; }
   .home-hero-slide { opacity: 0; transition: opacity .7s ease; }
   .home-hero-slide.is-active { opacity: 1; }
   .home-hero-slide.is-photo { mix-blend-mode: multiply; }
@@ -56,6 +60,8 @@
   .hero-sale-badge strong { color: var(--hero-sale); font-size: 36px; line-height: 1.15; font-weight: 800; letter-spacing: -1.5px; }
   .hero-new-badge { display: flex; align-items: center; gap: 8px; padding: 10px 17px; background: #eaf1ff; color: var(--hero-blue); font-size: 12px; font-weight: 700; animation-duration: 4.6s; animation-delay: -1.6s; }
   .hero-new-badge > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px #2563eb12; }
+  .hero-new-badge { max-width: 220px; }
+  .hero-new-badge > strong { min-width: 0; overflow: hidden; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
   .hero-warranty-badge { display: flex; align-items: center; gap: 10px; padding: 13px 18px; animation-duration: 5.6s; animation-delay: -2.6s; }
   .hero-warranty-badge > .store-icon { color: var(--hero-blue); }
   .hero-warranty-badge > span { color: var(--hero-muted); font-size: 10px; }

@@ -182,7 +182,7 @@ Các đường dẫn để kiểm tra:
 | `/dang-nhap` | Đăng nhập |
 | `/admin`     | Trang quản trị, cần đăng nhập bằng tài khoản admin hợp lệ |
 
-Trang chủ và danh sách sản phẩm hiện dùng dữ liệu mẫu nên có thể xem khi chưa chạy Backend. Đăng ký, đăng nhập, đăng xuất và xác nhận quyền admin cần Backend và CSDL hoạt động.
+Trang chủ và danh sách sản phẩm lấy dữ liệu qua Backend từ CSDL. Cần chạy Backend và SQL Server để xem sản phẩm, giá bán, đánh giá, số lượng đã bán và thương hiệu hiện có. Khi API lỗi, trang hiển thị thông báo và nút thử lại.
 
 **Bước 2: Chạy cùng Backend để kiểm tra chức năng tài khoản**
 

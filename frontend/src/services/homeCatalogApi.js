@@ -1,5 +1,7 @@
 import { ProductService } from './ProductService.js';
 
+export const loadHomePage = (options = {}) => ProductService.getHome(options);
+
 export async function loadNewestHomeProducts({ signal } = {}) {
   const result = await ProductService.search('', '', '', '', 'newest', 1, { signal });
   return result.items;

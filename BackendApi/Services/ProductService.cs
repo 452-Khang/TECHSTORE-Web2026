@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BackendApi.Data;
 using BackendApi.DTOs;
 using BackendApi.Models;
@@ -6,138 +7,150 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BackendApi.Services;
 
-/// <summary>TM-12: Admin quản lý sản phẩm; giữ nguyên Model / Migration của nhóm.</summary>
-public class ProductService
+public class ProductService(AppDbContext db)
 {
-    private readonly AppDbContext _db;
+    private const decimal MaxPrice = 9999999999.99m;
 
-    public ProductService(AppDbContext db) => _db = db;
-
-    // Loc/sap xep Product truoc khi chieu sang DTO de EF Core dich duoc sang SQL.
     private static IQueryable<AdminProductDto> ProjectProducts(IQueryable<Product> products) => products
         .AsNoTracking()
         .Select(p => new AdminProductDto(
-            p.Id, p.Title, p.Author, p.Description, p.CategoryId,
-            p.Category == null ? null : p.Category.Name,
-            p.Price, p.Stock, p.ImageUrl, p.IsActive, p.CreatedAt));
+            p.Id, p.Name, p.Slug, p.Brand, p.Description, ProductJson.Parse(p.Specifications),
+            p.CategoryId, p.Category == null ? null : p.Category.Name,
+            p.Price, p.SalePrice, p.StockQuantity, p.ImagePath, p.IsVisible, p.CreatedAt, p.UpdatedAt));
 
-    public Task<List<AdminProductDto>> GetAllAsync() => ProjectProducts(
-            _db.Products.OrderByDescending(p => p.Id))
-        .ToListAsync();
+    public Task<List<AdminProductDto>> GetAllAsync() =>
+        ProjectProducts(db.Products.OrderByDescending(p => p.Id)).ToListAsync();
 
-    public Task<AdminProductDto?> GetByIdAsync(int id) => ProjectProducts(
-            _db.Products.Where(p => p.Id == id))
-        .FirstOrDefaultAsync();
+    public Task<AdminProductDto?> GetByIdAsync(long id) =>
+        ProjectProducts(db.Products.Where(p => p.Id == id)).FirstOrDefaultAsync();
 
     public async Task<ProductOperationResult> CreateAsync(ProductUpsertRequest request)
     {
-        var error = await ValidateAsync(request);
+        var (slug, error) = await ValidateAsync(request);
         if (error != null) return new(null, error);
 
-        var product = new Product
-        {
-            Title = request.Title!.Trim(),
-            Author = request.Author!.Trim(),
-            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
-            CategoryId = request.CategoryId,
-            Price = request.Price,
-            Stock = request.Stock,
-            IsActive = request.IsActive,
-            CreatedAt = DateTime.UtcNow
-        };
-        _db.Products.Add(product);
+        var product = new Product();
+        Apply(product, request, slug);
+        db.Products.Add(product);
         try
         {
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
+        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex) || IsUniqueViolation(ex))
         {
-            _db.Entry(product).State = EntityState.Detached;
-            return new(null, "invalid_category");
+            db.Entry(product).State = EntityState.Detached;
+            return new(null, IsUniqueViolation(ex) ? "duplicate_slug" : "invalid_category");
         }
         return new(await GetByIdAsync(product.Id), null);
     }
 
-    public async Task<ProductOperationResult> UpdateAsync(int id, ProductUpsertRequest request)
+    public async Task<ProductOperationResult> UpdateAsync(long id, ProductUpsertRequest request)
     {
-        var product = await _db.Products.FindAsync(id);
+        var product = await db.Products.FindAsync(id);
         if (product == null) return new(null, "not_found");
 
-        var error = await ValidateAsync(request);
+        // Existing URLs remain stable when the admin only changes the product name.
+        var (slug, error) = await ValidateAsync(request, id, product.Slug);
         if (error != null) return new(null, error);
 
-        product.Title = request.Title!.Trim();
-        product.Author = request.Author!.Trim();
-        product.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-        product.CategoryId = request.CategoryId;
-        product.Price = request.Price;
-        product.Stock = request.Stock;
-        product.IsActive = request.IsActive;
+        Apply(product, request, slug);
         try
         {
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
+        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex) || IsUniqueViolation(ex))
         {
-            return new(null, "invalid_category");
+            db.Entry(product).State = EntityState.Detached;
+            return new(null, IsUniqueViolation(ex) ? "duplicate_slug" : "invalid_category");
         }
         return new(await GetByIdAsync(id), null);
     }
 
-    public async Task<ProductOperationResult> SetVisibilityAsync(int id, bool isActive)
+    public async Task<ProductOperationResult> SetVisibilityAsync(long id, bool isVisible)
     {
-        var product = await _db.Products.FindAsync(id);
+        var product = await db.Products.FindAsync(id);
         if (product == null) return new(null, "not_found");
-        product.IsActive = isActive;
-        await _db.SaveChangesAsync();
+        product.IsVisible = isVisible;
+        await db.SaveChangesAsync();
         return new(await GetByIdAsync(id), null);
     }
 
-    public async Task<string?> DeleteAsync(int id)
+    public async Task<string?> DeleteAsync(long id)
     {
-        var product = await _db.Products.FindAsync(id);
+        var product = await db.Products.FindAsync(id);
         if (product == null) return "not_found";
+        if (await db.OrderItems.AnyAsync(x => x.ProductId == id)) return "has_orders";
+        if (await db.CartItems.AnyAsync(x => x.ProductId == id)) return "has_cart";
 
-        // Đảm bảo lịch sử đơn hàng và giỏ hàng không mất khóa ngoại.
-        if (await _db.OrderItems.AnyAsync(x => x.ProductId == id)) return "has_orders";
-        if (await _db.CartItems.AnyAsync(x => x.ProductId == id)) return "has_cart";
-
-        _db.Products.Remove(product);
+        db.Products.Remove(product);
         try
         {
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
         catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
         {
+            db.Entry(product).State = EntityState.Unchanged;
             return "has_references";
         }
-        // Không tự xóa file ảnh: tránh gây mất ảnh khi có request đồng thời.
         return null;
     }
 
-    public async Task<ProductOperationResult> SetImageAsync(int id, string imageUrl)
+    public async Task<ProductOperationResult> SetImageAsync(long id, string imagePath)
     {
-        var product = await _db.Products.FindAsync(id);
+        if (!ValidImagePath(imagePath)) return new(null, "invalid_image_path");
+        var product = await db.Products.FindAsync(id);
         if (product == null) return new(null, "not_found");
-        product.ImageUrl = imageUrl;
-        await _db.SaveChangesAsync();
+        product.ImagePath = imagePath.Trim();
+        await db.SaveChangesAsync();
         return new(await GetByIdAsync(id), null);
     }
 
-    private async Task<string?> ValidateAsync(ProductUpsertRequest request)
+    private static void Apply(Product product, ProductUpsertRequest request, string slug)
     {
-        if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 200)
-            return "invalid_title";
-        if (string.IsNullOrWhiteSpace(request.Author) || request.Author.Trim().Length > 150)
-            return "invalid_author";
-        if (request.Price <= 0 || request.Price > 999999999999m || request.Price != decimal.Truncate(request.Price))
-            return "invalid_price"; // products.price là decimal(12,0)
-        if (request.Stock < 0) return "invalid_stock";
-        if (request.CategoryId <= 0 || !await _db.Categories.AnyAsync(c => c.Id == request.CategoryId))
-            return "invalid_category";
-        return null;
+        product.Name = request.Name!.Trim();
+        product.Slug = slug;
+        product.Brand = TrimOrNull(request.Brand);
+        product.Description = TrimOrNull(request.Description);
+        product.Specifications = request.Specifications is { ValueKind: not JsonValueKind.Null } specs
+            ? specs.GetRawText() : null;
+        product.CategoryId = request.CategoryId;
+        product.Price = request.Price;
+        product.SalePrice = request.SalePrice;
+        product.StockQuantity = request.StockQuantity;
+        product.IsVisible = request.IsVisible;
+        // Images uploaded separately must survive edits from the existing admin form.
+        if (request.ImagePath != null) product.ImagePath = TrimOrNull(request.ImagePath);
     }
 
+    private async Task<(string Slug, string? Error)> ValidateAsync(
+        ProductUpsertRequest request, long? excludeId = null, string? currentSlug = null)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 200)
+            return ("", "invalid_name");
+        if (request.Brand?.Trim().Length > 100) return ("", "invalid_brand");
+        if (!ValidPrice(request.Price) || request.Price <= 0) return ("", "invalid_price");
+        if (request.SalePrice is decimal sale && (!ValidPrice(sale) || sale < 0 || sale >= request.Price))
+            return ("", "invalid_sale_price");
+        if (request.StockQuantity is < 0 or > uint.MaxValue) return ("", "invalid_stock_quantity");
+        if (request.Specifications is { ValueKind: not (JsonValueKind.Object or JsonValueKind.Null) })
+            return ("", "invalid_specifications");
+        if (request.ImagePath != null && !ValidImagePath(request.ImagePath)) return ("", "invalid_image_path");
+        if (request.CategoryId <= 0 || !await db.Categories.AnyAsync(c => c.Id == request.CategoryId))
+            return ("", "invalid_category");
+
+        var slug = request.Slug is null && currentSlug != null
+            ? currentSlug : ProductSlug.Create(string.IsNullOrWhiteSpace(request.Slug) ? request.Name : request.Slug);
+        if (slug.Length is < 1 or > 220) return ("", "invalid_slug");
+        if (await db.Products.AnyAsync(p => (!excludeId.HasValue || p.Id != excludeId.Value) && p.Slug == slug))
+            return ("", "duplicate_slug");
+        return (slug, null);
+    }
+
+    private static string? TrimOrNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static bool ValidPrice(decimal value) => value <= MaxPrice && decimal.Round(value, 2) == value;
+    private static bool ValidImagePath(string value) => value.Trim().Length <= 500;
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is SqlException sql && sql.Number is 2601 or 2627;
     private static bool IsForeignKeyViolation(DbUpdateException exception) =>
         exception.InnerException is SqlException sql && sql.Number == 547;
 }

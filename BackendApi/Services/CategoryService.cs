@@ -10,7 +10,7 @@ namespace BackendApi.Services;
 
 // TM-11: Giữ nguyên cấu trúc bảng categories (id, name, slug) của nhóm.
 public sealed record CategoryRequest(string? Name, string? Slug);
-public sealed record CategoryDto(int Id, string Name, string Slug);
+public sealed record CategoryDto(long Id, string Name, string Slug);
 public sealed record CategoryResult(CategoryDto? Data, string? Error);
 
 public class CategoryService
@@ -25,7 +25,7 @@ public class CategoryService
         .Select(c => new CategoryDto(c.Id, c.Name, c.Slug))
         .ToListAsync();
 
-    public Task<CategoryDto?> GetByIdAsync(int id) => _db.Categories
+    public Task<CategoryDto?> GetByIdAsync(long id) => _db.Categories
         .AsNoTracking()
         .Where(c => c.Id == id)
         .Select(c => new CategoryDto(c.Id, c.Name, c.Slug))
@@ -53,7 +53,7 @@ public class CategoryService
         return new(new(category.Id, category.Name, category.Slug), null);
     }
 
-    public async Task<CategoryResult> UpdateAsync(int id, CategoryRequest request)
+    public async Task<CategoryResult> UpdateAsync(long id, CategoryRequest request)
     {
         var category = await _db.Categories.FirstOrDefaultAsync(c => c.Id == id);
         if (category == null) return new(null, "not_found");
@@ -78,7 +78,7 @@ public class CategoryService
         return new(new(category.Id, category.Name, category.Slug), null);
     }
 
-    public async Task<string?> DeleteAsync(int id)
+    public async Task<string?> DeleteAsync(long id)
     {
         var category = await _db.Categories.FirstOrDefaultAsync(c => c.Id == id);
         if (category == null) return "not_found";
@@ -101,11 +101,11 @@ public class CategoryService
         return null;
     }
 
-    private Task<bool> NameExistsAsync(string name, int? excludeId = null) =>
+    private Task<bool> NameExistsAsync(string name, long? excludeId = null) =>
         _db.Categories.AnyAsync(c => (!excludeId.HasValue || c.Id != excludeId.Value)
             && c.Name.ToLower() == name.ToLower());
 
-    private Task<bool> SlugExistsAsync(string slug, int? excludeId = null) =>
+    private Task<bool> SlugExistsAsync(string slug, long? excludeId = null) =>
         _db.Categories.AnyAsync(c => (!excludeId.HasValue || c.Id != excludeId.Value)
             && c.Slug == slug);
 

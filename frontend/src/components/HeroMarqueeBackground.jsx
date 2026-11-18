@@ -2,11 +2,11 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { animate, domAnimation, LazyMotion, m, useInView } from 'framer-motion';
 
 const messages = [
-  'FREESHIP TOÀN QUỐC',
-  'GIAO NHANH 2H',
-  'PHỤ KIỆN CHÍNH HÃNG',
-  'LAPTOP - SMARTPHONE',
-  'DEAL HOT MỖI NGÀY',
+  'TECHSTORE',
+  'CÔNG NGHỆ MỖI NGÀY',
+  'LỰA CHỌN CHO BẠN',
+  'KHÁM PHÁ SẢN PHẨM',
+  'HỌC TẬP VÀ LÀM VIỆC',
 ];
 
 const layers = [
