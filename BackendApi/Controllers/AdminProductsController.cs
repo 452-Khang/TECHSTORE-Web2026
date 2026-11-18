@@ -24,7 +24,9 @@ public class AdminProductsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll() => Ok(await _service.GetAllAsync());
+    public async Task<IActionResult> GetAll([FromQuery] AdminProductQuery query,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.GetPageAsync(query, cancellationToken));
 
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id)

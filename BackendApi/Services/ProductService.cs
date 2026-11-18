@@ -18,8 +18,27 @@ public class ProductService(AppDbContext db)
             p.CategoryId, p.Category == null ? null : p.Category.Name,
             p.Price, p.SalePrice, p.StockQuantity, p.ImagePath, p.IsVisible, p.CreatedAt, p.UpdatedAt));
 
-    public Task<List<AdminProductDto>> GetAllAsync() =>
-        ProjectProducts(db.Products.OrderByDescending(p => p.Id)).ToListAsync();
+    public async Task<AdminProductPageDto> GetPageAsync(AdminProductQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        // Lọc, sắp xếp và phân trang trên entity trước khi chiếu DTO.
+        // Admin xem cả sản phẩm đang hiển thị và đã ẩn.
+        var products = db.Products.AsNoTracking();
+        var keyword = query.Keyword?.Trim();
+        if (!string.IsNullOrEmpty(keyword))
+            products = products.Where(p => p.Name.Contains(keyword));
+        if (query.CategoryId.HasValue)
+            products = products.Where(p => p.CategoryId == query.CategoryId.Value);
+
+        var totalCount = await products.CountAsync(cancellationToken);
+        var pageSize = Math.Clamp(query.PageSize, 1, 100);
+        var totalPages = (int)Math.Max(1L, ((long)totalCount + pageSize - 1) / pageSize);
+        var page = Math.Clamp(query.Page, 1, totalPages);
+        var items = await ProjectProducts(products.OrderByDescending(p => p.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize))
+            .ToListAsync(cancellationToken);
+        return new(items, totalCount, page, pageSize, totalPages);
+    }
 
     public Task<AdminProductDto?> GetByIdAsync(long id) =>
         ProjectProducts(db.Products.Where(p => p.Id == id)).FirstOrDefaultAsync();

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 
 namespace BackendApi.DTOs;
@@ -47,3 +48,23 @@ internal static class ProductJson
     public static JsonElement? Parse(string? value) =>
         value is null ? null : JsonSerializer.Deserialize<JsonElement>(value);
 }
+
+// TM-12 Ngày 8: bộ lọc và phân trang dành riêng cho Admin.
+public sealed class AdminProductQuery
+{
+    [StringLength(200)]
+    public string? Keyword { get; set; }
+
+    [Range(typeof(long), "1", "9223372036854775807")]
+    public long? CategoryId { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int Page { get; set; } = 1;
+
+    [Range(1, 100)]
+    public int PageSize { get; set; } = 10;
+}
+
+public sealed record AdminProductPageDto(
+    IReadOnlyList<AdminProductDto> Items,
+    int TotalCount, int Page, int PageSize, int TotalPages);

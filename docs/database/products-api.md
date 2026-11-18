@@ -26,15 +26,23 @@ migration dừng và thông báo để sửa dữ liệu trước khi chuyển �
 
 Các endpoint `/api/admin/products` cần Bearer token có role `admin`.
 
-| Phương thức | Đường dẫn | Chức năng |
-|---|---|---|
-| GET | `/api/admin/products` | Danh sách, gồm sản phẩm đang ẩn |
-| GET | `/api/admin/products/{id}` | Chi tiết |
-| POST | `/api/admin/products` | Tạo sản phẩm |
-| PUT | `/api/admin/products/{id}` | Cập nhật sản phẩm |
-| PATCH | `/api/admin/products/{id}/visibility` | Ẩn/hiện với body `{"isVisible": false}` |
-| POST | `/api/admin/products/{id}/image` | Upload JPG/PNG, tối đa 2 MiB, multipart field `file` |
-| DELETE | `/api/admin/products/{id}` | Xóa nếu chưa được tham chiếu trong giỏ hàng/đơn hàng |
+| Phương thức | Đường dẫn                             | Chức năng                                                            |
+| ----------- | ------------------------------------- | -------------------------------------------------------------------- |
+| GET         | `/api/admin/products`                 | Tìm theo tên, lọc danh mục, phân trang server (gồm sản phẩm đang ẩn) |
+| GET         | `/api/admin/products/{id}`            | Chi tiết                                                             |
+| POST        | `/api/admin/products`                 | Tạo sản phẩm                                                         |
+| PUT         | `/api/admin/products/{id}`            | Cập nhật sản phẩm                                                    |
+| PATCH       | `/api/admin/products/{id}/visibility` | Ẩn/hiện với body `{"isVisible": false}`                              |
+| POST        | `/api/admin/products/{id}/image`      | Upload JPG/PNG, tối đa 2 MiB, multipart field `file`                 |
+| DELETE      | `/api/admin/products/{id}`            | Xóa nếu chưa được tham chiếu trong giỏ hàng/đơn hàng                 |
+
+Danh sách Admin nhận `keyword` (tối đa 200 ký tự, tìm trên `name`), `categoryId` (bigint dương, tùy chọn), `page` (mặc định 1) và `pageSize` (1–100, mặc định 10). Ví dụ:
+
+```http
+GET /api/admin/products?keyword=Laptop&categoryId=1&page=2&pageSize=10
+```
+
+Response là object `{ items, totalCount, page, pageSize, totalPages }` thay vì mảng. Tổng số tính sau lọc; dữ liệu sắp theo ID giảm dần. Trang vượt giới hạn được đưa về trang cuối; khi không có kết quả, `items = []`, `page = totalPages = 1`, `totalCount = 0`. Không tải toàn bảng vào bộ nhớ rồi phân trang. API công khai `/api/products` giữ nguyên.
 
 Body tạo hoặc cập nhật, dùng camelCase:
 
@@ -50,7 +58,7 @@ Body tạo hoặc cập nhật, dùng camelCase:
     "storage": "512GB",
     "ports": ["USB-C", "HDMI"]
   },
-  "price": 24990000.50,
+  "price": 24990000.5,
   "salePrice": 22990000.25,
   "stockQuantity": 12,
   "imagePath": "/images/products/laptop.jpg",
