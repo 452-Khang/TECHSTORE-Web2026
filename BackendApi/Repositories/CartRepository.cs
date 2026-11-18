@@ -16,10 +16,10 @@ public class CartRepository : ICartRepository
             .OrderBy(c => c.Id)
             .ToListAsync();
 
-    public Task<CartItem?> GetItemAsync(int userId, int productId) =>
+    public Task<CartItem?> GetItemAsync(int userId, long productId) =>
         _db.CartItems.FirstOrDefaultAsync(c => c.UserId == userId && c.ProductId == productId);
 
-    public Task<Product?> GetProductAsync(int productId) =>
+    public Task<Product?> GetProductAsync(long productId) =>
         _db.Products.FirstOrDefaultAsync(p => p.Id == productId);
 
     public async Task AddAsync(CartItem item) => await _db.CartItems.AddAsync(item);

@@ -55,7 +55,7 @@ src/
 </Route>
 ```
 
-Trang chủ `/` và `HomeCategoryView` gọi API để lấy danh mục, giá và sản phẩm, không dùng dữ liệu mẫu khi API lỗi. Các nhóm trên trang chủ hiển thị tối đa một hàng, riêng Sản phẩm khác tối đa hai hàng, tự điều chỉnh theo kích thước màn hình. Backend cung cấp hai endpoint đọc công khai qua `CatalogService`; xem [hợp đồng API trang chủ](docs/home-catalog-api.md). Dropdown trên thanh điều hướng tiếp tục dẫn tới danh sách dùng API.
+Trang chủ `/` gọi `GET /api/home` để lấy danh mục, các nhóm sản phẩm, giá, ảnh, thương hiệu, sao đánh giá và lượng bán từ CSDL. Banner dùng sản phẩm và mức giảm giá hiện có. `HomeCategoryView` gọi API danh mục/sản phẩm để xem theo nhóm. Khi API lỗi, giao diện hiển thị lỗi và nút thử lại. Các nhóm trên trang chủ hiển thị tối đa một hàng, riêng Sản phẩm khác tối đa hai hàng, tự điều chỉnh theo kích thước màn hình. Xem [hợp đồng API trang chủ](docs/home-catalog-api.md). Dropdown trên thanh điều hướng tiếp tục dẫn tới danh sách dùng API.
 
 Menu danh mục mở bằng rê chuột trên desktop, chạm trên mobile. Hỗ trợ Tab, phím mũi tên và Escape. Chỉnh các nhóm con tại `src/config/categoryNavigation.js`. Liên kết được tạo bằng `categoryPath(slug, filters)`; hãng/dòng/loại/dung lượng dùng tìm kiếm theo từ khóa trong danh mục, chưa có bộ lọc thuộc tính riêng từ backend.
 

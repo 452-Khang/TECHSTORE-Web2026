@@ -34,22 +34,22 @@ namespace BackendApi.Services
                 // 2. Kiểm tra trạng thái bán & tồn kho sơ bộ
                 foreach (var item in cartItems)
                 {
-                    if (item.Product == null || !item.Product.IsActive)
+                    if (item.Product == null || !item.Product.IsVisible)
                     {
                         throw new InvalidOperationException(
-                            $"Sản phẩm '{item.Product?.Title ?? "Không xác định"}' đã ngừng kinh doanh.");
+                            $"Sản phẩm '{item.Product?.Name ?? "Không xác định"}' đã ngừng kinh doanh.");
                     }
 
-                    if (item.Product.Stock <= 0)
+                    if (item.Product.StockQuantity <= 0)
                     {
                         throw new InvalidOperationException(
-                            $"Sản phẩm '{item.Product.Title}' đã hết hàng.");
+                            $"Sản phẩm '{item.Product.Name}' đã hết hàng.");
                     }
 
-                    if (item.Product.Stock < item.Quantity)
+                    if (item.Product.StockQuantity < item.Quantity)
                     {
                         throw new InvalidOperationException(
-                            $"Sản phẩm '{item.Product.Title}' không đủ tồn kho (chỉ còn {item.Product.Stock} sản phẩm, bạn đang đặt {item.Quantity}).");
+                            $"Sản phẩm '{item.Product.Name}' không đủ tồn kho (chỉ còn {item.Product.StockQuantity} sản phẩm, bạn đang đặt {item.Quantity}).");
                     }
                 }
 
@@ -68,7 +68,7 @@ namespace BackendApi.Services
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
-                // 4. Trừ tồn kho nguyên tử (khóa dòng & kiểm tra Stock >= Quantity) + tạo chi tiết đơn hàng
+                // 4. Trừ tồn kho nguyên tử (khóa dòng & kiểm tra StockQuantity >= Quantity) + tạo chi tiết đơn hàng
                 var orderItems = new List<OrderItem>();
                 var itemDtos = new List<OrderItemResponseDto>();
                 decimal totalAmount = 0;
@@ -77,34 +77,39 @@ namespace BackendApi.Services
                 {
                     var product = item.Product!;
 
-                    // SQL Server tự đặt khóa độc quyền trên dòng sản phẩm khi chạy UPDATE có điều kiện Stock >= Quantity
+                    // SQL Server tự đặt khóa độc quyền trên dòng sản phẩm khi chạy UPDATE có điều kiện StockQuantity >= Quantity
                     int affectedRows = await _context.Products
-                        .Where(p => p.Id == product.Id && p.IsActive && p.Stock >= item.Quantity)
+                        .Where(p => p.Id == product.Id && p.IsVisible && p.StockQuantity >= item.Quantity)
                         .ExecuteUpdateAsync(setters => setters
-                            .SetProperty(p => p.Stock, p => p.Stock - item.Quantity));
+                            .SetProperty(p => p.StockQuantity, p => p.StockQuantity - item.Quantity)
+                            .SetProperty(p => p.UpdatedAt, DateTime.UtcNow));
 
                     if (affectedRows == 0)
                     {
                         throw new InvalidOperationException(
-                            $"Sản phẩm '{product.Title}' không đủ tồn kho hoặc vừa có khách hàng khác đặt mua.");
+                            $"Sản phẩm '{product.Name}' không đủ tồn kho hoặc vừa có khách hàng khác đặt mua.");
                     }
+
+                    // ExecuteUpdate bypasses tracking. Reload while the transaction holds the row lock
+                    // so subsequent reads and the saved unit price match the database.
+                    await _context.Entry(product).ReloadAsync();
 
                     orderItems.Add(new OrderItem
                     {
                         OrderId = order.Id,
                         ProductId = product.Id,
                         Quantity = item.Quantity,
-                        UnitPrice = product.Price
+                        UnitPrice = product.EffectivePrice
                     });
 
-                    totalAmount += item.Quantity * product.Price;
+                    totalAmount += item.Quantity * product.EffectivePrice;
 
                     itemDtos.Add(new OrderItemResponseDto
                     {
                         ProductId = product.Id,
-                        ProductTitle = product.Title,
+                        ProductTitle = product.Name,
                         Quantity = item.Quantity,
-                        UnitPrice = product.Price
+                        UnitPrice = product.EffectivePrice
                     });
                 }
 
@@ -114,6 +119,9 @@ namespace BackendApi.Services
                 _context.CartItems.RemoveRange(cartItems);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+
+                for (var index = 0; index < orderItems.Count; index++)
+                    itemDtos[index].OrderItemId = orderItems[index].Id;
 
                 return new OrderResponseDto
                 {

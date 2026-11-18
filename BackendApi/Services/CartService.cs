@@ -18,38 +18,38 @@ public class CartService : ICartService
             Items = items.Select(c => new CartItemResponseDto
             {
                 ProductId = c.ProductId,
-                ProductTitle = c.Product?.Title ?? string.Empty,
-                ImageUrl = c.Product?.ImageUrl,
-                UnitPrice = c.Product?.Price ?? 0,
+                ProductTitle = c.Product?.Name ?? string.Empty,
+                ImageUrl = c.Product?.ImagePath,
+                UnitPrice = c.Product?.EffectivePrice ?? 0,
                 Quantity = c.Quantity,
-                Stock = c.Product?.Stock ?? 0
+                Stock = c.Product?.StockQuantity ?? 0
             }).ToList()
         };
     }
 
-    public async Task<CartResponseDto> AddAsync(int userId, int productId, int quantity)
+    public async Task<CartResponseDto> AddAsync(int userId, long productId, int quantity)
     {
         if (quantity <= 0)
             throw new InvalidOperationException("Số lượng phải lớn hơn 0.");
 
         var product = await GetSellableProductAsync(productId);
         var item = await _repo.GetItemAsync(userId, productId);
-        var newQuantity = (item?.Quantity ?? 0) + quantity;
+        var newQuantity = (long)(item?.Quantity ?? 0) + quantity;
 
-        if (newQuantity > product.Stock)
+        if (newQuantity > product.StockQuantity || newQuantity > int.MaxValue)
             throw new InvalidOperationException(
-                $"Sản phẩm '{product.Title}' chỉ còn {product.Stock} trong kho.");
+                $"Sản phẩm '{product.Name}' chỉ còn {product.StockQuantity} trong kho.");
 
         if (item == null)
             await _repo.AddAsync(new CartItem { UserId = userId, ProductId = productId, Quantity = quantity });
         else
-            item.Quantity = newQuantity;
+            item.Quantity = (int)newQuantity;
 
         await _repo.SaveAsync();
         return await GetCartAsync(userId);
     }
 
-    public async Task<CartResponseDto> UpdateQuantityAsync(int userId, int productId, int quantity)
+    public async Task<CartResponseDto> UpdateQuantityAsync(int userId, long productId, int quantity)
     {
         if (quantity <= 0)
             throw new InvalidOperationException("Số lượng phải lớn hơn 0.");
@@ -58,16 +58,16 @@ public class CartService : ICartService
             ?? throw new InvalidOperationException("Sản phẩm không có trong giỏ hàng.");
         var product = await GetSellableProductAsync(productId);
 
-        if (quantity > product.Stock)
+        if (quantity > product.StockQuantity)
             throw new InvalidOperationException(
-                $"Sản phẩm '{product.Title}' chỉ còn {product.Stock} trong kho.");
+                $"Sản phẩm '{product.Name}' chỉ còn {product.StockQuantity} trong kho.");
 
         item.Quantity = quantity;
         await _repo.SaveAsync();
         return await GetCartAsync(userId);
     }
 
-    public async Task<CartResponseDto> RemoveAsync(int userId, int productId)
+    public async Task<CartResponseDto> RemoveAsync(int userId, long productId)
     {
         var item = await _repo.GetItemAsync(userId, productId)
             ?? throw new InvalidOperationException("Sản phẩm không có trong giỏ hàng.");
@@ -76,10 +76,10 @@ public class CartService : ICartService
         return await GetCartAsync(userId);
     }
 
-    private async Task<Product> GetSellableProductAsync(int productId)
+    private async Task<Product> GetSellableProductAsync(long productId)
     {
         var product = await _repo.GetProductAsync(productId);
-        if (product == null || !product.IsActive)
+        if (product == null || !product.IsVisible)
             throw new InvalidOperationException("Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.");
         return product;
     }

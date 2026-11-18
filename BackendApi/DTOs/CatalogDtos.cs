@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 
 namespace BackendApi.DTOs;
 
@@ -7,16 +8,16 @@ public sealed class CatalogQuery : IValidatableObject
     [StringLength(120)]
     public string? Keyword { get; set; }
 
-    [Range(1, int.MaxValue)]
-    public int? CategoryId { get; set; }
+    [Range(typeof(long), "1", "9223372036854775807")]
+    public long? CategoryId { get; set; }
 
-    [Range(typeof(decimal), "0", "999999999999")]
+    [Range(typeof(decimal), "0", "9999999999.99")]
     public decimal? MinPrice { get; set; }
 
-    [Range(typeof(decimal), "0", "999999999999")]
+    [Range(typeof(decimal), "0", "9999999999.99")]
     public decimal? MaxPrice { get; set; }
 
-    [Required, RegularExpression("^(newest|price-asc|price-desc|name-asc)$")]
+    [Required, RegularExpression("^(newest|price-asc|price-desc|name-asc|discount-desc|best-selling)$")]
     public string Sort { get; set; } = "newest";
 
     [Range(1, int.MaxValue)]
@@ -34,9 +35,22 @@ public sealed class CatalogQuery : IValidatableObject
 }
 
 public sealed record CatalogProductDto(
-    int Id, string Name, decimal Price, int Stock, string? ImageUrl,
-    int CategoryId, string CategorySlug, string CategoryName,
-    string Brand, string? Description);
+    long Id, string Name, string Slug, decimal Price, decimal? OriginalPrice, decimal? SalePrice,
+    long StockQuantity, string? ImagePath, long CategoryId, string CategorySlug, string CategoryName,
+    string? Brand, string? Description, JsonElement? Specifications, bool IsVisible,
+    DateTime CreatedAt, DateTime UpdatedAt, long Sold, int ReviewCount, double? Rating)
+{
+    public long Stock => StockQuantity;
+    public string? ImageUrl => ImagePath;
+}
 
 public sealed record CatalogPageDto(
     IReadOnlyList<CatalogProductDto> Items, int TotalCount, int Page, int PageSize);
+
+public sealed record HomeCategoryDto(
+    long Id, string Name, string Slug, IReadOnlyList<CatalogProductDto> Products, int TotalCount);
+
+public sealed record HomeCatalogDto(
+    IReadOnlyList<HomeCategoryDto> Categories, IReadOnlyList<CatalogProductDto> DiscountedProducts,
+    IReadOnlyList<CatalogProductDto> BestSellingProducts, IReadOnlyList<CatalogProductDto> NewestProducts,
+    IReadOnlyList<string> Brands, decimal? MaximumDiscountPercent);

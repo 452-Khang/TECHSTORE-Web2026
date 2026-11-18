@@ -1,30 +1,34 @@
 import { useEffect, useState } from 'react';
-import { loadHomeCatalog, loadNewestHomeProducts } from './homeCatalogApi.js';
+import { loadHomeCatalog, loadHomePage } from './homeCatalogApi.js';
+
+const emptyCatalog = (status) => ({ status, categories: [], newestProducts: [], discountedProducts: [],
+  bestSellingProducts: [], brands: [], maximumDiscountPercent: null });
 
 export function useHomeCatalog({ includeNewest = false } = {}) {
+  const mode = includeNewest ? 'home' : 'categories';
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState({ status: 'loading', categories: [], newestProducts: [] });
+  const [state, setState] = useState(() => ({ ...emptyCatalog('loading'), mode }));
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      loadHomeCatalog({ signal: controller.signal }),
-      includeNewest ? loadNewestHomeProducts({ signal: controller.signal }) : Promise.resolve([]),
-    ]).then(([categories, newestProducts]) => {
-      if (!controller.signal.aborted) setState({ status: 'success', categories, newestProducts });
+    setState({ ...emptyCatalog('loading'), mode });
+    const request = includeNewest ? loadHomePage({ signal: controller.signal })
+      : loadHomeCatalog({ signal: controller.signal }).then((categories) => ({ categories }));
+    request.then((data) => {
+      if (!controller.signal.aborted) setState({ ...emptyCatalog('success'), ...data, mode });
     }).catch((error) => {
       if (!controller.signal.aborted) {
-        setState({ status: 'error', categories: [], newestProducts: [], error: error.message });
+        setState({ ...emptyCatalog('error'), error: error.message, mode });
         controller.abort();
       }
     });
     return () => controller.abort();
-  }, [attempt, includeNewest]);
+  }, [attempt, includeNewest, mode]);
 
   function retry() {
-    setState({ status: 'loading', categories: [], newestProducts: [] });
+    setState({ ...emptyCatalog('loading'), mode });
     setAttempt((value) => value + 1);
   }
 
-  return { ...state, retry };
+  return { ...(state.mode === mode ? state : emptyCatalog('loading')), retry };
 }

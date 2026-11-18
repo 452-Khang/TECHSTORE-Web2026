@@ -18,6 +18,7 @@ async function getJson(path, signal) {
     const response = await fetch(`${apiBaseUrl}${path}`, {
       headers: { Accept: 'application/json' },
       signal: requestSignal,
+      cache: 'no-store',
     });
     const payload = await response.json().catch((error) => {
       if (requestSignal.aborted) throw error;
@@ -49,21 +50,58 @@ function normalizeProduct(product) {
     || !Number.isFinite(product.price) || product.price < 0) {
     throw new ProductApiError(invalidResponse);
   }
+  const imagePath = typeof product.imagePath === 'string' ? product.imagePath : product.imageUrl;
+  const stock = product.stockQuantity ?? product.stock;
   return {
     id: product.id,
     slug: typeof product.slug === 'string' && product.slug.trim() ? product.slug : String(product.id),
     name: product.name,
     price: product.price,
-    image: typeof product.imageUrl === 'string' ? product.imageUrl : '',
+    image: typeof imagePath === 'string' && imagePath.trim()
+      ? (/^https?:\/\//i.test(apiBaseUrl) ? new URL(imagePath, new URL(apiBaseUrl).origin).href : imagePath) : '',
     imageAlt: product.name,
     ...(validId(product.categoryId) ? { categoryId: String(product.categoryId) } : {}),
     ...(typeof product.categorySlug === 'string' ? { categorySlug: product.categorySlug } : {}),
     ...(typeof product.categoryName === 'string' ? { categoryLabel: product.categoryName } : {}),
-    ...(Number.isSafeInteger(product.stock) && product.stock >= 0 ? { stock: product.stock } : {}),
+    ...(Number.isSafeInteger(stock) && stock >= 0 ? { stock } : {}),
     ...(Number.isFinite(product.originalPrice) && product.originalPrice > product.price
       ? { originalPrice: product.originalPrice } : {}),
     ...(Number.isSafeInteger(product.sold) && product.sold >= 0 ? { sold: product.sold } : {}),
+    ...(Number.isSafeInteger(product.reviewCount) && product.reviewCount >= 0 ? { reviewCount: product.reviewCount } : {}),
+    ...(Number.isFinite(product.rating) && product.rating >= 1 && product.rating <= 5 ? { rating: product.rating } : {}),
+    ...(typeof product.brand === 'string' ? { brand: product.brand } : {}),
+    ...(typeof product.description === 'string' ? { description: product.description } : {}),
+    ...(product.specifications && typeof product.specifications === 'object' ? { specifications: product.specifications } : {}),
+    ...(typeof product.createdAt === 'string' ? { createdAt: product.createdAt } : {}),
   };
+}
+
+async function getHome({ signal } = {}) {
+  const data = await getJson('/home', signal);
+  if (!Array.isArray(data.categories) || !Array.isArray(data.discountedProducts)
+    || !Array.isArray(data.bestSellingProducts) || !Array.isArray(data.newestProducts)
+    || !Array.isArray(data.brands) || data.brands.some((brand) => typeof brand !== 'string' || !brand.trim())
+    || (data.maximumDiscountPercent != null && (!Number.isFinite(data.maximumDiscountPercent)
+      || data.maximumDiscountPercent <= 0 || data.maximumDiscountPercent > 100))) {
+    throw new ProductApiError(invalidResponse);
+  }
+  const categories = data.categories.map((category) => {
+    if (!category || !validId(category.id) || typeof category.name !== 'string' || !category.name.trim()
+      || !Array.isArray(category.products) || !Number.isSafeInteger(category.totalCount)
+      || category.totalCount < 0 || category.products.length !== Math.min(12, category.totalCount)) {
+      throw new ProductApiError(invalidResponse);
+    }
+    const id = String(category.id);
+    const slug = typeof category.slug === 'string' && category.slug.trim() ? category.slug : id;
+    return { id, name: category.name, slug, totalCount: category.totalCount,
+      products: category.products.map((product) => ({ ...normalizeProduct(product), categoryId: id,
+        categorySlug: slug, categoryLabel: category.name })) };
+  });
+  if (new Set(categories.map(({ id }) => id)).size !== categories.length) throw new ProductApiError(invalidResponse);
+  return { categories, discountedProducts: data.discountedProducts.map(normalizeProduct),
+    bestSellingProducts: data.bestSellingProducts.map(normalizeProduct),
+    newestProducts: data.newestProducts.map(normalizeProduct), brands: data.brands,
+    maximumDiscountPercent: data.maximumDiscountPercent ?? null };
 }
 
 /** Tìm kiếm và phân trang do server xử lý, 12 sản phẩm/trang. */
@@ -96,4 +134,4 @@ async function getCategories({ signal } = {}) {
   return data.map(({ id, name, slug }) => ({ id: String(id), name, slug }));
 }
 
-export const ProductService = { search, getCategories };
+export const ProductService = { search, getCategories, getHome };

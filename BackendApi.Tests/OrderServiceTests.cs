@@ -75,17 +75,18 @@ namespace BackendApi.Tests
 
             var category = new Category
             {
-                Name = "Sách Công Nghệ"
+                Name = "Laptop"
             };
             _context.Categories.Add(category);
             await _context.SaveChangesAsync();
 
             var product = new Product
             {
-                Title = "Clean Architecture",
+                Name = "Laptop Test",
+                Slug = "laptop-test",
                 Price = 250000m,
-                Stock = stock,
-                IsActive = true,
+                StockQuantity = stock,
+                IsVisible = true,
                 CategoryId = category.Id
             };
             _context.Products.Add(product);
@@ -128,9 +129,10 @@ namespace BackendApi.Tests
             var savedOrder = await _context.Orders.Include(o => o.OrderItems).FirstOrDefaultAsync();
             Assert.NotNull(savedOrder);
             Assert.Equal("Chờ xác nhận", savedOrder!.Status);
+            Assert.Equal(Assert.Single(savedOrder.OrderItems).Id, Assert.Single(result.Items).OrderItemId);
 
-            var updatedProduct = await _context.Products.FindAsync(product.Id);
-            Assert.Equal(7, updatedProduct!.Stock);
+            var updatedProduct = await _context.Products.AsNoTracking().SingleAsync(p => p.Id == product.Id);
+            Assert.Equal(7, updatedProduct!.StockQuantity);
             Assert.Empty(await _context.CartItems.Where(c => c.UserId == user.Id).ToListAsync());
         }
 
@@ -153,8 +155,8 @@ namespace BackendApi.Tests
             Assert.Contains("không đủ tồn kho", ex.Message);
 
             Assert.Equal(0, await _context.Orders.CountAsync());
-            var unchangedProduct = await _context.Products.FindAsync(product.Id);
-            Assert.Equal(2, unchangedProduct!.Stock);
+            var unchangedProduct = await _context.Products.AsNoTracking().SingleAsync(p => p.Id == product.Id);
+            Assert.Equal(2, unchangedProduct!.StockQuantity);
             Assert.Single(await _context.CartItems.Where(c => c.UserId == user.Id).ToListAsync());
         }
 
@@ -188,8 +190,8 @@ await _context.Database.ExecuteSqlRawAsync(triggerSql);
             Assert.Equal(0, await _context.Orders.CountAsync());
             Assert.Equal(0, await _context.OrderItems.CountAsync());
 
-            var unchangedProduct = await _context.Products.FindAsync(product.Id);
-            Assert.Equal(10, unchangedProduct!.Stock);
+            var unchangedProduct = await _context.Products.AsNoTracking().SingleAsync(p => p.Id == product.Id);
+            Assert.Equal(10, unchangedProduct!.StockQuantity);
             Assert.Single(await _context.CartItems.Where(c => c.UserId == user.Id).ToListAsync());
         }
 

@@ -26,8 +26,8 @@ public class AdminProductsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll() => Ok(await _service.GetAllAsync());
 
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
+    [HttpGet("{id:long}")]
+    public async Task<IActionResult> GetById(long id)
     {
         var product = await _service.GetByIdAsync(id);
         return product == null ? NotFound(new { message = "Không tìm thấy sản phẩm." }) : Ok(product);
@@ -41,32 +41,32 @@ public class AdminProductsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 
-    [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, [FromBody] ProductUpsertRequest request)
+    [HttpPut("{id:long}")]
+    public async Task<IActionResult> Update(long id, [FromBody] ProductUpsertRequest request)
     {
         var result = await _service.UpdateAsync(id, request);
         return result.Error == null ? Ok(result.Data) : ProductError(result.Error);
     }
 
-    [HttpPatch("{id:int}/visibility")]
-    public async Task<IActionResult> SetVisibility(int id, [FromBody] ProductVisibilityRequest request)
+    [HttpPatch("{id:long}/visibility")]
+    public async Task<IActionResult> SetVisibility(long id, [FromBody] ProductVisibilityRequest request)
     {
-        var result = await _service.SetVisibilityAsync(id, request.IsActive);
+        var result = await _service.SetVisibilityAsync(id, request.IsVisible);
         return result.Error == null ? Ok(result.Data) : ProductError(result.Error);
     }
 
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> Delete(long id)
     {
         var error = await _service.DeleteAsync(id);
         return error == null ? NoContent() : ProductError(error);
     }
 
     /// <summary>Upload 1 ảnh jpg/png, <= 2 MiB, tên GUID. Header Content-Type là không đủ để kiểm tra.</summary>
-    [HttpPost("{id:int}/image")]
+    [HttpPost("{id:long}/image")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxImageBytes + 128 * 1024)]
-    public async Task<IActionResult> UploadImage(int id, [FromForm] IFormFile? file, CancellationToken ct)
+    public async Task<IActionResult> UploadImage(long id, [FromForm] IFormFile? file, CancellationToken ct)
     {
         if (file == null || file.Length == 0 || file.Length > MaxImageBytes)
             return BadRequest(new { message = "Ảnh phải có dung lượng từ 1 byte đến 2 MB." });
@@ -130,11 +130,16 @@ public class AdminProductsController : ControllerBase
     private IActionResult ProductError(string error) => error switch
     {
         "not_found" => NotFound(new { message = "Không tìm thấy sản phẩm." }),
-        "invalid_title" => BadRequest(new { message = "Tên sản phẩm bắt buộc, tối đa 200 ký tự." }),
-        "invalid_author" => BadRequest(new { message = "Tác giả bắt buộc, tối đa 150 ký tự." }),
+        "invalid_name" => BadRequest(new { message = "Tên sản phẩm bắt buộc, tối đa 200 ký tự." }),
+        "invalid_brand" => BadRequest(new { message = "Thương hiệu tối đa 100 ký tự." }),
+        "invalid_slug" => BadRequest(new { message = "Slug không hợp lệ hoặc vượt 220 ký tự." }),
+        "duplicate_slug" => Conflict(new { message = "Slug sản phẩm đã tồn tại." }),
         "invalid_category" => BadRequest(new { message = "Danh mục không tồn tại." }),
-        "invalid_price" => BadRequest(new { message = "Giá phải > 0 và là số nguyên VNĐ hợp lệ." }),
-        "invalid_stock" => BadRequest(new { message = "Tồn kho không được âm." }),
+        "invalid_price" => BadRequest(new { message = "Giá phải lớn hơn 0, tối đa 9.999.999.999,99 và có tối đa 2 chữ số thập phân." }),
+        "invalid_sale_price" => BadRequest(new { message = "Giá khuyến mãi phải từ 0 đến dưới giá gốc và có tối đa 2 chữ số thập phân." }),
+        "invalid_stock_quantity" => BadRequest(new { message = "Tồn kho phải từ 0 đến 4.294.967.295." }),
+        "invalid_specifications" => BadRequest(new { message = "Thông số kỹ thuật phải là một đối tượng JSON." }),
+        "invalid_image_path" => BadRequest(new { message = "Đường dẫn ảnh tối đa 500 ký tự." }),
         "has_orders" => Conflict(new { message = "Sản phẩm đã có đơn hàng; hãy ẩn thay vì xóa." }),
         "has_cart" => Conflict(new { message = "Sản phẩm đang nằm trong giỏ hàng; hãy ẩn thay vì xóa." }),
         "has_references" => Conflict(new { message = "Sản phẩm đang được sử dụng, không thể xóa." }),

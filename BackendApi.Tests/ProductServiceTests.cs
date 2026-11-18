@@ -8,7 +8,7 @@ using Xunit;
 
 namespace BackendApi.Tests;
 
-public class ProductServiceTests : IDisposable
+public partial class ProductServiceTests : IDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly TestAppDbContext _db;
@@ -25,9 +25,9 @@ public class ProductServiceTests : IDisposable
         _service = new ProductService(_db);
     }
 
-    private async Task<int> AddCategoryAsync()
+    private async Task<long> AddCategoryAsync()
     {
-        var category = new Category { Name = "Sách CNTT", Slug = "sach-cntt" };
+        var category = new Category { Name = "Laptop", Slug = "laptop" };
         _db.Categories.Add(category);
         await _db.SaveChangesAsync();
         return category.Id;
@@ -38,13 +38,13 @@ public class ProductServiceTests : IDisposable
     {
         var categoryId = await AddCategoryAsync();
         var result = await _service.CreateAsync(new ProductUpsertRequest(
-            "Clean Code", "Robert C. Martin", "Sách lập trình", categoryId,
+            "MacBook Air M3", "Apple", "Laptop mỏng nhẹ", categoryId,
             250000m, 10, true));
 
         Assert.Null(result.Error);
         Assert.NotNull(result.Data);
-        Assert.Equal("Clean Code", result.Data!.Title);
-        Assert.Equal("Sách CNTT", result.Data.CategoryName);
+        Assert.Equal("MacBook Air M3", result.Data!.Name);
+        Assert.Equal("Laptop", result.Data.CategoryName);
         Assert.Equal(1, await _db.Products.CountAsync());
     }
 
@@ -53,8 +53,8 @@ public class ProductServiceTests : IDisposable
     {
         var categoryId = await AddCategoryAsync();
         var result = await _service.CreateAsync(new ProductUpsertRequest(
-            "Sách test", "Tác giả", null, categoryId, 150000, -2));
-        Assert.Equal("invalid_stock", result.Error);
+            "Laptop test", "Apple", null, categoryId, 150000, -2));
+        Assert.Equal("invalid_stock_quantity", result.Error);
         Assert.Empty(await _db.Products.ToListAsync());
     }
 
@@ -63,11 +63,11 @@ public class ProductServiceTests : IDisposable
     {
         var categoryId = await AddCategoryAsync();
         var created = await _service.CreateAsync(new ProductUpsertRequest(
-            "Sách test", "Tác giả", null, categoryId, 150000, 5));
+            "Laptop test", "Apple", null, categoryId, 150000, 5));
         var result = await _service.SetVisibilityAsync(created.Data!.Id, false);
         Assert.Null(result.Error);
-        Assert.False(result.Data!.IsActive);
-        Assert.False((await _db.Products.FindAsync(created.Data.Id))!.IsActive);
+        Assert.False(result.Data!.IsVisible);
+        Assert.False((await _db.Products.FindAsync(created.Data.Id))!.IsVisible);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class ProductServiceTests : IDisposable
     {
         var categoryId = await AddCategoryAsync();
         var created = await _service.CreateAsync(new ProductUpsertRequest(
-            "Sách test", "Tác giả", null, categoryId, 150000, 5));
+            "Laptop test", "Apple", null, categoryId, 150000, 5));
         var user = new User
         {
             FullName = "Người mua thử",

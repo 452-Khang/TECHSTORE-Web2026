@@ -42,11 +42,11 @@ public class CartController : ControllerBase
     public Task<IActionResult> Add([FromBody] AddToCartRequestDto request) =>
         RunAsync(id => _cartService.AddAsync(id, request.ProductId, request.Quantity));
 
-    [HttpPut("items/{productId:int}")]
-    public Task<IActionResult> Update(int productId, [FromBody] UpdateCartItemRequestDto request) =>
+    [HttpPut("items/{productId:long}")]
+    public Task<IActionResult> Update(long productId, [FromBody] UpdateCartItemRequestDto request) =>
         RunAsync(id => _cartService.UpdateQuantityAsync(id, productId, request.Quantity));
 
-    [HttpDelete("items/{productId:int}")]
-    public Task<IActionResult> Remove(int productId) =>
+    [HttpDelete("items/{productId:long}")]
+    public Task<IActionResult> Remove(long productId) =>
         RunAsync(id => _cartService.RemoveAsync(id, productId));
 }
