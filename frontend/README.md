@@ -91,10 +91,13 @@ Trang quản trị kiểm tra quyền bằng `GET /api/admin/dashboard` với Be
 
 Các request có thời gian chờ 15 giây và được hủy khi rời trang hoặc thay bộ lọc. Lỗi từng trường từ server được đưa về ô nhập tương ứng.
 
+Trang chi tiết sản phẩm lấy dữ liệu từ `GET /api/products/slug/{slug}`; chỉ hiển thị một ảnh, giá/tồn kho, mô tả và thông số kỹ thuật có trong response. Mô tả HTML được làm sạch trước khi hiển thị. Component được kiểm tra bằng TypeScript strict mode.
+
 ## Kiểm tra và build
 
 ```sh
 npm test
+npm run typecheck
 npm run build
 npm run test:catalog
 npm run test:browser

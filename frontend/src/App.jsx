@@ -4,7 +4,7 @@ import StoreLayout from './components/layout/StoreLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ProductListPage from './pages/ProductListPage.jsx';
 import ProductFilterDemoPage from './pages/ProductFilterDemoPage.jsx';
-import ProductDetailPage from './pages/ProductDetailPage.jsx';
+import ProductDetailPage from './pages/ProductDetailPage.tsx';
 import CartPage from './pages/CartPage.jsx';
 import IntegrationPreviewPage from './pages/IntegrationPreviewPage.jsx';
 import AuthPage from './pages/AuthPage.jsx';

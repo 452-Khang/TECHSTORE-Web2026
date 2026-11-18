@@ -1,5 +1,10 @@
 export const emptyProductFilter = { brands: [], minPrice: '', maxPrice: '' };
 
+export function priceSliderMaximum(value) {
+  const prices = [value.minPrice, value.maxPrice].map(Number).filter(Number.isFinite);
+  return Math.min(9999999999, Math.max(50000000, Math.ceil(Math.max(0, ...prices) / 10000000) * 10000000));
+}
+
 export const pricePresets = [
   { label: 'Dưới 5 triệu', minPrice: '', maxPrice: '4999999' },
   { label: '5 – 10 triệu', minPrice: '5000000', maxPrice: '10000000' },

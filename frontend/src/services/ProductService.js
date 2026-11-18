@@ -4,9 +4,10 @@ const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '/api').replace(/\/$/,
 const invalidResponse = 'Dữ liệu sản phẩm từ máy chủ chưa đúng định dạng. Vui lòng thử lại.';
 
 export class ProductApiError extends Error {
-  constructor(message) {
+  constructor(message, status = 0) {
     super(message);
     this.name = 'ProductApiError';
+    this.status = status;
   }
 }
 
@@ -29,7 +30,7 @@ async function getJson(path, signal) {
         ? Object.values(payload.errors).flat().find((message) => typeof message === 'string' && message.trim()) : '';
       const message = typeof payload?.message === 'string' && payload.message.trim() ? payload.message : validationMessage;
       throw new ProductApiError(response.status < 500 && message
-        ? message : 'Không thể tải dữ liệu sản phẩm. Vui lòng thử lại.');
+        ? message : 'Không thể tải dữ liệu sản phẩm. Vui lòng thử lại.', response.status);
     }
     if (!payload || typeof payload !== 'object') throw new ProductApiError(invalidResponse);
     return payload.data ?? payload;
@@ -52,14 +53,15 @@ function normalizeProduct(product) {
     || !Number.isFinite(product.price) || product.price < 0) {
     throw new ProductApiError(invalidResponse);
   }
-  const imagePath = typeof product.imagePath === 'string' ? product.imagePath : product.imageUrl;
+  const imagePath = [product.image, product.thumbnail, ...(Array.isArray(product.images) ? product.images.slice(0, 1) : []),
+    product.imagePath, product.imageUrl].find((value) => typeof value === 'string' && value.trim());
   const stock = product.stockQuantity ?? product.stock;
   return {
     id: product.id,
     slug: typeof product.slug === 'string' && product.slug.trim() ? product.slug : String(product.id),
     name: product.name,
     price: product.price,
-    image: typeof imagePath === 'string' && imagePath.trim()
+    image: typeof imagePath === 'string'
       ? (/^https?:\/\//i.test(apiBaseUrl) ? new URL(imagePath, new URL(apiBaseUrl).origin).href : imagePath) : '',
     imageAlt: product.name,
     ...(validId(product.categoryId) ? { categoryId: String(product.categoryId) } : {}),
@@ -72,8 +74,10 @@ function normalizeProduct(product) {
     ...(Number.isSafeInteger(product.reviewCount) && product.reviewCount >= 0 ? { reviewCount: product.reviewCount } : {}),
     ...(Number.isFinite(product.rating) && product.rating >= 1 && product.rating <= 5 ? { rating: product.rating } : {}),
     ...(typeof product.brand === 'string' ? { brand: product.brand } : {}),
+    ...(typeof product.shortDescription === 'string' ? { shortDescription: product.shortDescription } : {}),
     ...(typeof product.description === 'string' ? { description: product.description } : {}),
-    ...(product.specifications && typeof product.specifications === 'object' ? { specifications: product.specifications } : {}),
+    ...(product.specifications && typeof product.specifications === 'object' && !Array.isArray(product.specifications)
+      ? { specifications: product.specifications } : {}),
     ...(typeof product.createdAt === 'string' ? { createdAt: product.createdAt } : {}),
   };
 }
@@ -141,4 +145,16 @@ async function getBrands({ signal } = {}) {
   return [...new Set(data.map((brand) => brand.trim()))];
 }
 
-export const ProductService = { search, getCategories, getHome, getBrands };
+async function getProductBySlug(slug, { signal } = {}) {
+  if (typeof slug !== 'string' || !slug.trim()) throw new ProductApiError('Mã sản phẩm chưa hợp lệ.');
+  const path = `/products/slug/${encodeURIComponent(slug.trim())}`;
+  try {
+    const data = await getJson(path, signal);
+    return data == null ? null : normalizeProduct(data);
+  } catch (error) {
+    if (error instanceof ProductApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export const ProductService = { search, getCategories, getHome, getBrands, getProductBySlug };

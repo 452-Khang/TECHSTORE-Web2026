@@ -3,7 +3,7 @@
   inset: auto;
   top: var(--filter-top, 120px);
   left: var(--filter-left, 16px);
-  width: min(600px, calc(100vw - 32px));
+  width: min(760px, calc(100vw - 32px));
   max-width: none;
   max-height: min(720px, var(--filter-max-height, calc(100dvh - 32px)));
   margin: 0;
@@ -22,6 +22,19 @@
 .product-filter-dialog.is-closing::backdrop { opacity: 0; transition: opacity 150ms; }
 .product-filter-footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .product-filter-content { scrollbar-width: thin; scrollbar-color: #d4d4d4 transparent; }
+@media (min-width: 768px) { .product-filter-dialog .product-filter-brands { grid-template-columns: repeat(6, minmax(0, 1fr)); max-height: 104px; } }
+.product-price-range { position: relative; height: 44px; margin-top: 12px; cursor: pointer; touch-action: none; }
+.product-price-rail { position: absolute; inset: 19px 12px; height: 6px; border-radius: 999px; background: #e5e5e5; }
+.product-price-rail span { position: absolute; left: var(--range-start); right: calc(100% - var(--range-end)); height: 100%; border-radius: inherit; background: #dc2626; }
+.product-price-range input[type="range"] { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; pointer-events: none; outline: none; }
+.product-price-range input[type="range"]::-webkit-slider-runnable-track { height: 6px; background: transparent; }
+.product-price-range input[type="range"]::-moz-range-track { height: 6px; background: transparent; }
+.product-price-range input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -9px; appearance: none; -webkit-appearance: none; border: 2px solid #dc2626; border-radius: 50%; background: white; box-shadow: 0 2px 6px #1717171a; pointer-events: auto; cursor: grab; touch-action: none; }
+.product-price-range input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 2px solid #dc2626; border-radius: 50%; background: white; box-shadow: 0 2px 6px #1717171a; pointer-events: auto; cursor: grab; touch-action: none; }
+.product-price-range input[type="range"]:focus-visible { z-index: 2; outline: none; }
+.product-price-range input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 4px solid #fecaca; outline-offset: 2px; }
+.product-price-range input[type="range"]:focus-visible::-moz-range-thumb { outline: 4px solid #fecaca; outline-offset: 2px; }
+.product-price-range input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
 @keyframes product-filter-enter { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes product-filter-exit { to { opacity: 0; transform: translateY(-4px) scale(.98); } }
 @keyframes product-filter-backdrop { from { opacity: 0; } to { opacity: 1; } }
