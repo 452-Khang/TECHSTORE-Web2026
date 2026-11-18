@@ -10,7 +10,7 @@
   .home-page-after-hero .product-placeholder { color: #85847d; }
   .home-page-after-hero .placeholder-symbol { border-color: #b2b0a8; }
   .home-page-after-hero .placeholder-symbol::after { background: #dedcd5; }
-  .home-page-after-hero .product-price { color: #242424; }
+  .home-page-after-hero .product-price { color: #dc2626; }
   .home-page-after-hero .product-badge { border-radius: 4px; background: #f5eed9; color: #655225; font-weight: 600; }
 
   .home-page-after-hero .featured-category-grid { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
@@ -20,17 +20,6 @@
   .home-page-after-hero .category-image { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
   .home-page-after-hero .category-image-laptop { transform: scale(1.3); }
 
-  .home-advertisements .hero-banner { background: #242625; color: white; }
-  .home-advertisements .hero-description { color: #d5d5cd; }
-  .home-advertisements .hero-illustration { color: #a5a69d; }
-  .home-advertisements .hero-banner .campaign-label { background: #ffffff14; color: #e8e7dd; }
-  .home-advertisements .hero-banner .primary-button { background: #f0ede4; color: #292929; }
-  .home-advertisements .hero-banner .primary-button:hover { background: white; }
-  .home-advertisements .promo-banner { border: 1px solid #e9e6dd; background: #f7f6f2; }
-  .home-advertisements .promo-banner:hover { border-color: #cfcabd; background: #f2f0e9; }
-  .home-advertisements .promo-banner h2 { color: #30302c; }
-  .home-advertisements .promo-banner > .store-icon { color: #85847a; }
-  .home-advertisements .campaign-label { background: #fff; color: #65645b; }
 
   @media (max-width: 1023px) {
     .home-page-after-hero .featured-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

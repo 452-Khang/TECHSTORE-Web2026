@@ -3,17 +3,17 @@ import { Link } from 'react-router-dom';
 import { paths } from '../config/storefront.js';
 import { formatDiscountPercent } from '../services/productPresentation.js';
 import StoreIcon from './StoreIcon.jsx';
-import ImagePlaceholder from './ImagePlaceholder.jsx';
+import phoneHero from '../assets/category/dienthoai.png';
+import laptopHero from '../assets/category/latop.png';
+import headphonesHero from '../assets/category/tainghe.png';
 import HeroMarqueeBackground from './HeroMarqueeBackground.jsx';
 import './home-hero.css';
 
-function HeroImage({ product, priority }) {
-  const [failed, setFailed] = useState(false);
-  return product.image && !failed
-    ? <img className="home-hero-image" src={product.image} alt={product.name} width="1080" height="1350"
-      fetchPriority={priority ? 'high' : 'low'} decoding="async" onError={() => setFailed(true)} />
-    : <ImagePlaceholder className="home-hero-placeholder" label="Chưa có ảnh" />;
-}
+const slides = [
+  { image: phoneHero, alt: 'Điện thoại' },
+  { image: laptopHero, alt: 'Laptop' },
+  { image: headphonesHero, alt: 'Tai nghe' },
+];
 
 export default function HomeHero({ products = [], maximumDiscountPercent = null }) {
   const [activeSlide, setActiveSlide] = useState(0);
@@ -21,7 +21,7 @@ export default function HomeHero({ products = [], maximumDiscountPercent = null 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const index = products.length ? activeSlide % products.length : 0;
+  const index = activeSlide % slides.length;
   const currentProduct = products[index];
   const promotion = formatDiscountPercent(maximumDiscountPercent);
 
@@ -34,12 +34,12 @@ export default function HomeHero({ products = [], maximumDiscountPercent = null 
   }, []);
 
   useEffect(() => {
-    if (products.length < 2 || paused || hovered || focused || reducedMotion) return;
+    if (paused || hovered || focused || reducedMotion) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) setActiveSlide((current) => (current + 1) % products.length);
+      if (!document.hidden) setActiveSlide((current) => (current + 1) % slides.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [products.length, paused, hovered, focused, reducedMotion]);
+  }, [paused, hovered, focused, reducedMotion]);
 
   return (
     <section className="home-hero" aria-labelledby="home-hero-title" aria-roledescription="trình chiếu"
@@ -63,17 +63,13 @@ export default function HomeHero({ products = [], maximumDiscountPercent = null 
         <div className="home-hero-visual">
           <div className="hero-product-halo" aria-hidden="true" />
           <div className="home-hero-images" aria-live={paused || focused ? 'polite' : 'off'}>
-            {products.length ? products.map((product, slideIndex) =>
-              <div className={'home-hero-slide' + (slideIndex === index ? ' is-active' : '')}
-                key={product.id} aria-hidden={slideIndex !== index} role="group" aria-roledescription="trang chiếu"
-                aria-label={(slideIndex + 1) + ' / ' + products.length}>
-                <Link className="home-hero-product-link" to={paths.products + '/' + encodeURIComponent(product.slug)}
-                  state={{ product }} tabIndex={slideIndex === index ? 0 : -1}>
-                  <HeroImage key={product.image} product={product} priority={slideIndex === 0} />
-                  <span className="home-hero-product-name">{product.name}</span>
-                </Link>
-              </div>)
-              : <div className="home-hero-empty" aria-hidden="true"><StoreIcon name="products" size={160} /></div>}
+            {slides.map((slide, slideIndex) =>
+              <div className={'home-hero-slide is-photo' + (slideIndex === index ? ' is-active' : '')}
+                key={slide.image} aria-hidden={slideIndex !== index} role="group" aria-roledescription="trang chiếu"
+                aria-label={slide.alt}>
+                <img className="home-hero-image" src={slide.image} alt={slide.alt} width="1080" height="1350"
+                  fetchPriority={slideIndex === 0 ? 'high' : 'low'} decoding="async" />
+              </div>)}
           </div>
           {promotion && <div className="hero-badge-position hero-sale-position">
             <div className="hero-floating-badge hero-sale-badge"><span>Ưu đãi đến</span><strong>-{promotion}</strong></div>
@@ -86,12 +82,10 @@ export default function HomeHero({ products = [], maximumDiscountPercent = null 
               <span>Tình trạng<strong>{currentProduct.stock > 0 ? 'Còn hàng' : 'Tạm hết hàng'}</strong></span>
             </div>
           </div>}
-          {products.length > 1 && <div className="hero-slide-controls" aria-label="Điều khiển trình chiếu">
-            {products.map((product, slideIndex) => <button className="hero-slide-dot" type="button" key={product.id}
-              aria-label={'Xem ' + product.name} aria-pressed={index === slideIndex} onClick={() => setActiveSlide(slideIndex)}><span /></button>)}
+          <div className="hero-slide-controls" aria-label="Điều khiển trình chiếu">
             <button className="hero-slide-pause" type="button" aria-label={paused ? 'Tiếp tục tự chuyển slide' : 'Tạm dừng tự chuyển slide'}
               aria-pressed={paused} onClick={() => setPaused(!paused)}><span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span></button>
-          </div>}
+          </div>
         </div>
       </div>
     </section>

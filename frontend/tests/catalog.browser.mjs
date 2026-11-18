@@ -13,6 +13,8 @@ const requests = [];
 const authRequests = [];
 let failCategories = false;
 let failProducts = false;
+let failProductDetails = false;
+let delayProductDetails = false;
 let failBrands = false;
 let useNavigationProducts = false;
 let failLogout = false;
@@ -118,6 +120,42 @@ const server = createServer(async (request, response) => {
     }
     if (url.pathname === '/api/products/brands') {
       response.writeHead(failBrands ? 500 : 200).end(JSON.stringify(failBrands ? { message: 'Test brands error' } : ['Sony', 'JBL']));
+      return;
+    }
+    if (url.pathname.startsWith('/api/products/slug/')) {
+      if (failProductDetails) {
+        response.writeHead(500).end(JSON.stringify({ message: 'Test product detail error' }));
+        return;
+      }
+      if (delayProductDetails) await pause(250);
+      const slug = decodeURIComponent(url.pathname.slice('/api/products/slug/'.length));
+      const source = (useNavigationProducts ? navigationProducts : products)
+        .find((item) => String(item.slug ?? item.id) === slug);
+      if (!source) {
+        response.writeHead(404).end(JSON.stringify({ message: 'Không tìm thấy sản phẩm.' }));
+        return;
+      }
+      const category = categories.find((item) => item.id === source.categoryId);
+      const isFeaturedDetail = String(source.id) === '101';
+      response.end(JSON.stringify({
+        id: source.id,
+        slug: source.slug ?? String(source.id),
+        name: source.name,
+        price: source.price,
+        originalPrice: isFeaturedDetail ? 19990000 : null,
+        stockQuantity: String(source.id) === '102' ? 0 : 8,
+        imagePath: String(source.id) === '102' ? '' : source.imageUrl,
+        categoryId: source.categoryId,
+        categorySlug: category?.slug,
+        categoryName: category?.name,
+        brand: source.brand ?? 'ASUS',
+        description: isFeaturedDetail
+          ? '<p>Mô tả lấy từ backend với <strong>nội dung giàu định dạng</strong>.</p><script>window.__productDetailXss = true</script><img src="/extra-product-image.jpg" alt="Ảnh phụ">'
+          : null,
+        specifications: isFeaturedDetail
+          ? { 'Màn hình': '15.6 inch', RAM: '16GB', Chip: 'Intel Core Ultra' }
+          : null,
+      }));
       return;
     }
     if (url.pathname === '/api/home') {
@@ -312,6 +350,73 @@ try {
   console.log('PASS consolidated header: sticky, unchanged background, scroll shadow, mobile menus and search focus, 320–1366 px');
 
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  useNavigationProducts = true;
+  await navigatePage('/', "document.querySelector('.featured-categories .category-card')");
+  assert.equal(await evaluate("document.querySelector('.featured-categories .category-card').getAttribute('href')"), '/san-pham?categoryId=7');
+  await click('.featured-categories .category-card');
+  await waitFor("location.pathname === '/san-pham' && document.querySelector('.catalog-results')?.getAttribute('aria-busy') === 'false'");
+  assert.equal(await evaluate("new URL(location.href).searchParams.get('categoryId')"), '7');
+  assert.equal(await evaluate("document.querySelector('.catalog-heading h1').innerText"), 'Tai nghe');
+  assert.ok(requests.some((url) => url.pathname === '/api/products' && url.searchParams.get('categoryId') === '7'));
+  console.log('PASS homepage category links navigate to the filtered product catalog');
+
+  const detailPath = '/san-pham/101';
+  await call('Emulation.setDeviceMetricsOverride', { width: 1240, height: 900, deviceScaleFactor: 1, mobile: false });
+  delayProductDetails = true;
+  await call('Page.navigate', { url: origin + detailPath });
+  await waitFor("document.querySelector('.detail-skeleton[aria-busy=\"true\"]')");
+  assert.equal(await evaluate("document.querySelector('.detail-skeleton[aria-busy=\"true\"]') !== null"), true);
+  delayProductDetails = false;
+  await waitFor("document.querySelector('#product-detail-title')");
+  assert.equal(await evaluate("document.querySelector('#product-detail-title').innerText"), 'Laptop ASUS Vivobook 15');
+  assert.equal(await evaluate("document.querySelector('.detail-price strong').innerText.includes('17.490.000')"), true);
+  assert.equal(await evaluate("document.querySelector('.detail-savings').innerText"), 'Tiết kiệm 13%');
+  assert.equal(await evaluate("document.querySelectorAll('.detail-image-panel img').length"), 1);
+  assert.equal(await evaluate("document.querySelector('.detail-product-image').getAttribute('loading')"), 'lazy');
+  assert.equal(await evaluate("document.querySelector('.detail-thumbnails, .detail-reviews, .detail-related')"), null);
+  assert.equal(await evaluate("document.querySelectorAll('.detail-specs tbody tr').length"), 3);
+  assert.equal(await evaluate("document.querySelector('.detail-description strong').innerText"), 'nội dung giàu định dạng');
+  assert.equal(await evaluate("document.querySelector('.detail-description img')"), null);
+  assert.equal(await evaluate("Boolean(window.__productDetailXss)"), false);
+  assert.equal(await evaluate("document.querySelector('.detail-stock').innerText.includes('8 sản phẩm')"), true);
+  assert.equal(await evaluate("document.querySelector('meta[name=\"description\"]').content.includes('Mô tả lấy từ backend')"), true);
+  assert.equal(await evaluate("new URL(document.querySelector('link[rel=\"canonical\"]').href).pathname"), detailPath);
+  await assertNoOverflow();
+  await screenshot('product-detail-clean');
+  await click('.detail-add-button');
+  await waitFor("location.pathname === '/dang-nhap' && document.querySelector('#auth-email')");
+  await navigatePage('/san-pham/102', "document.querySelector('#product-detail-title')");
+  assert.equal(await evaluate("document.querySelector('.detail-specs')"), null);
+  assert.equal(await evaluate("document.querySelector('.detail-description')"), null);
+  assert.equal(await evaluate("document.querySelector('.detail-image-placeholder')?.innerText"), 'Ảnh sản phẩm không khả dụng');
+  assert.equal(await evaluate("document.querySelector('.detail-stock').classList.contains('is-out-of-stock')"), true);
+  assert.equal(await evaluate("document.querySelector('.detail-buy-button').disabled"), true);
+  await navigatePage('/san-pham/khong-co-san-pham-nay', "document.querySelector('#product-detail-empty-title')");
+  assert.equal(await evaluate("document.querySelector('#product-detail-empty-title').innerText"), 'Không tìm thấy sản phẩm');
+  failProductDetails = true;
+  await navigatePage('/san-pham/101', "document.querySelector('.detail-state[role=alert]')");
+  assert.equal(await evaluate("document.querySelector('.detail-state[role=alert]').innerText.includes('Chưa thể tải sản phẩm')"), true);
+  failProductDetails = false;
+  await click('.detail-state-actions button');
+  await waitFor("document.querySelector('#product-detail-title')?.innerText === 'Laptop ASUS Vivobook 15'");
+  await call('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+  await navigatePage('/san-pham/101', "document.querySelector('#product-detail-title')");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.detail-layout')).gridTemplateColumns.split(' ').length"), 1);
+  await assertNoOverflow();
+  await screenshot('product-detail-mobile');
+  for (const width of [320, 768, 861]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+    await navigatePage(detailPath, "document.querySelector('#product-detail-title')");
+    assert.equal(
+      await evaluate("getComputedStyle(document.querySelector('.detail-layout')).gridTemplateColumns.split(' ').length"),
+      width <= 860 ? 1 : 2,
+    );
+    await assertNoOverflow();
+  }
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  console.log('PASS product detail: backend data, one image, dynamic specs, sanitized rich text, purchase, empty/error/retry');
+
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
   await navigatePage('/', "document.querySelector('.home-hero-slide.is-active')");
   await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 10, y: 10 });
   const firstSlide = await evaluate("document.querySelector('.home-hero-slide.is-active').getAttribute('aria-label')");
@@ -380,46 +485,6 @@ try {
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   console.log('PASS brand marquee: six downloaded logos, seamless leftward loop, manual pause, responsive widths and static reduced-motion layout');
 
-  // Product detail follows page 3 of the supplied wireframe.
-  const detailPath = '/san-pham/lenovo-ideapad-slim-5';
-  await call('Emulation.setDeviceMetricsOverride', { width: 1240, height: 900, deviceScaleFactor: 1, mobile: false });
-  await navigatePage(detailPath, "document.querySelector('#product-detail-title')");
-  assert.equal(await evaluate("document.querySelector('#product-detail-title').innerText"), 'Lenovo IdeaPad Slim 5');
-  assert.equal(await evaluate("document.querySelector('.detail-price strong').innerText.includes('15.990.000')"), true);
-  assert.equal(await evaluate("document.querySelectorAll('.detail-thumbnails button').length"), 4);
-  assert.equal(await evaluate("document.querySelectorAll('.detail-related .product-card').length"), 4);
-  assert.equal(await evaluate("document.querySelectorAll('.site-footer-full').length"), 1);
-  await assertNoOverflow();
-  await screenshot('product-detail-wireframe');
-  await click('.detail-variants button:nth-child(2)');
-  assert.equal(await evaluate("document.querySelector('.detail-subtitle').innerText"), 'Laptop 14 inch · RAM 8GB · SSD 256GB');
-  assert.equal(await evaluate("document.querySelector('.detail-specs').innerText.includes('8GB')"), true);
-  assert.equal(await evaluate("document.querySelector('.detail-price strong').innerText.includes('13.990.000')"), true);
-  assert.equal(await evaluate("document.querySelector('.detail-price del')"), null);
-  await click('.detail-colors button:nth-child(2)');
-  assert.equal(await evaluate("document.querySelector('.detail-main-image figcaption').innerText.includes('Bạc')"), true);
-  await click('.detail-thumbnails button:nth-child(3)');
-  assert.equal(await evaluate("document.querySelector('.detail-main-image figcaption').innerText.includes('Bàn phím')"), true);
-  assert.equal(await evaluate("document.querySelector('.detail-thumbnails button:nth-child(3)').getAttribute('aria-pressed')"), 'true');
-  await setInput('#detail-quantity', '999');
-  await evaluate("document.querySelector('#detail-quantity').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))");
-  assert.equal(await evaluate("document.querySelector('#detail-quantity').value"), '18');
-  await setInput('#detail-quantity', '0');
-  await evaluate("document.querySelector('#detail-quantity').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))");
-  assert.equal(await evaluate("document.querySelector('#detail-quantity').value"), '1');
-  assert.equal(await evaluate("document.querySelector('.detail-quantity button').disabled"), true);
-  await click('.detail-add-button');
-  await waitFor("location.pathname === '/dang-nhap' && document.querySelector('#auth-email')");
-  assert.equal(await evaluate("document.querySelector('.cart-count').innerText"), '0');
-  await navigatePage(detailPath, "document.querySelector('#product-detail-title')");
-  await click('.detail-related .product-card-link');
-  await waitFor("document.querySelector('#product-detail-title')?.innerText === 'ASUS Vivobook 15'");
-  assert.equal(await evaluate("document.querySelector('#detail-quantity').value"), '1');
-  await navigatePage('/san-pham/khong-co-san-pham-nay', "document.querySelector('.integration-panel h1')");
-  assert.equal(await evaluate("document.querySelector('.integration-panel h1').innerText"), 'Không tìm thấy sản phẩm');
-  console.log('PASS product detail: wireframe sections, variant price/specs, colors, gallery, quantity limits, login requirement, related navigation and missing product');
-  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
-
   }
   const initial = '/san-pham?keyword=tai+nghe&categoryId=7&minPrice=0&maxPrice=3000000&sort=price-asc&page=2';
   await navigate(initial);
@@ -462,10 +527,8 @@ try {
   await waitFor("document.querySelector('.product-filter-dialog').open");
   await setInput('.product-filter-dialog [name=minPrice]', '2000000');
   await setInput('.product-filter-dialog [name=maxPrice]', '1000000');
-  await evaluate("document.querySelector('.product-filter-dialog form').requestSubmit()");
-  await waitFor("document.querySelector('.product-filter-dialog [role=alert]')");
+  assert.equal(await evaluate("document.querySelector('.product-filter-dialog [name=maxPrice]').value"), '2000000');
   assert.equal(await evaluate('new URL(location.href).searchParams.get("page")'), '3');
-  assert.equal(await evaluate('document.activeElement.name'), 'minPrice');
   await setInput('.product-filter-dialog [name=minPrice]', '0');
   await setInput('.product-filter-dialog [name=maxPrice]', '3000000');
   await evaluate("document.querySelector('.product-filter-dialog form').requestSubmit()");
@@ -473,7 +536,7 @@ try {
   await evaluate("document.querySelector('#catalog-sort').value = 'price-desc'; document.querySelector('#catalog-sort').dispatchEvent(new Event('change', { bubbles: true }))");
   await waitFor(`${ready} && document.querySelector('.product-card h3')?.innerText === 'Tai nghe 25'`);
   assert.equal(await evaluate('new URL(location.href).searchParams.has("page")'), false);
-  console.log('PASS filters: invalid range blocked, focus restored, sort sent, reset to page 1');
+  console.log('PASS filters: slider thumbs cannot cross, draft does not apply early, sort sent, reset to page 1');
 
   await evaluate("document.querySelector('#store-search').value = 'khong-co'; document.querySelector('.search-form').requestSubmit()");
   await waitFor(`${ready} && document.body.innerText.includes('Không tìm thấy sản phẩm phù hợp')`);
@@ -565,7 +628,7 @@ try {
   await click('.product-filter-trigger');
   await waitFor(panelOpen);
   await pause(220);
-  assert.ok(await evaluate("document.querySelector('.product-filter-dialog').getBoundingClientRect().width < 650"));
+  assert.ok(await evaluate("Math.abs(document.querySelector('.product-filter-dialog').getBoundingClientRect().width - 760) < 2"));
   assert.ok(await evaluate("Math.abs(document.querySelector('.product-filter-dialog').getBoundingClientRect().top - document.querySelector('.product-filter-trigger').getBoundingClientRect().bottom - 10) < 2"));
   await chooseFilter('Sony');
   await screenshot('filter-desktop-open');
@@ -590,7 +653,7 @@ try {
   await waitFor(panelOpen);
   await chooseFilter('Bỏ chọn');
   assert.deepEqual(await evaluate('new URL(location.href).searchParams.getAll("brands")'), ['Sony', 'JBL']);
-  await setInput('.product-filter-dialog [name=minPrice]', '1.500.000');
+  await setInput('.product-filter-dialog [name=minPrice]', '1500000');
   await setInput('.product-filter-dialog [name=maxPrice]', '2500000');
   await chooseFilter('Xem kết quả');
   await waitFor(`${ready} && !${panelOpen} && document.querySelector('.catalog-toolbar').innerText.includes('11 sản phẩm')`);
@@ -598,7 +661,7 @@ try {
   assert.deepEqual(await evaluate('new URL(location.href).searchParams.getAll("brands")'), []);
   await click('.catalog-active-filters [aria-label="Bỏ lọc khoảng giá"]');
   await waitFor(`${ready} && document.querySelector('.catalog-toolbar').innerText.includes('25 sản phẩm')`);
-  console.log('PASS filter reset: clears draft only until apply; custom grouped prices, active chips and one-click removal');
+  console.log('PASS filter reset: clears draft only until apply; slider price bounds, active chips and one-click removal');
 
   failBrands = true;
   await navigate('/san-pham');
@@ -643,6 +706,57 @@ try {
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   assert.deepEqual(runtimeErrors, []);
   console.log('PASS mock demo: brand and price results, URL reload, no product API, 320–1366px responsive and reduced motion');
+
+  await navigatePage('/mau-bo-loc', "document.querySelectorAll('.demo-filter-product').length === 12");
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  await pause(220);
+  assert.equal(await evaluate("document.querySelectorAll('.product-filter-dialog input[type=range]').length"), 2);
+  assert.equal(await evaluate("document.querySelectorAll('.product-filter-dialog input[type=text], .product-filter-dialog input[type=number]').length"), 0);
+  await evaluate("document.querySelector('.product-filter-dialog [name=minPrice]').scrollIntoView({ block: 'center' })");
+  await pause(50);
+  const lower = await evaluate("(() => { const rect = document.querySelector('.product-filter-dialog [name=minPrice]').getBoundingClientRect(); return { x: rect.left + 12, y: rect.top + rect.height / 2, width: rect.width - 24 }; })()");
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: lower.x, y: lower.y });
+  await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: lower.x, y: lower.y, button: 'left', clickCount: 1 });
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: lower.x + lower.width * .2, y: lower.y, buttons: 1 });
+  await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: lower.x + lower.width * .2, y: lower.y, button: 'left', clickCount: 1 });
+  const draggedMinimum = await evaluate("Number(document.querySelector('.product-filter-dialog [name=minPrice]').value)");
+  assert.ok(draggedMinimum >= 9800000 && draggedMinimum <= 10200000, `Dragging the minimum thumb must update the price: ${draggedMinimum}`);
+  await pressKey('ArrowRight');
+  assert.equal(await evaluate("Number(document.querySelector('.product-filter-dialog [name=minPrice]').value)"), draggedMinimum + 100000);
+  await pressKey('Home');
+  assert.equal(await evaluate("document.querySelector('.product-filter-dialog [name=minPrice]').value"), '0');
+  await evaluate("document.querySelector('.product-filter-dialog [name=maxPrice]').focus()");
+  await pressKey('End');
+  assert.equal(await evaluate("document.querySelector('.product-price-slider').innerText.includes('Không giới hạn')"), true);
+  await chooseFilter('Xem kết quả');
+  await waitFor('!' + panelOpen);
+  assert.equal(await evaluate('new URL(location.href).searchParams.has("maxPrice")'), false);
+  await call('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+  await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  await pause(220);
+  await evaluate("document.querySelector('.product-filter-dialog [name=maxPrice]').scrollIntoView({ block: 'center' })");
+  await pause(50);
+  const touchRange = await evaluate("(() => { const r = document.querySelector('.product-filter-dialog [name=maxPrice]').getBoundingClientRect(); return { x: r.right - 12, y: r.top + r.height / 2, center: r.left + r.width / 2 }; })()");
+  await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchRange.x, y: touchRange.y }] });
+  await call('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchRange.center, y: touchRange.y }] });
+  await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const touchedMaximum = await evaluate("Number(document.querySelector('.product-filter-dialog [name=maxPrice]').value)");
+  assert.ok(touchedMaximum >= 24800000 && touchedMaximum <= 25200000, 'Touch dragging must change the maximum price');
+  await chooseFilter('Xem kết quả');
+  await waitFor('!' + panelOpen);
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  await navigatePage('/mau-bo-loc?maxPrice=75000000', "document.querySelectorAll('.demo-filter-product').length === 12");
+  await click('.product-filter-trigger');
+  await waitFor(panelOpen);
+  assert.equal(await evaluate("document.querySelector('.product-filter-dialog [name=maxPrice]').value"), '75000000');
+  assert.equal(await evaluate("document.querySelector('.product-filter-dialog [name=maxPrice]').max"), '80000000');
+  await click('.product-filter-dialog [aria-label="Đóng bộ lọc"]');
+  await waitFor('!' + panelOpen);
+  console.log('PASS price slider: mouse/touch dragging, arrow/Home/End keys, unlimited maximum and large URL prices without clipping');
 
   if (!catalogOnly) {
   await navigatePage('/mau-layout', "document.querySelector('#layout-example-title')");
@@ -972,7 +1086,7 @@ try {
 
   for (const width of [320, 360, 768, 1366]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
-    for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/lenovo-ideapad-slim-5', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
+    for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/101', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
       await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
       if (path === '/san-pham') await waitFor(ready);
       if (path === '/') {
@@ -1033,7 +1147,7 @@ try {
     for (const width of [1366, 360]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
       const suffix = width === 1366 ? 'desktop' : 'mobile';
-      for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/lenovo-ideapad-slim-5', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
+      for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/101', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
         await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
         if (path === '/san-pham') await waitFor(ready);
         await assertNoOverflow();

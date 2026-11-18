@@ -26,7 +26,7 @@ export default function HomeCategoryView({ slug, catalog }) {
       <nav className="mt-6 flex flex-wrap gap-3" aria-label="Chọn danh mục trên trang chủ">
         <Link className="logout-button" to={homeCategoryPath('tat-ca')} aria-current={showAll ? 'page' : undefined}>Tất cả danh mục</Link>
         {categories.map((category) => (
-          <Link className="logout-button" key={category.id} to={homeCategoryPath(category.slug)} aria-current={selected?.slug === category.slug ? 'page' : undefined}>{category.name}</Link>
+          <Link className="logout-button" key={category.id} to={catalogPathForHomeCategory(category)}>{category.name}</Link>
         ))}
       </nav>
 

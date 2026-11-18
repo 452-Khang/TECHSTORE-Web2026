@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import StoreIcon from '../StoreIcon.jsx';
+import PriceRangeSlider from './PriceRangeSlider.jsx';
 import { validatePriceRange } from '../../services/catalogQuery.js';
-import { emptyProductFilter, normalizeProductFilter, pricePresets, productFilterCount } from './productFilterModel.js';
+import { emptyProductFilter, normalizeProductFilter, pricePresets, priceSliderMaximum, productFilterCount } from './productFilterModel.js';
 import './product-filter.css';
 
 function FilterChip({ active, children, onClick }) {
@@ -23,7 +24,7 @@ function BrandFilter({ brands, selected, loading, error, onRetry, onChange }) {
       <legend className="mb-3 w-full text-base font-semibold text-neutral-900">Thương hiệu <span className="ml-2 text-xs font-normal text-neutral-500">Có thể chọn nhiều</span></legend>
       {loading && <p className="mb-3 text-sm text-neutral-500" role="status">Đang tải thương hiệu…</p>}
       {error && <div className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert"><p>{error}</p><button type="button" onClick={onRetry} className="mt-1 min-h-9 font-semibold underline underline-offset-4">Thử lại</button></div>}
-      <div className="grid max-h-52 grid-cols-3 gap-2 overflow-y-auto overscroll-contain p-px sm:grid-cols-4" tabIndex={options.length > 12 ? 0 : undefined} role="group" aria-label="Danh sách thương hiệu">
+      <div className="product-filter-brands grid max-h-52 grid-cols-3 gap-2 overflow-y-auto overscroll-contain p-px sm:grid-cols-4" tabIndex={options.length > 12 ? 0 : undefined} role="group" aria-label="Danh sách thương hiệu">
         {options.map((brand) => <FilterChip key={brand} active={selected.includes(brand)} onClick={() => onChange(selected.includes(brand) ? selected.filter((item) => item !== brand) : [...selected, brand])}>{brand}</FilterChip>)}
       </div>
       {!loading && !error && options.length === 0 && <p className="text-sm text-neutral-500">Chưa có thương hiệu.</p>}
@@ -31,29 +32,15 @@ function BrandFilter({ brands, selected, loading, error, onRetry, onChange }) {
   );
 }
 
-function PriceFilter({ value, onChange, error, id, minInputRef }) {
+function PriceFilter({ value, onChange, error, id, minInputRef, sliderMaximum }) {
   return (
     <fieldset className="min-w-0">
       <legend className="mb-3 text-base font-semibold text-neutral-900">Khoảng giá</legend>
-      <div className="mb-5 grid grid-cols-2 gap-2">
+      <div className="mb-6 grid grid-cols-2 gap-2 md:grid-cols-4">
         {pricePresets.map((preset) => <FilterChip key={preset.label} active={value.minPrice === preset.minPrice && value.maxPrice === preset.maxPrice}
           onClick={() => onChange({ minPrice: preset.minPrice, maxPrice: preset.maxPrice })}>{preset.label}</FilterChip>)}
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-3">
-        {[['minPrice', 'Từ', '0'], ['maxPrice', 'Đến', 'Không giới hạn']].map(([name, label, placeholder], index) => (
-          <div key={name} className={index === 1 ? 'col-start-3' : ''}>
-            <label htmlFor={`${id}-${name}`} className="mb-2 block text-xs font-medium text-neutral-600">{label}</label>
-            <div className={`flex min-h-11 items-center rounded-lg border bg-white px-3 transition-shadow focus-within:ring-2 ${error ? 'border-red-400 focus-within:ring-red-100' : 'border-neutral-300 focus-within:border-red-500 focus-within:ring-red-100'}`}>
-              <input ref={index === 0 ? minInputRef : undefined} id={`${id}-${name}`} name={name} type="text" inputMode="numeric" autoComplete="off"
-                value={value[name]} maxLength={16} placeholder={placeholder} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-price-error` : undefined}
-                onChange={(event) => onChange({ [name]: event.target.value.replace(/[.,\s]/g, '') })}
-                className="min-w-0 w-full border-0 bg-transparent py-2 text-sm text-neutral-900 outline-none focus-visible:outline-none" />
-              <span className="ml-1 text-xs text-neutral-400" aria-hidden="true">₫</span>
-            </div>
-          </div>
-        ))}
-        <span className="col-start-2 row-start-1 mb-3 text-neutral-400" aria-hidden="true">–</span>
-      </div>
+      <PriceRangeSlider value={value} maximum={sliderMaximum} onChange={onChange} id={id} minInputRef={minInputRef} error={error} />
       {error && <p id={`${id}-price-error`} className="mt-2 text-xs leading-5 text-red-700" role="alert">{error}</p>}
     </fieldset>
   );
@@ -70,6 +57,7 @@ export default function ProductFilter({ value = emptyProductFilter, brands = [],
   const [closing, setClosing] = useState(false);
   const [draft, setDraft] = useState(() => normalizeProductFilter(value));
   const [priceError, setPriceError] = useState('');
+  const [sliderMaximum, setSliderMaximum] = useState(() => priceSliderMaximum(value));
   const [position, setPosition] = useState({});
   const count = productFilterCount(value);
 
@@ -103,7 +91,7 @@ export default function ProductFilter({ value = emptyProductFilter, brands = [],
     function updatePosition() {
       const rect = triggerRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(600, window.innerWidth - 32);
+      const width = Math.min(760, window.innerWidth - 32);
       const left = Math.max(16, Math.min(rect.left, window.innerWidth - width - 16));
       const below = window.innerHeight - rect.bottom - 26;
       const above = rect.top - 26;
@@ -120,6 +108,7 @@ export default function ProductFilter({ value = emptyProductFilter, brands = [],
 
   function openPanel() {
     setDraft(normalizeProductFilter(value));
+    setSliderMaximum(priceSliderMaximum(value));
     setPriceError('');
     setClosing(false);
     dialogRef.current.showModal();
@@ -168,7 +157,7 @@ export default function ProductFilter({ value = emptyProductFilter, brands = [],
             <div className="product-filter-content min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
               <BrandFilter brands={brands} selected={draft.brands} loading={brandsLoading} error={brandsError} onRetry={onRetryBrands}
                 onChange={(selected) => setDraft((current) => ({ ...current, brands: selected }))} />
-              <div className="border-t border-neutral-100 pt-5"><PriceFilter id={id} value={draft} error={priceError} minInputRef={minInputRef}
+              <div className="border-t border-neutral-100 pt-5"><PriceFilter id={id} value={draft} error={priceError} minInputRef={minInputRef} sliderMaximum={sliderMaximum}
                 onChange={(changes) => { setDraft((current) => ({ ...current, ...changes })); setPriceError(''); }} /></div>
             </div>
             <footer className="product-filter-footer grid shrink-0 grid-cols-[1fr_1.6fr] gap-3 border-t border-neutral-200 bg-white px-5 pt-4 sm:px-6">

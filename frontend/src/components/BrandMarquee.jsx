@@ -7,8 +7,8 @@ import sony from '../assets/logo/SONY.png';
 import logitech from '../assets/logo/LOGITECH.webp';
 import './brand-marquee.css';
 
-// Logos are presentation assets; the list of displayed brands comes from products in the database.
 const logos = { apple, samsung, asus, lenovo, sony, logitech };
+const brands = ['Apple', 'Samsung', 'ASUS', 'Lenovo', 'Sony', 'Logitech'];
 
 function BrandLogo({ name, copy }) {
   const [failed, setFailed] = useState(false);
@@ -20,7 +20,7 @@ function BrandLogo({ name, copy }) {
     : <span className="brand-logo-text" title={name}>{name}</span>;
 }
 
-export default function BrandMarquee({ brands = [] }) {
+export default function BrandMarquee() {
   const [paused, setPaused] = useState(false);
   const isStatic = brands.length < 4;
   if (!brands.length) return null;

@@ -87,6 +87,47 @@ test('Brand options come from the API and reject invalid data', async (t) => {
   await assert.rejects(ProductService.getBrands(), ProductApiError);
 });
 
+test('Product details are loaded by slug and normalized from the API response', async (t) => {
+  const fetch = mockResponse(t, {
+    id: 8,
+    slug: 'laptop-example',
+    name: 'Laptop Example',
+    price: 25000000,
+    originalPrice: 28000000,
+    stockQuantity: 3,
+    image: '/images/first.jpg',
+    thumbnail: '/images/thumbnail.jpg',
+    images: ['/images/gallery.jpg'],
+    description: '<p>Thông tin từ API</p>',
+    specifications: { RAM: '16GB', Pin: '5000mAh' },
+  });
+  const product = await ProductService.getProductBySlug(' laptop-example ');
+  assert.equal(fetch.mock.calls[0].arguments[0], '/api/products/slug/laptop-example');
+  assert.equal(product.name, 'Laptop Example');
+  assert.equal(product.price, 25000000);
+  assert.equal(product.originalPrice, 28000000);
+  assert.equal(product.stock, 3);
+  assert.equal(product.image, '/images/first.jpg');
+  assert.equal(product.description, '<p>Thông tin từ API</p>');
+  assert.deepEqual(product.specifications, { RAM: '16GB', Pin: '5000mAh' });
+});
+
+test('Product detail uses the next available image field and treats only 404 as empty', async (t) => {
+  const fetch = mockResponse(t, {
+    id: 8, name: 'Laptop Example', price: 25000000,
+    thumbnail: '/images/thumbnail.jpg', images: ['/images/gallery.jpg'],
+  });
+  assert.equal((await ProductService.getProductBySlug('8')).image, '/images/thumbnail.jpg');
+  fetch.mock.mockImplementation(async () => Response.json({
+    id: 8, name: 'Laptop Example', price: 25000000, images: ['/images/gallery.jpg'],
+  }));
+  assert.equal((await ProductService.getProductBySlug('8')).image, '/images/gallery.jpg');
+  fetch.mock.mockImplementation(async () => Response.json({ message: 'Không tìm thấy sản phẩm.' }, { status: 404 }));
+  assert.equal(await ProductService.getProductBySlug('missing'), null);
+  fetch.mock.mockImplementation(async () => Response.json({ message: 'Lỗi máy chủ.' }, { status: 500 }));
+  await assert.rejects(ProductService.getProductBySlug('8'), /Không thể tải dữ liệu sản phẩm/);
+});
+
 test('Invalid brand filters are rejected without sending requests', async (t) => {
   const fetch = mockResponse(t, result());
   for (const brands of [[''], ['a'.repeat(101)], Array(51).fill('Sony')]) {
