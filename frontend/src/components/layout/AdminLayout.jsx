@@ -9,7 +9,7 @@ const navigation = [
   { label: 'Tổng quan', icon: 'dashboard', to: '/admin#admin-tong-quan' },
   { label: 'Đơn hàng', icon: 'orders', to: '/admin#admin-don-hang' },
   { label: 'Sản phẩm', icon: 'products', to: '/admin/san-pham' },
-  { label: 'Khách hàng', icon: 'users' },
+  { label: 'Khách hàng', icon: 'users', to: '/admin/nguoi-dung' },
   { label: 'Danh mục', icon: 'list', to: '/admin/danh-muc' },
   { label: 'Cài đặt', icon: 'settings' },
 ];
@@ -91,12 +91,20 @@ export default function AdminLayout() {
               {navigation.map((item) => (
                 <li key={item.label}>
                   {item.to ? (
-                    <Link className={'admin-nav-item' + ((pathname === '/admin/danh-muc' ? item.label === 'Danh mục' : pathname === '/admin/san-pham' ? item.label === 'Sản phẩm' : item.label === 'Đơn hàng') ? ' is-active' : '')}
-                      to={item.to}
-                      aria-current={(pathname === '/admin/danh-muc' ? item.label === 'Danh mục' : pathname === '/admin/san-pham' ? item.label === 'Sản phẩm' : item.label === 'Đơn hàng') ? 'page' : undefined}
-                      onClick={() => setMenuOpen(false)}>
-                      <StoreIcon name={item.icon} size={18} className="admin-nav-symbol" />{item.label}
-                    </Link>
+                    (() => {
+                      const active = item.label === 'Tổng quan' || item.label === 'Đơn hàng'
+                        ? pathname === '/admin'
+                        : item.to === '/admin/danh-muc' ? pathname === '/admin/danh-muc'
+                        : item.to === '/admin/san-pham' ? pathname === '/admin/san-pham'
+                        : item.to === '/admin/nguoi-dung' ? pathname === '/admin/nguoi-dung'
+                        : false;
+                      return <Link className={'admin-nav-item' + (active ? ' is-active' : '')}
+                        to={item.to}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => setMenuOpen(false)}>
+                        <StoreIcon name={item.icon} size={18} className="admin-nav-symbol" />{item.label}
+                      </Link>;
+                    })()
                   ) : (
                     <button className="admin-nav-item" type="button" disabled title="Chưa khả dụng">
                       <StoreIcon name={item.icon} size={18} className="admin-nav-symbol" />{item.label}
