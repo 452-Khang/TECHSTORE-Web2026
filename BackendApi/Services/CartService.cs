@@ -20,6 +20,8 @@ public class CartService : ICartService
                 ProductId = c.ProductId,
                 ProductTitle = c.Product?.Name ?? string.Empty,
                 ImageUrl = c.Product?.ImagePath,
+                ProductSlug = c.Product?.Slug,
+                IsAvailable = c.Product?.IsVisible == true && c.Product.StockQuantity > 0,
                 UnitPrice = c.Product?.EffectivePrice ?? 0,
                 Quantity = c.Quantity,
                 Stock = c.Product?.StockQuantity ?? 0
@@ -36,6 +38,9 @@ public class CartService : ICartService
         var item = await _repo.GetItemAsync(userId, productId);
         var newQuantity = (long)(item?.Quantity ?? 0) + quantity;
 
+        if (newQuantity > 99)
+            throw new InvalidOperationException("Mỗi sản phẩm được mua tối đa 99 đơn vị.");
+
         if (newQuantity > product.StockQuantity || newQuantity > int.MaxValue)
             throw new InvalidOperationException(
                 $"Sản phẩm '{product.Name}' chỉ còn {product.StockQuantity} trong kho.");
@@ -51,6 +56,8 @@ public class CartService : ICartService
 
     public async Task<CartResponseDto> UpdateQuantityAsync(int userId, long productId, int quantity)
     {
+        if (quantity > 99)
+            throw new InvalidOperationException("Mỗi sản phẩm được mua tối đa 99 đơn vị.");
         if (quantity <= 0)
             throw new InvalidOperationException("Số lượng phải lớn hơn 0.");
 

@@ -6,6 +6,7 @@ import ProductListPage from './pages/ProductListPage.jsx';
 import ProductFilterDemoPage from './pages/ProductFilterDemoPage.jsx';
 import ProductDetailPage from './pages/ProductDetailPage.tsx';
 import CartPage from './pages/CartPage.jsx';
+import CheckoutPage from './pages/CheckoutPage.jsx';
 import IntegrationPreviewPage from './pages/IntegrationPreviewPage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import AdminAccess from './components/auth/AdminAccess.jsx';
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="mau-bo-loc" element={<ProductFilterDemoPage />} />
           <Route path="san-pham/:slug" element={<ProductDetailPage />} />
           <Route path="gio-hang" element={<CartPage />} />
+          <Route path="dat-hang" element={<CheckoutPage />} />
           <Route path="mau-layout" element={<LayoutExamplePage />} />
           <Route path="dang-nhap" element={<AuthPage key="login" mode="login" />} />
           <Route path="dang-ky" element={<AuthPage key="register" mode="register" />} />

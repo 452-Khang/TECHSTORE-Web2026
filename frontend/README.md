@@ -24,6 +24,8 @@ Vite mặc định mở tại `http://localhost:5173`. Các request `/api` đư�
 | `/mau-layout` | Trang mẫu tái sử dụng layout và thẻ sản phẩm |
 | `/san-pham` | Tìm kiếm, lọc và phân trang sản phẩm |
 | `/mau-bo-loc` | Thử ProductFilter với 12 sản phẩm giả, không cần backend |
+| `/gio-hang` | Giỏ hàng theo tài khoản: cập nhật số lượng, xóa và tổng tiền từ server |
+| `/dat-hang` | Nhập thông tin giao hàng và xác nhận đặt hàng COD |
 | `/dang-nhap` | Đăng nhập |
 | `/dang-ky` | Đăng ký |
 | `/admin` | Xem và tìm đơn hàng; cần quyền quản trị |
@@ -59,6 +61,10 @@ src/
 Trang chủ `/` gọi `GET /api/home` để lấy danh mục, các nhóm sản phẩm, giá, ảnh, thương hiệu, sao đánh giá và lượng bán từ CSDL. Banner dùng sản phẩm và mức giảm giá hiện có. `HomeCategoryView` gọi API danh mục/sản phẩm để xem theo nhóm. Khi API lỗi, giao diện hiển thị lỗi và nút thử lại. Các nhóm trên trang chủ hiển thị tối đa một hàng, riêng Sản phẩm khác tối đa hai hàng, tự điều chỉnh theo kích thước màn hình. Xem [hợp đồng API trang chủ](docs/home-catalog-api.md). Dropdown trên thanh điều hướng tiếp tục dẫn tới danh sách dùng API.
 
 Menu danh mục mở bằng rê chuột trên desktop, chạm trên mobile. Hỗ trợ Tab, phím mũi tên và Escape. Chỉnh các nhóm con tại `src/config/categoryNavigation.js`. Liên kết được tạo bằng `categoryPath(slug, filters)`; hãng/dòng/loại/dung lượng dùng tìm kiếm theo từ khóa trong danh mục, chưa có bộ lọc thuộc tính riêng từ backend.
+
+Khung quảng cáo dưới danh mục Điện thoại dùng `AdvertisementBanners`: hai carousel độc lập với sáu ảnh `src/assets/abs/`, tự chuyển 4/5 giây, fade, điều hướng trước/sau và tạm dừng. Tablet/mobile dưới 1024 px xếp một cột. Cấu hình ảnh và liên kết tại `src/data/advertisementSlides.js`.
+
+Giỏ hàng và đặt hàng đã dùng API/CSDL thật; không áp dụng mã giảm giá demo vào đơn hàng. Nút Mua ngay đưa sản phẩm vào giỏ rồi mở `/dat-hang`. Xem [luồng giỏ hàng → đặt hàng COD và cách kiểm tra](docs/cart-checkout.md).
 
 ## Dữ liệu và API
 

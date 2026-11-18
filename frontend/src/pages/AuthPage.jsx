@@ -99,7 +99,7 @@ export default function AuthPage({ mode }) {
           // Chỉ nhận trang nội bộ; cho phép quay lại sản phẩm sau khi đăng nhập.
           const returnTo = location.state?.returnTo;
           const productReturn = typeof returnTo === 'string' && /^\/san-pham\/[^/?#]+$/.test(returnTo);
-          const allowedReturn = productReturn || returnTo === paths.cart;
+          const allowedReturn = productReturn || returnTo === paths.cart || returnTo === paths.checkout;
           navigate(result.redirectUrl === paths.admin ? paths.admin : allowedReturn ? returnTo : paths.home, {
             replace: true,
             state: productReturn && result.redirectUrl !== paths.admin ? { product: location.state?.returnProduct } : null,

@@ -217,3 +217,40 @@
 - Phạm vi commit: Phần TM-02 và ProductFilter đã mô tả ở AI-10/AI-11, test, demo và tài liệu liên quan. Giữ local cấu hình riêng `BackendApi/appsettings.Development.json` và bốn tệp thay đổi trang chủ có sẵn trước phiên, không commit chúng.
 - Kiểm chứng sau đồng bộ: 40/40 test frontend; build thành công; 14 nhóm `npm run test:catalog` đạt; 89/89 test backend với cấu hình GitHubSync. `git diff --check` đạt. Không phát sinh thay đổi mã ứng dụng sau các kiểm tra này.
 - Git: Người dùng cho phép commit/push lên nhánh; commit chứa mục nhật ký này dùng thông điệp `feat(TM-02): hoan thien tim kiem va bo loc san pham`, trailer `AI-assisted: Codex (OpenAI) [AI-10, AI-11, AI-12]`. Không merge vào develop hoặc tạo PR trong bước này.
+
+### [AI-13] Mở rộng bộ lọc và thay ô giá bằng thanh trượt Min–Max
+
+- Ngày / Người dùng: 2026-11-17 / Trịnh Văn Vũ Khoa — TV3.
+- Yêu cầu: “bộ lọc thì tăng chiều ngang lên ở khoảng giá thay hai ô nhập liệu thành dạng thanh trượt min và max”.
+- Thực hiện: Tăng panel desktop từ 600 lên 760 px, giới hạn theo viewport; xếp thương hiệu thành 6 cột trên desktop để giữ chỗ cho thanh giá. Thêm `PriceRangeSlider` với hai đầu kéo, nhãn giá tức thời, phần khoảng được chọn màu đỏ và điều kiện Min không vượt Max. Giữ mức giá nhanh, bản nháp, áp dụng/xóa và bottom sheet.
+- Tương tác: Hỗ trợ pointer capture cho kéo chuột/chạm, click rail chọn đầu gần nhất; mũi tên đổi 100.000 ₫, Page Up/Down 1 triệu, Home/End. Đầu Max ở cuối bỏ giới hạn trên. Thang 0–50 triệu mặc định tự mở rộng theo giá trong URL và giữ ổn định suốt lần mở; không tự cắt giá đang áp dụng.
+- Kiểm chứng: 40 test frontend đạt, build thành công; 15 nhóm Chrome gồm kéo chuột và cảm ứng thật, bàn phím, không vượt hai đầu, URL giá lớn, preset và phân trang. Đối chiếu UI với API thật: bộ Apple/Samsung + max 20 triệu vẫn khớp 13 sản phẩm; viewport 320/360/768/1366 px, không có runtime exception. Đã xem ảnh desktop/mobile.
+- Phạm vi: Chỉ frontend/test/tài liệu; không đổi backend, CSDL hoặc dependency. Tiếp tục nhánh `feature/TM-02-tim-kiem`, chưa commit/push thay đổi lần này. Giữ các thay đổi trang chủ và cấu hình riêng có sẵn.
+
+### [AI-14] Thay khung quảng cáo dưới Điện thoại bằng hai carousel
+
+- Ngày / Người dùng: 2026-11-18 / Trịnh Văn Vũ Khoa — TV3.
+- Yêu cầu: Hai slideshow 50–50 ở vị trí khung quảng cáo dưới danh mục Điện thoại; dùng sáu ảnh assets/abs; tự chuyển 3–5 giây, nút trước/sau khi hover, responsive một cột tablet/mobile. Người dùng yêu cầu dừng BE/FE khi xong; sau đó bổ sung hoàn thiện giỏ hàng và đặt hàng nên việc dừng server thực hiện sau toàn bộ công việc.
+- Thực hiện: `AdvertisementBanners` + CSS và `advertisementSlides.js`; chia ảnh h1/h3/h5 và h2/h4/h6, timer độc lập 4 và 5 giây, fade 550 ms, ảnh contain không cắt chữ, bo góc; dưới 1024 px xếp dọc. Nút điều hướng, chấm chọn, tạm dừng; dừng autoplay khi hover/focus, ngoài viewport, tab ẩn hoặc reduced motion. Thay đúng khối quảng cáo cũ, giữ hero trên cùng.
+- Kiểm chứng: Build thành công, 40 test frontend đạt. Chrome trên trang chủ/API thật kiểm tra vị trí ngay sau Điện thoại, 6 ảnh tải thành công, autoplay 4s/5s, điều hướng độc lập/wrap/dots, hover một khung vẫn cho khung kia chạy, tạm dừng/reduced motion, bố cục ở 1366/1024/768/360/320 px không tràn ngang. Không có JavaScript exception. Script/kết quả/ảnh tại frontend/.vite/banner-check/ (Git bỏ qua).
+
+### [AI-15] Hoàn thiện giỏ hàng và đặt hàng COD
+
+- Ngày / Người dùng: 2026-11-18 / Trịnh Văn Vũ Khoa — TV3.
+- Yêu cầu: “hoàn thiện tính giỏ hàng và đặt hàng cho tôi”; tiếp tục yêu cầu dừng server BE/FE sau khi hoàn tất của AI-14.
+- Kết quả: Giỏ theo tài khoản có ảnh/giá/tồn kho thật, sửa số lượng/tối đa 99, xóa, tổng tiền server, xử lý loading/lỗi/thử lại và phiên hết hạn. Bỏ mã giảm giá demo và giỏ preview khỏi tổng/badge thật. Thêm CheckoutPage tại /dat-hang với form giao hàng, COD, xác nhận thành công và liên kết xem lại đơn. Mua ngay đưa vào checkout; đăng nhập có thể quay lại checkout.
+- Backend: Cart DTO thêm productSlug/isAvailable, giới hạn số lượng tích lũy; Order DTO kiểm tra thông tin giao hàng và expectedTotal tùy chọn. OrderService so báo giá với tổng server sau khi đọc lại giá, rollback toàn bộ nếu khác; giữ transaction trừ kho/lưu đơn/xóa giỏ hiện có. Không đổi schema/migration.
+- Chống sai trạng thái: ref khóa request trùng, hủy request khi đổi phiên/rời trang, không áp dụng response cũ; POST mất phản hồi không tự retry, hướng dẫn kiểm tra đơn và tải lại giỏ trước khi đặt tiếp.
+- Kiểm chứng: 49 test frontend, typecheck và build đạt; 15 nhóm catalog Chrome đạt; 93 test backend với CheckoutVerify đạt. Test riêng giá thay đổi rollback và metadata/giới hạn cart. Chrome qua proxy tới API thật và SQL Server tạm kiểm tra cả luồng từ đăng nhập/sản phẩm/giỏ đến tạo đơn COD, xem lại sau reload, tồn kho và giỏ; gửi kép chỉ một POST; mất response sau commit không tạo thêm đơn; lỗi tải/thử lại/xóa/401; responsive 320/360/768/1366 px không tràn ngang và không có runtime exception. Đã xem ảnh checkout và success.
+- Dữ liệu: CSDL tạm có tên bắt đầu TechStoreCheckoutCheck_ và đã xác minh DB_NAME trước các test tạo đơn; hai đơn kiểm thử chỉ nằm trong CSDL này. Không thêm đơn vào CSDL chính. Kết quả/ảnh/script ở frontend/.vite/checkout-check/ (Git bỏ qua); CSDL tạm và server được dọn sau kiểm tra.
+- Phạm vi phối hợp: Giữ các thay đổi thông số/đánh giá sản phẩm đang có trong working tree; chỉ thay đích điều hướng Mua ngay ở ProductDetailPage. Không commit/push trong phiên này.
+
+### [AI-16] Commit và push giỏ hàng/đặt hàng COD
+
+- Ngày / Người dùng: 2026-11-18 / Trịnh Văn Vũ Khoa — TV3.
+- Yêu cầu: “cập nhật lên nhánh github cho t”.
+- Nhánh: Tiếp tục `feature/TM-02-tim-kiem`; kiểm tra remote trước khi push, không force-push hoặc merge vào develop.
+- Phạm vi: Mã giỏ hàng, checkout COD, DTO/service backend, kiểm thử và tài liệu của AI-15; chỉ stage riêng hunk điều hướng Mua ngay trong ProductDetailPage. Không đưa cấu hình Development riêng hoặc các chỉnh sửa thông số/đánh giá sản phẩm có sẵn vào commit. Banner và thanh trượt đã có trong HEAD `d9878a4`, được giữ trong lịch sử nhánh.
+- Kiểm chứng trước đó: 49 test frontend và 93 test backend đạt trong working tree hiện tại; typecheck/build, 15 nhóm catalog Chrome và kiểm tra SQL Server tạm ở AI-15 đạt. Server BE/FE đã dừng theo yêu cầu; không khởi động lại để commit/push.
+- Git: Commit chứa mục nhật ký này dùng `feat(TM-06): hoan thien gio hang va dat hang COD`, trailer `AI-assisted: Codex (OpenAI) [AI-15, AI-16]`.
+- Kiểm chứng đúng nội dung stage: Xuất index sang snapshot tạm riêng, dùng dependency hiện có; 47 test frontend, typecheck/build và 93 test backend đạt. Hai test đánh giá sản phẩm còn ở working tree không được tính vào bộ code của commit. Không khởi động server hoặc ghi CSDL trong lần kiểm tra snapshot này.

@@ -5,20 +5,24 @@ namespace BackendApi.DTOs
     public class PlaceOrderRequestDto
     {
         [Required(ErrorMessage = "Tên người nhận không được để trống.")]
-        [MaxLength(100)]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Tên người nhận phải từ 2 đến 100 ký tự.")]
         public string ReceiverName { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Số điện thoại người nhận không được để trống.")]
         [MaxLength(20)]
+        [RegularExpression(@"^(0[35789][0-9]{8}|\+84[35789][0-9]{8})$", ErrorMessage = "Số điện thoại di động Việt Nam chưa hợp lệ.")]
         public string ReceiverPhone { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Địa chỉ giao hàng không được để trống.")]
-        [MaxLength(255)]
+        [StringLength(255, MinimumLength = 10, ErrorMessage = "Địa chỉ giao hàng phải từ 10 đến 255 ký tự.")]
         public string ShippingAddress { get; set; } = string.Empty;
 
         [Required]
         [RegularExpression("^(COD|BANKING|MOMO|VNPAY)$", ErrorMessage = "Phương thức thanh toán không hợp lệ.")]
         public string PaymentMethod { get; set; } = "COD";
+
+        [Range(typeof(decimal), "0", "99999999999999.99")]
+        public decimal? ExpectedTotal { get; set; }
     }
 
     public class OrderResponseDto
