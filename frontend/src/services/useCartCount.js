@@ -4,7 +4,7 @@ import { getCart } from './cartApi.js';
 
 export function useCartCount() {
   const session = useAuthSession();
-  const [count, setCount] = useState(0);
+  const [state, setState] = useState({ token: null, count: 0 });
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -15,15 +15,15 @@ export function useCartCount() {
 
   useEffect(() => {
     if (!session) {
-      setCount(0);
+      setState({ token: null, count: 0 });
       return undefined;
     }
     const controller = new AbortController();
     getCart(session.token, controller.signal)
-      .then((cart) => setCount(cart.totalQuantity))
-      .catch(() => setCount(0));
+      .then(cart => { if (!controller.signal.aborted) setState({ token: session.token, count: cart.totalQuantity }); })
+      .catch(() => { if (!controller.signal.aborted) setState({ token: session.token, count: 0 }); });
     return () => controller.abort();
   }, [session, version]);
 
-  return count;
+  return state.token === session?.token ? state.count : 0;
 }

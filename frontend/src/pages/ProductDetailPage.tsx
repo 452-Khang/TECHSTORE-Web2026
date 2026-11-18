@@ -188,7 +188,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
       }
 
       if (action === 'buy') {
-        navigate(paths.cart);
+        navigate(paths.checkout);
         return;
       }
       setFeedback({ type: 'success', message: 'Đã thêm sản phẩm vào giỏ hàng.' });

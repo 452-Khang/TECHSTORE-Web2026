@@ -113,6 +113,9 @@ namespace BackendApi.Services
                     });
                 }
 
+                if (request.ExpectedTotal.HasValue && request.ExpectedTotal.Value != totalAmount)
+                    throw new InvalidOperationException("Giá sản phẩm đã thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt hàng.");
+
                 _context.OrderItems.AddRange(orderItems);
 
                 // 5. Xóa giỏ hàng & xác nhận Transaction

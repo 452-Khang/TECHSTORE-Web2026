@@ -3,7 +3,6 @@ import { paths } from '../../config/storefront.js';
 import Header from './Header.jsx';
 import Footer from './Footer.jsx';
 import { useCartCount } from '../../services/useCartCount.js';
-import { usePreviewCart } from '../../services/previewCart.js';
 
 /** Dùng trong Route lồng nhau (Outlet) hoặc truyền nội dung qua children. */
 export default function StoreLayout({ children, cartCount, accountLabel = 'Tài khoản' }) {
@@ -11,8 +10,7 @@ export default function StoreLayout({ children, cartCount, accountLabel = 'Tài 
   const isHome = pathname === paths.home;
   const isProductDetail = pathname.startsWith(paths.products + '/');
   const apiCartCount = useCartCount();
-  const cart = usePreviewCart();
-  const combinedCartCount = (Number.isFinite(apiCartCount) ? apiCartCount : 0) + cart.count;
+  const combinedCartCount = Number.isFinite(apiCartCount) ? apiCartCount : 0;
 
   return (
     <div className="store-layout flex min-h-screen flex-col">

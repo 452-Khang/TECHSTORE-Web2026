@@ -195,6 +195,36 @@ await _context.Database.ExecuteSqlRawAsync(triggerSql);
             Assert.Single(await _context.CartItems.Where(c => c.UserId == user.Id).ToListAsync());
         }
 
+        [Fact]
+        public async Task PlaceOrderAsync_ChangedPrice_RollsBackStockOrderAndCart()
+        {
+            var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => _orderService.PlaceOrderAsync(user.Id,
+                new PlaceOrderRequestDto { ReceiverName = "Người nhận", ReceiverPhone = "0901234567",
+                    ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM", ExpectedTotal = 1 }));
+            Assert.Contains("Giá sản phẩm đã thay đổi", error.Message);
+            _context.ChangeTracker.Clear();
+            Assert.Empty(await _context.Orders.ToListAsync());
+            Assert.Single(await _context.CartItems.ToListAsync());
+            Assert.Equal(10, (await _context.Products.FindAsync(product.Id))!.StockQuantity);
+        }
+
+        [Fact]
+        public async Task PlaceOrderAsync_ExpectedSalePrice_UsesDatabasePriceAndClearsCart()
+        {
+            var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            product.SalePrice = 100000m;
+            await _context.SaveChangesAsync();
+            var result = await _orderService.PlaceOrderAsync(user.Id, new PlaceOrderRequestDto
+            {
+                ReceiverName = "Người nhận", ReceiverPhone = "0901234567",
+                ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM", ExpectedTotal = 300000m
+            });
+            Assert.Equal(300000m, result.TotalAmount);
+            Assert.Equal("COD", result.PaymentMethod);
+            Assert.Empty(await _context.CartItems.ToListAsync());
+        }
+
         public void Dispose()
         {
             _context.Dispose();
