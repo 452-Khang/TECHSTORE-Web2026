@@ -10,10 +10,10 @@
     transition: box-shadow var(--header-motion);
   }
   .site-header.is-scrolled { box-shadow: 0 2px 6px #1721330a, 0 6px 18px #17213312; }
-  .site-header .header-content, .site-header .header-content.is-authenticated { display: flex; min-height: 80px; align-items: center; justify-content: space-between; gap: 20px; padding-block: 0; }
+  .site-header .header-content, .site-header .header-content.is-authenticated { display: flex; min-height: 64px; align-items: center; justify-content: space-between; gap: 20px; padding-block: 0; }
   .site-header .brand { flex-shrink: 0; font-size: 23px; }
   .site-header .category-nav { position: static; min-width: 0; border: 0; background: transparent; }
-  .site-header .category-nav-content { width: auto; min-height: 80px; gap: 14px; padding: 0; margin: 0; }
+  .site-header .category-nav-content { width: auto; min-height: 64px; gap: 14px; padding: 0; margin: 0; }
   .site-header .category-menu { position: static; align-self: auto; }
   .site-header .category-toggle { min-width: 0; min-height: 42px; gap: 0; padding: 10px; border: 1px solid #17213320; border-radius: 12px; background: transparent; }
   .site-header .category-toggle > span, .site-header .category-toggle > .store-icon:last-child { display: none; }
@@ -55,7 +55,7 @@
   }
   @media (max-width: 1023px) {
     /* The same navigation moves into a disclosure; it is never duplicated. */
-    .site-header .header-content, .site-header .header-content.is-authenticated { min-height: 72px; }
+    .site-header .header-content, .site-header .header-content.is-authenticated { min-height: 60px; }
     .site-header .mobile-menu-toggle { display: grid; }
     .site-header .category-nav { display: none; position: absolute; top: 100%; right: 0; left: 0; border-bottom: 1px solid #e5e7eb; background: #fff9e5; box-shadow: 0 8px 18px #17213312; }
     .site-header.is-menu-open .category-nav { display: block; }
@@ -68,7 +68,7 @@
     .site-header .category-dropdown { left: 24px; max-height: min(640px, calc(100dvh - var(--header-menu-bottom, 245px) - 16px)); }
   }
   @media (max-width: 767px) {
-    .site-header .header-content, .site-header .header-content.is-authenticated { min-height: 68px; gap: 8px; }
+    .site-header .header-content, .site-header .header-content.is-authenticated { min-height: 56px; gap: 8px; }
     .site-header .brand { font-size: 21px; }
     .site-header .header-tools, .site-header .header-actions { gap: 3px; }
     .site-header .header-icon { width: 34px; }

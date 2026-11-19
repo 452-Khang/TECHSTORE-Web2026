@@ -1,4 +1,4 @@
-import { formatSpecification } from './productDetailUtils.js';
+import { formatSpecification, specificationLabel } from './productDetailUtils.js';
 
 type ProductSpecificationsProps = {
   specifications?: Record<string, unknown>;
@@ -22,7 +22,7 @@ export default function ProductSpecifications({ specifications }: ProductSpecifi
           <tbody>
             {entries.map(([name, value]) => (
               <tr key={name}>
-                <th scope="row">{name}</th>
+                <th scope="row">{specificationLabel(name)}</th>
                 <td>{value}</td>
               </tr>
             ))}

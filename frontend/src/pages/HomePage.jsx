@@ -1,8 +1,9 @@
+import { Fragment } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import StoreIcon from '../components/StoreIcon.jsx';
 import ProductSection from '../components/products/ProductSection.jsx';
 import { paths } from '../config/storefront.js';
-import { catalogPathForHomeCategory, homeCategoryIcon, homeCategoryPath, homeCategoryRole, isMainHomeCategory } from '../data/homeCatalog.js';
+import { catalogPathForHomeCategory, homeCategoryIcon, homeCategoryRole, isMainHomeCategory } from '../data/homeCatalog.js';
 import { useHomeCatalog } from '../services/useHomeCatalog.js';
 import { heroProducts } from '../services/productPresentation.js';
 import HomeCatalogStatus from '../components/products/HomeCatalogStatus.jsx';
@@ -38,6 +39,12 @@ export default function HomePage() {
     .sort((a, b) => ['laptop', 'dien-thoai'].indexOf(homeCategoryRole(a)) - ['laptop', 'dien-thoai'].indexOf(homeCategoryRole(b)));
   const otherCategories = categories.filter((category) => !isMainHomeCategory(category));
   const featuredCategories = categories.filter((category) => !/^(chuot|ban-phim|sac)(-|$)/.test(homeCategoryRole(category)));
+  const featuredBrands = (
+    <section className="featured-brands home-section" aria-labelledby="brands-title">
+      <h2 id="brands-title" className="section-title section-title-marked">THƯƠNG HIỆU NỔI BẬT</h2>
+      <BrandMarquee />
+    </section>
+  );
 
   return (
     <>
@@ -69,6 +76,8 @@ export default function HomePage() {
         actionLabel="Mua ngay"
         maxRows={1}
       />}
+      <AdvertisementBanners />
+
       {mainCategories.map((category) => (
         <ProductSection
           key={category.id}
@@ -81,21 +90,21 @@ export default function HomePage() {
         />
       ))}
 
-      <AdvertisementBanners />
+      {!otherCategories.some((category) => homeCategoryRole(category) === 'tai-nghe') && featuredBrands}
+      {otherCategories.map((category) => (
+        <Fragment key={category.id}>
+        {homeCategoryRole(category) === 'tai-nghe' && featuredBrands}
+        <ProductSection
+          id={`danh-muc-${category.slug}`}
+          title={category.name.toLocaleUpperCase('vi-VN')}
+          products={category.products}
+          maxRows={1}
+          viewAllTo={catalogPathForHomeCategory(category)}
+          actionLabel="Mua ngay"
+        />
+        </Fragment>
+      ))}
 
-      {otherCategories.length > 0 && <ProductSection
-        id="san-pham-khac"
-        title="SẢN PHẨM KHÁC"
-        maxRows={2}
-        products={otherCategories.flatMap((category) => category.products)}
-        viewAllTo={homeCategoryPath('san-pham-khac')}
-        actionLabel="Mua ngay"
-      />}
-
-      <section className="featured-brands home-section" aria-labelledby="brands-title">
-        <h2 id="brands-title" className="section-title section-title-marked">THƯƠNG HIỆU NỔI BẬT</h2>
-        <BrandMarquee />
-      </section>
       <StoreCommitments />
       </div>
     </>
