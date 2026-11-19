@@ -1,0 +1,597 @@
+{
+  "description": "Images downloaded for missing product files. Existing product image URLs are preserved. JPEGs retain their aspect ratio, are limited to 1200px, and use quality 93.",
+  "images": [
+    {
+      "productIds": [
+        30
+      ],
+      "productNames": [
+        "Ổ cứng SSD di động Crucial X9 Pro 1TB"
+      ],
+      "imagePath": "/images/products/crucial-x9-pro.jpg",
+      "sourcePage": "https://www.umart.com.au/product/crucial-x9-pro-1tb-portable-ssd-ct1000x9prossd9-74962",
+      "sourceImage": "https://assets.umart.com.au/newsite/images/202312/source_img/External-SSD-Hard-Drives-Crucial-X9-Pro-1TB-Portable-SSD-3.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 800,
+      "height": 800,
+      "bytes": 82685,
+      "sha256": "8926e4b8167c23c45ff6ab0101fb74acb66d598898a34dc786ed8a1b8929feb0"
+    },
+    {
+      "productIds": [
+        121
+      ],
+      "productNames": [
+        "iPhone 15 Pro Max 256GB"
+      ],
+      "imagePath": "/images/products/iphone-15-pro-max.jpg",
+      "sourcePage": "https://magimag.ma/shop/mu793zd-a-iphone-15-pro-max-256gb-natural-titanium-9694",
+      "sourceImage": "https://magimag.ma/web/image/product.template/9694/image_1024?unique=6d5b447",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 700,
+      "height": 700,
+      "bytes": 41320,
+      "sha256": "9da6063bf6b1ab22d9d852d973bccf7e9333fb24ab3054c51a325d4acc99e677"
+    },
+    {
+      "productIds": [
+        123
+      ],
+      "productNames": [
+        "iPhone 14 128GB"
+      ],
+      "imagePath": "/images/products/iphone-14.jpg",
+      "sourcePage": "https://support.apple.com/en-us/111850",
+      "sourceImage": "https://cdsassets.apple.com/live/SZLF0YNV/images/sp/111850_iphone-14_1.png",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 916,
+      "height": 646,
+      "bytes": 73981,
+      "sha256": "c3af93ae12423e7854daed2e99742675ae563acc122511753cb058ac1300f4fe"
+    },
+    {
+      "productIds": [
+        125
+      ],
+      "productNames": [
+        "Samsung Galaxy A55 5G 8GB/128GB"
+      ],
+      "imagePath": "/images/products/galaxy-a55.jpg",
+      "sourcePage": "https://www.skroutz.gr/s/51320858/Samsung-Galaxy-A55-5G-Dual-SIM-8-128GB-Awesome-Iceblue.html",
+      "sourceImage": "https://c.scdn.gr/images/sku_main_images/051320/51320858/20260421114434_samsung_galaxy_a55_5g_dual_sim_8_128gb_awesome_iceblue.jpeg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 915,
+      "height": 915,
+      "bytes": 100635,
+      "sha256": "3bff8c93260832eaddbc0003a80ade751a5f344decc1709660adb6012c7f02f1"
+    },
+    {
+      "productIds": [
+        126
+      ],
+      "productNames": [
+        "Samsung Galaxy Z Flip5 256GB"
+      ],
+      "imagePath": "/images/products/galaxy-z-flip5.jpg",
+      "sourcePage": "https://quickshipelectronics.com/products/samsung-galaxy-z-flip5-factory-unlocked-512gb-graphite-sm-f731uzaexaa-smartphone",
+      "sourceImage": "https://quickshipelectronics.com/cdn/shop/files/SM-F731UZAEXAA.png?v=1775969980&width=1300",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1199,
+      "bytes": 73323,
+      "sha256": "9edd5e72f70242412bf4201929e769ac0c0752675cf663486bb46dfba49ef6c6"
+    },
+    {
+      "productIds": [
+        127
+      ],
+      "productNames": [
+        "Xiaomi 14 12GB/256GB"
+      ],
+      "imagePath": "/images/products/xiaomi-14.jpg",
+      "sourcePage": "https://www.vienai.com/products/xiaomi-14-12gb-256gb",
+      "sourceImage": "https://product.hstatic.net/200000300564/product/xiaomi-14-pre-trang_8d10ee36c73f461e85cf5b4587cd96c6_4dcd61c4881b4468afb3f044a98b9ef9_grande.png",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 600,
+      "height": 600,
+      "bytes": 33926,
+      "sha256": "bbed7e8553fdcdc019775fcd3221e618901c95cb836c1ac5029eccb45c10f801"
+    },
+    {
+      "productIds": [
+        128
+      ],
+      "productNames": [
+        "Xiaomi Redmi Note 13 Pro 8GB/256GB"
+      ],
+      "imagePath": "/images/products/redmi-note-13-pro.jpg",
+      "sourcePage": "https://store.shopping.yahoo.co.jp/expgst/4941787127640.html",
+      "sourceImage": "https://item-shopping.c.yimg.jp/i/n/expgst_4941787127640",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 900,
+      "height": 900,
+      "bytes": 30553,
+      "sha256": "587b015afde947a8715346833ed0087a68c6c45e1030e299a15c031abae6e85e"
+    },
+    {
+      "productIds": [
+        129
+      ],
+      "productNames": [
+        "OPPO Reno11 F 5G 8GB/256GB"
+      ],
+      "imagePath": "/images/products/oppo-reno11-f.jpg",
+      "sourcePage": "https://tele2.kz/eshop/products/smartphones/841",
+      "sourceImage": "https://tele2.kz/images/eshop/1766488865-1208539414-1.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 800,
+      "height": 800,
+      "bytes": 77601,
+      "sha256": "21a5ab7c4d37410ed0cef991196c11b0cfcc1e56013bfeb6531412f23d0e903d"
+    },
+    {
+      "productIds": [
+        130
+      ],
+      "productNames": [
+        "Vivo V30 5G 12GB/256GB"
+      ],
+      "imagePath": "/images/products/vivo-v30.jpg",
+      "sourcePage": "https://vivofans.com.hk/en/product/detail/1202010",
+      "sourceImage": "https://file01.es.c01.co/upload/E478E7F258AC7564/202402/4936273282977122736.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 130104,
+      "sha256": "62e7a2d514a3f7d79d3e816f3284b92f4209e354fe35c6406f16807bf627868b"
+    },
+    {
+      "productIds": [
+        131
+      ],
+      "productNames": [
+        "MacBook Air M2 13 inch 8GB/256GB"
+      ],
+      "imagePath": "/images/products/macbook-air-m2.jpg",
+      "sourcePage": "https://www.walmart.com/ip/1804436227?conditionGroupCode=2",
+      "sourceImage": "https://i5.walmartimages.com/asr/e2feb509-8f39-4049-ad81-977c3a60f721.8680b71e09a8036bfdc6c41c7757047e.jpeg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 156249,
+      "sha256": "651c418beb0fc70ee28896357fd791cbf7b9328ff55974dddd091d23917e7078"
+    },
+    {
+      "productIds": [
+        132
+      ],
+      "productNames": [
+        "MacBook Pro 14 inch M3 Pro 18GB/512GB"
+      ],
+      "imagePath": "/images/products/macbook-pro-14-m3.jpg",
+      "sourcePage": "https://www.studio7thailand.com/th/p/apple-mac-series/macbook-pro-series/apple-macbook-pro-14-m3-pro-chip-12c-cpu18c-gpu18gb1tb-space-black-2023-mrx43tha_r0k326",
+      "sourceImage": "https://media.studio7thailand.com/153585/TH_MacBook_Pro_14_in_M3_Pro_Max_Space_Black_PDP_Image_Position-1.png",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 43917,
+      "sha256": "dc04081226513f6ab012652574bfad43596e3d079ff6628ec5dedb9da5b46f4b"
+    },
+    {
+      "productIds": [
+        133
+      ],
+      "productNames": [
+        "Dell Inspiron 15 3520 i5 1235U 16GB/512GB"
+      ],
+      "imagePath": "/images/products/dell-inspiron-15-3520.jpg",
+      "sourcePage": "https://hacom.vn/laptop-dell-inspiron-3520-25p231-i5-1235u-16gb-ram-512gb-ssd-15.6-inch-fhd-120hz-win11-officehs21-den",
+      "sourceImage": "https://hanoicomputercdn.com/media/lib/08-06-2024/laptop-dell-inspiron-3520-25p231-i5-1235u-16gb-ram-512gb-ssd-151.jpeg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 941,
+      "height": 571,
+      "bytes": 53296,
+      "sha256": "324db3fcfe08c0e22bbe492546ff84e4b4691b3d96fa3dc9634f5dd8529b3289"
+    },
+    {
+      "productIds": [
+        134
+      ],
+      "productNames": [
+        "Dell XPS 13 9340 Core Ultra 7 16GB/512GB"
+      ],
+      "imagePath": "/images/products/dell-xps-13-9340.jpg",
+      "sourcePage": "https://www.notebookcheck.pl/Koniec-z-XPS-13-Plus-Dell-XPS-13-9340-przynosi-Intel-Meteor-Lake-kamere-internetowa-FHD-3K-OLED-i-Wi-Fi-7-na-pierwszy-plan.789182.0.html",
+      "sourceImage": "https://www.notebookcheck.pl/fileadmin/Notebooks/News/_nc4/XPS-13-oled-platinum-5.png",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 865,
+      "bytes": 127191,
+      "sha256": "e1fd1c51d5067fab5d76e8cafdde15b98536f745ee65633bec8b5172d9b626f3"
+    },
+    {
+      "productIds": [
+        135
+      ],
+      "productNames": [
+        "ASUS ROG Strix G16 i7-13650HX RTX 4060"
+      ],
+      "imagePath": "/images/products/asus-rog-strix-g16.jpg",
+      "sourcePage": "https://manuals.plus/asin/B0CRDCXRK2",
+      "sourceImage": "https://m.media-amazon.com/images/I/81GrCeuCzxL._AC_SL1500_.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 913,
+      "bytes": 187986,
+      "sha256": "8590fdd21c8a8aa58ee24548fe539ab1de40b178b61b4f3ee3570156cfb36d7b"
+    },
+    {
+      "productIds": [
+        136
+      ],
+      "productNames": [
+        "ASUS Vivobook 15 X1504ZA i5-1235U 8GB/512GB"
+      ],
+      "imagePath": "/images/products/asus-vivobook-15.jpg",
+      "sourcePage": "https://nhatminhlaptop.com/asus-vivobook-15-x1504za",
+      "sourceImage": "https://nhatminhlaptop.com/upload/products/2025-12-14-11-26-41/asusvivobook15x1504zaavt-1.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 600,
+      "height": 600,
+      "bytes": 35660,
+      "sha256": "db5b825dc19d96b8904e9614775353cbb562e81c4e38f911cab7771f180f6bc5"
+    },
+    {
+      "productIds": [
+        137
+      ],
+      "productNames": [
+        "Lenovo ThinkPad E14 Gen 5 i5-1335U 16GB/512GB"
+      ],
+      "imagePath": "/images/products/lenovo-thinkpad-e14.jpg",
+      "sourcePage": "https://www.lenovo.com/gb/en/p/laptops/thinkpad/thinkpade/thinkpad-e14-gen-5-14-inch-intel/len101t0064?srsltid=AfmBOoo66XIL4C31ZuO6nXFQkXrqI-65Ukun-yC8bUmMjt1WEScZasOU",
+      "sourceImage": "https://p2-ofp.static.pub/fes/cms/2024/04/01/8lvizop01z0byz3zek1vinxbsdczph203576.png?height=1200&width=1200",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 132049,
+      "sha256": "4bc080049442de9aa05b367af16989258a69390ed3d35e07d9d3087f42f612f7"
+    },
+    {
+      "productIds": [
+        138
+      ],
+      "productNames": [
+        "Lenovo Legion 5 15ARP8 Ryzen 7 7840HS RTX 4060"
+      ],
+      "imagePath": "/images/products/lenovo-legion-5.jpg",
+      "sourcePage": "https://www.microcenter.com/product/671267/lenovo-legion-5-15arp8-156-gaming-laptop-computer-storm-grey",
+      "sourceImage": "https://90a1c75758623581b3f8-5c119c3de181c9857fcb2784776b17ef.ssl.cf2.rackcdn.com/671267_618066_03_front_zoom.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 90693,
+      "sha256": "c4debcadcc7ff447dfcd02ded390ad7b93b0146af7e7efc3870c55f049fa9724"
+    },
+    {
+      "productIds": [
+        139
+      ],
+      "productNames": [
+        "HP Pavilion 15-eg3000 i5-1335U 16GB/512GB"
+      ],
+      "imagePath": "/images/products/hp-pavilion-15.jpg",
+      "sourcePage": "https://laptopmedia.com/series/hp-pavilion-15-15-eg3000/",
+      "sourceImage": "https://laptopmedia.com/wp-content/uploads/2023/12/7-16.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 901,
+      "bytes": 101027,
+      "sha256": "9fbf431fbb4b78320d36502ca1ed324317cd7ab68fbe609bee2980157e18b437"
+    },
+    {
+      "productIds": [
+        140
+      ],
+      "productNames": [
+        "Acer Nitro V 15 ANV15-51 i5-13420H RTX 4050"
+      ],
+      "imagePath": "/images/products/acer-nitro-v-15.jpg",
+      "sourcePage": "https://www.fnac.com/PC-Portable-Gaming-Acer-Nitro-V-ANV15-51-754J-15-6-Full-HD-144Hz-Intel-Core-i7-16-Go-RAM-512-Go-SSD-Nvidia-GeForce-RTX-4050-TGP-95W-Noir/a18436031/w-4",
+      "sourceImage": "https://static.fnac-static.com/multimedia/Images/FR/MDM/f1/0c/52/22154481/3756-1/tsp20260408112100/PC-Portable-Gaming-Acer-Nitro-V-ANV15-51-754J-15-6-Full-HD-144Hz-Intel-Core-i7-16-Go-RAM-512-Go-D-Nvidia-GeForce-RTX-4050-TGP-95W-Noir.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 755,
+      "bytes": 74330,
+      "sha256": "d01889838899f58a63247764cfdc205860795595a62d85905859fe43f6d2aebb"
+    },
+    {
+      "productIds": [
+        142
+      ],
+      "productNames": [
+        "Apple AirPods 4"
+      ],
+      "imagePath": "/images/products/airpods-4.jpg",
+      "sourcePage": "https://oneclick.com.py/produto/cod-70799-desc-fone-de-ouvido-apple-airpods-4-mxp93ll-a-com-anc-adaptive-audio-charging-case-com-speaker-find-my-white-garantia-ativada",
+      "sourceImage": "https://oneclick.com.py/upload/produtos/1416ae4457772e6e564e64e26bbe29e6.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 36898,
+      "sha256": "c565f259aa7e702cda9666662c606ff0703ba87f5918ee0172e3f15505359dcd"
+    },
+    {
+      "productIds": [
+        143
+      ],
+      "productNames": [
+        "Sony WH-1000XM5"
+      ],
+      "imagePath": "/images/products/sony-wh-1000xm5.jpg",
+      "sourcePage": "https://m.eqlstore.com/product/GPW222110210434/detail",
+      "sourceImage": "https://cdn.eqlstore.com/goods/EQBR/22/11/02/GPW222110210434_0_ORGINL.jpg?RS=750",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 750,
+      "height": 750,
+      "bytes": 23664,
+      "sha256": "a572aba1358597c7289d20ebcc01dd41a54d131c0a1e991fab9359086609b424"
+    },
+    {
+      "productIds": [
+        144
+      ],
+      "productNames": [
+        "Sony WF-1000XM5"
+      ],
+      "imagePath": "/images/products/sony-wf-1000xm5.jpg",
+      "sourcePage": "https://www.flipkart.com/sony-wf1000xm5-szin-bluetooth/p/itm86886b74b3256",
+      "sourceImage": "https://rukmini1.flixcart.com/image/1500/1500/xif0q/headphone/p/2/v/wf-1000xm5-sony-enriched-transparent-original-imagtak4zdhzhffc.png?q=70",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 48427,
+      "sha256": "51a49596a60f17f38160166c2655eb1c6696f430234a11d145594ee0b486789c"
+    },
+    {
+      "productIds": [
+        145
+      ],
+      "productNames": [
+        "Samsung Galaxy Buds2 Pro"
+      ],
+      "imagePath": "/images/products/galaxy-buds2-pro.jpg",
+      "sourcePage": "https://www.arcelik.com.tr/kulaklik/samsung-galaxy-buds2-pro-beyaz-ses-ve-goruntu-sistemleri",
+      "sourceImage": "https://www.arcelik.com.tr/media/resize/9221301600_LO1_20230314_125143.png/1000Wx1000H/image.png",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 33696,
+      "sha256": "f70cbf11e76595dd2393367187ecad6bba68cb17004a699d1eaee167220eb3fd"
+    },
+    {
+      "productIds": [
+        148
+      ],
+      "productNames": [
+        "Logitech G PRO X 2 LIGHTSPEED"
+      ],
+      "imagePath": "/images/products/logitech-g-pro-x-2.jpg",
+      "sourcePage": "https://www.bigw.com.au/product/logitech-g-pro-x-2-lightspeed-wireless-gaming-headset-white-white/p/9902792657",
+      "sourceImage": "https://www.bigw.com.au/medias/sys_master/images/images/h2b/h7c/150698939449374.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 900,
+      "height": 900,
+      "bytes": 56562,
+      "sha256": "8324a071321a61605c22a3f72458505841946cde91559ed35b44f165d856f289"
+    },
+    {
+      "productIds": [
+        149
+      ],
+      "productNames": [
+        "Razer BlackShark V2 X"
+      ],
+      "imagePath": "/images/products/razer-blackshark-v2-x.jpg",
+      "sourcePage": "https://www.ace.co.uk/razer-blackshark-v2-x-headset---white-382879",
+      "sourceImage": "https://www.ace.co.uk/images/imgzoom/38/38287999_xxl.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 61069,
+      "sha256": "d569569976c438669f49a208e4ae9d3dca4a0e9a587d5bcfedf7039152655e62"
+    },
+    {
+      "productIds": [
+        150
+      ],
+      "productNames": [
+        "HyperX Cloud II"
+      ],
+      "imagePath": "/images/products/hyperx-cloud-ii.jpg",
+      "sourcePage": "https://www.jib.co.th/web/product/readProduct/52380/1420/HEADSET--%E0%B8%AB%E0%B8%B9%E0%B8%9F%E0%B8%B1%E0%B8%87--HYPERX-CLOUD-II--WHITE-PINK---HHSC12-AC-PK-G-",
+      "sourceImage": "https://www.jib.co.th/img_master/product/original/2022032909494152380_1.png",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 93835,
+      "sha256": "31379f0e424ff6df752f4ef22ce8c8812d45cf593c26d51dda1f2739a3056e0e"
+    },
+    {
+      "productIds": [
+        152
+      ],
+      "productNames": [
+        "Logitech G102 Lightsync"
+      ],
+      "imagePath": "/images/products/logitech-g102.jpg",
+      "sourcePage": "https://extremepc.co.nz/logitech-g102-lightsync-rgb-wired-gaming-mouse-white/",
+      "sourceImage": "https://cdn11.bigcommerce.com/s-ms4wz8cgi2/images/stencil/1280x1280/products/118231/30685/41fR156jYnL__76754.1729766874.jpg?c=1",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 23013,
+      "sha256": "6768671e5a4adb6c11e49e0e69d5b3a94b110a17d194049f208fe389e11e769f"
+    },
+    {
+      "productIds": [
+        153
+      ],
+      "productNames": [
+        "Logitech G PRO X Superlight 2"
+      ],
+      "imagePath": "/images/products/logitech-superlight-2.jpg",
+      "sourcePage": "https://www.logitechg.com/en-us/shop/p/pro-x2-superlight-wireless-mouse",
+      "sourceImage": "https://resource.logitechg.com/content/dam/gaming/en/products/pro-x-superlight-2/new-gallery-assets-2025/pro-x-superlight-2-mice-top-angle-white-gallery-1.png",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1037,
+      "bytes": 23670,
+      "sha256": "9fbd484f63cd1fbacbc29fdd50bd90cb659a1995ba4adc84eadbbeee7666568f"
+    },
+    {
+      "productIds": [
+        155
+      ],
+      "productNames": [
+        "Razer Basilisk V3"
+      ],
+      "imagePath": "/images/products/razer-basilisk-v3.jpg",
+      "sourcePage": "https://www.ebgames.com.au/product/pc/285571-razer-basilisk-v3-wired-gaming-mouse",
+      "sourceImage": "https://c1-ebgames.eb-cdn.com.au/merchandising/images/packshots/4d04680ed5ee4dedb14263f9561d0b55_Original.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 55250,
+      "sha256": "d0c9414c7ad5457092a7dfc5e54302f675317d2dfa1ba6e62df257032452f123"
+    },
+    {
+      "productIds": [
+        156
+      ],
+      "productNames": [
+        "Apple Magic Mouse"
+      ],
+      "imagePath": "/images/products/apple-magic-mouse.jpg",
+      "sourcePage": "https://www.londondrugs.com/products/apple-magic-mouse-white-mxk53ama/p/L2880521",
+      "sourceImage": "https://cdn.cs.1worldsync.com/a4/11/a4117b00-6ab5-4abc-9fcc-5a4e62fba967.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 900,
+      "bytes": 31603,
+      "sha256": "196aa2bc8c472d9e735e80e7dbc79fa3798245713e01b840d66d82426f2b4b86"
+    },
+    {
+      "productIds": [
+        157
+      ],
+      "productNames": [
+        "ASUS ROG Gladius III Wireless"
+      ],
+      "imagePath": "/images/products/asus-rog-gladius-iii.jpg",
+      "sourcePage": "https://jaymartstore.com/products/asus-mouse-p711",
+      "sourceImage": "https://static-jaymart.com/ecom/public/2ZWZz85wg7ooO7rjJWRkWS4Om7T.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 800,
+      "height": 800,
+      "bytes": 26634,
+      "sha256": "9a7796bef27b19b7cca3a01262c0665b4d9a57587e16238d331c58cbf28c96f5"
+    },
+    {
+      "productIds": [
+        158
+      ],
+      "productNames": [
+        "Logitech K380 Multi-Device"
+      ],
+      "imagePath": "/images/products/logitech-k380.jpg",
+      "sourcePage": "https://www.kabum.com.br/produto/172064/teclado-sem-fio-logitech-bluetooth-us-920-007564",
+      "sourceImage": "https://images.kabum.com.br/produtos/fotos/sync_mirakl/172064/xlarge/Teclado-Sem-Fio-Logitech-Bluetooth-US-920-007564_1746540059.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 119653,
+      "sha256": "26bbfd6f106f129c2570b487959ba942f741dcce2f3ffe51ea8b2a0c04b6c3a3"
+    },
+    {
+      "productIds": [
+        159
+      ],
+      "productNames": [
+        "Keychron K2 V2 Hot-swap"
+      ],
+      "imagePath": "/images/products/keychron-k2-v2.jpg",
+      "sourcePage": "https://www.keychron.co.th/products/keychron-k2-hot-swappable",
+      "sourceImage": "https://www.keychron.co.th/cdn/shop/products/1200x1200_K2-cover_1200x.jpg?v=1623919536",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 97631,
+      "sha256": "6b4249f562eba7281b8b1ed95b360c2fd3eb290c94682b02e66827255be68d32"
+    },
+    {
+      "productIds": [
+        160
+      ],
+      "productNames": [
+        "Keychron Q1 Pro"
+      ],
+      "imagePath": "/images/products/keychron-q1-pro.jpg",
+      "sourcePage": "https://www.standesk.eu/product-page/keychron-q1-pro-carbon-black",
+      "sourceImage": "https://static.wixstatic.com/media/02651a_2f8de51641e6467380a855b48ef96df7~mv2.webp",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 675,
+      "bytes": 180553,
+      "sha256": "5e2c825a305a6dc569d69f05fcc9317843f10931b68b15e4db28ace712f4da0f"
+    },
+    {
+      "productIds": [
+        161
+      ],
+      "productNames": [
+        "Razer BlackWidow V4 X"
+      ],
+      "imagePath": "/images/products/razer-blackwidow-v4-x.jpg",
+      "sourcePage": "https://altex.ro/tastatura-gaming-mecanica-razer-blackwidow-v4-x-green-clicky-switch-us-negru/cpd/TASRZ034701R3M1/",
+      "sourceImage": "https://lcdn.altex.ro/media/catalog/product/b/l/blackwidow_v4_x_1_0be5fa04.jpg",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 106336,
+      "sha256": "4a00a68e11e4cdc59feb66925f1b460b136f09ec76db311d8a2edd303b8da26a"
+    },
+    {
+      "productIds": [
+        162
+      ],
+      "productNames": [
+        "Logitech MX Keys S"
+      ],
+      "imagePath": "/images/products/logitech-mx-keys-s.jpg",
+      "sourcePage": "https://www.logitech.com/en-gb/products/keyboards/mx-keys-s-wireless-keyboard.html",
+      "sourceImage": "https://resource.logitech.com/content/dam/logitech/en/products/keyboards/mx-keys-s/migration-assets-for-delorean-2025/gallery/mx-keys-s-top-view-graphite-ch.png",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 675,
+      "bytes": 78483,
+      "sha256": "5a3f84e1c61fa73d2e3b5928465e39d4f2e8d6d81bde92d588c34167867aa375"
+    },
+    {
+      "productIds": [
+        163
+      ],
+      "productNames": [
+        "AKKO 3068B Plus Multi-modes"
+      ],
+      "imagePath": "/images/products/akko-3068b-plus.jpg",
+      "sourcePage": "https://akkogear.eu/products/black-cyan-3068b-plus-mechanical-keyboard",
+      "sourceImage": "https://akkogear.eu/cdn/shop/products/3068-ASA_4127ea83-87bc-4efd-86a5-0a656fc21b36.png?v=1691475989&width=2048",
+      "downloadedAt": "2026-11-18T14:38:19.326Z",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 66100,
+      "sha256": "4ebe9b15c07b11e1f76815a3a162f21cc695ee7f812e4ffe5e26c51492516c5c"
+    }
+  ]
+}

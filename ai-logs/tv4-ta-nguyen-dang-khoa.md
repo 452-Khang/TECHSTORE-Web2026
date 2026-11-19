@@ -1,0 +1,107 @@
+# NHẬT KÝ SỬ DỤNG AI – TV4: TẠ NGUYÊN ĐĂNG KHOA
+
+**Dự án:** TECHSTORE – Website thương mại điện tử (ASP.NET Core Web API, ReactJS, SQL Server, Entity Framework Core)  
+**Phân công:** TV4 – Cơ sở dữ liệu; hỗ trợ các chức năng TM-11 (quản lý danh mục) và TM-12 (quản lý sản phẩm).  
+**Công cụ AI đã trao đổi:** ChatGPT (OpenAI).
+
+---
+
+## [AI-01] Ngày 1 – Phân tích CSDL và phác thảo ERD v1
+
+- **Người thực hiện / Vai trò:** Tạ Nguyên Đăng Khoa – TV4 (CSDL).
+- **Công cụ:** ChatGPT.
+- **Giai đoạn:** Khởi động dự án – phân tích dữ liệu và thiết kế sơ bộ.
+- **Thẻ Trello:** `[DB] ERD`, `TM-11 Quản lý danh mục`, `TM-12 Quản lý sản phẩm`.
+- **Nhánh dự kiến:** `docs/erd`; **Commit/PR thực tế:** chưa xác nhận.
+- **Mục đích sử dụng AI:** Hệ thống hóa các công việc TV4 theo hướng dẫn Ngày 1; xác định 6 thực thể, thuộc tính, khóa chính, khóa ngoại và quan hệ để phác ERD v1.
+- **Prompt đã sử dụng (trích từ trao đổi):** “với những nội dung như này hãy hướng dẫn chi tiết để làm ngày 1 2 3 theo TV4 (CSDL)”. Prompt đi kèm ảnh công nghệ và các PDF giao nhiệm vụ.
+- **Nội dung AI hỗ trợ:** Đề xuất 6 bảng `users`, `categories`, `products`, `cart_items`, `orders`, `order_items`; trình bày các quan hệ 1–N và cách vẽ ERD bằng dbdiagram.io; hướng dẫn đưa `erd-v1.png` vào `docs/database/` và tạo PR.
+- **Đánh giá và chỉnh sửa:** Giữ lại mô hình 6 bảng phù hợp yêu cầu bắt buộc. Điều chỉnh ví dụ sản phẩm từ _sách_ sang _đồ điện tử_ cho phù hợp TECHSTORE. Không xem dữ liệu mẫu do AI đề xuất là yêu cầu giảng viên nếu đặc tả không quy định.
+- **Cách kiểm chứng:** Đối chiếu với PDF Ngày 1 và đặc tả TM-11/TM-12, rà lại mỗi khóa ngoại và các trường hỗ trợ danh mục/sản phẩm. ZIP TECHSTORE đã gửi có `erd-v2.png` nhưng chưa thấy `erd-v1.png` trong thư mục `docs/database/`; cần bổ sung nếu chưa đưa vào Git.
+- **Kết quả ghi nhận:** Có hướng dẫn và tài liệu mẫu ERD v1 để thực hiện; **chưa xác nhận** ảnh ERD v1 đã được commit/merge vào `develop`.
+- **Tỷ lệ nội dung/mã AI giữ lại:** Chưa đo; cần cập nhật sau khi so sánh tài liệu cuối cùng.
+- **Điều học được:** Cách tách thực thể, phân biệt PK/FK, quan hệ giữa giỏ hàng – đơn hàng – chi tiết đơn hàng và quy trình nộp thiết kế lên GitHub.
+
+---
+
+## [AI-02] Ngày 2 – Chuẩn hóa ERD v2, ràng buộc và chỉ mục
+
+- **Người thực hiện / Vai trò:** Tạ Nguyên Đăng Khoa – TV4 (CSDL).
+- **Công cụ:** ChatGPT.
+- **Giai đoạn:** Thiết kế chi tiết CSDL (chuẩn hóa đến 3NF).
+- **Thẻ Trello:** `[DB] ERD` → Chờ review (theo kế hoạch); reviewer dự kiến: TV2.
+- **Nhánh dự kiến:** `docs/erd`; **Commit/PR thực tế:** chưa xác nhận.
+- **Mục đích sử dụng AI:** Hoàn thiện ERD v2, cấu trúc bảng, ràng buộc dữ liệu và tài liệu mô tả bảng để chuẩn bị Migration trên SQL Server.
+- **Prompt đã sử dụng:** Tiếp nối yêu cầu hướng dẫn chi tiết Ngày 1–3 cho TV4; đề nghị triển khai theo công nghệ TECHSTORE sử dụng SQL Server và Entity Framework Core.
+- **Nội dung AI hỗ trợ:** Giải thích 1NF/2NF/3NF; gợi ý các ràng buộc `users.Email` UNIQUE, `products.Price >= 0`, `products.Stock >= 0`, `cart_items.Quantity > 0`; chỉ mục `products(Name)`, `products(CategoryId)`, `orders(UserId, Status)`; giải thích vì sao `order_items.UnitPrice` lưu giá lúc mua.
+- **Đánh giá và chỉnh sửa:** Kiểm tra kiểu tiền `decimal`, không dùng `float`; giữ `UnitPrice` để giá lịch sử không thay đổi khi admin cập nhật giá sản phẩm. Kiểm tra mô tả bảng phải thống nhất với Models/`AppDbContext` thực tế. Trong ZIP dự án, `docs/database/mo-ta-bang.md` còn ghi các trường `title`, `author`, `slug` không khớp với Model hiện tại (`Name`, `Description`, …), vì vậy **cần đồng bộ lại**, không dùng nguyên mô tả cũ để khẳng định ERD đã đúng.
+- **Cách kiểm chứng:** Đối chiếu PDF Ngày 2 (yêu cầu 3NF, PK/FK, chỉ mục) và kiểm tra các file `docs/database/erd-v2.png`, `docs/database/mo-ta-bang.md` trong ZIP; so sánh tiếp với `BackendApi/Data/AppDbContext.cs`.
+- **Kết quả ghi nhận:** Trong ZIP đã có `erd-v2.png`, `mo-ta-bang.md` và cấu hình quan hệ trong `AppDbContext`; cần rà soát và review lại tài liệu mô tả bảng trước khi chốt.
+- **Tỷ lệ nội dung/mã AI giữ lại:** Chưa đo.
+- **Điều học được:** Nguyên tắc chuẩn hóa 3NF, lý do lưu giá tại thời điểm mua, cách chọn index và sự cần thiết phải đồng bộ tài liệu ERD với C# Model.
+
+---
+
+## [AI-03] Ngày 3 – Entity Framework Core Migration và xử lý lỗi kết nối LocalDB
+
+- **Người thực hiện / Vai trò:** Tạ Nguyên Đăng Khoa – TV4 (CSDL).
+- **Công cụ:** ChatGPT.
+- **Giai đoạn:** Triển khai CSDL thực tế – Migration và chuẩn bị Seed.
+- **Thẻ Trello:** `[DB] Migration & seed`.
+- **Nhánh dự kiến:** `feature/database`; **Commit/PR thực tế:** chưa xác nhận.
+- **Mục đích sử dụng AI:** Chuyển ERD v2 thành CSDL SQL Server bằng EF Core; tìm nguyên nhân lỗi khi chạy lệnh Migration và cấu hình đúng instance SQL Server.
+- **Prompt/log lỗi tiêu biểu đã gửi AI:** `dotnet ef migrations add InitialCreate` thành công, nhưng `dotnet ef database update` lỗi `SQL Network Interfaces, error: 26 - Error Locating Server/Instance Specified`.
+- **Nội dung AI hỗ trợ:**
+  1. Chỉ rõ đang đứng ở thư mục `BackendApi` nên không được thêm `BackendApi/BackendApi.csproj` vào đường dẫn tương đối.
+  2. Hướng dẫn dùng .NET 11, EF Core CLI 11, `dotnet restore`, `dotnet build`, `dotnet ef migrations add InitialCreate` và `dotnet ef database update`.
+  3. Phân biệt **tạo Migration thành công** với **áp dụng Migration vào SQL Server**.
+  4. Sau khi xem ảnh SSMS, nhận diện instance dùng Windows Authentication là `(localdb)\MSSQLLocalDB`; hướng dẫn sửa `DB_CONNECTION_STRING` từ SQLEXPRESS sang LocalDB và thử `dotnet ef database update` lại.
+  5. Hướng dẫn kiểm tra 6 bảng nghiệp vụ và chuẩn bị seed 5 danh mục, 30 sản phẩm, 10 khách hàng, 1 admin, 10 đơn hàng theo PDF Ngày 3.
+- **Đã thực hiện và kiểm chứng qua kết quả PowerShell người dùng gửi:** Có SDK `11.0.100`; `dotnet restore`/`dotnet build` thành công; `dotnet ef --version` = `11.0.0`; `dotnet ef migrations add InitialCreate` trả về `Done`.
+- **Vướng mắc đang có tại thời điểm ghi log:** Lệnh `dotnet ef database update` báo lỗi 26. Đã xác định đúng tên LocalDB từ ảnh SSMS và đưa ra cách chỉnh connection string, nhưng **chưa nhận được log chạy lại thành công**, nên chưa khẳng định đã tạo đủ bảng trên SQL Server hoặc seed dữ liệu thành công.
+- **Đánh giá và chỉnh sửa:** Lỗi không do Migration C# mà do chuỗi kết nối/SQL Server instance chưa đúng. Không đưa chuỗi kết nối có mật khẩu thật vào repository; dữ liệu mẫu và mật khẩu thử phải phù hợp môi trường Development.
+- **Cách kiểm chứng tiếp theo:** Cập nhật `.env` (không commit), chạy `dotnet ef database update`, kiểm tra `TechStoreDb` bằng SSMS (`sys.tables`), sau đó chạy Seeder và thống kê số bản ghi; chỉ đánh dấu Done khi có kết quả thật.
+- **Kết quả ghi nhận:** Model, `AppDbContext` và `InitialCreate` có trong ZIP dự án; Migration **đã tạo**, phần apply vào LocalDB và seed **chưa được xác nhận**.
+- **Tỷ lệ nội dung/mã AI giữ lại:** Chưa đo.
+- **Điều học được:** Khác nhau giữa `dotnet ef migrations add` và `dotnet ef database update`; cách nhận biết lỗi SQL Server error 26; cách chọn đúng instance LocalDB và quản lý connection string qua biến môi trường.
+
+---
+
+## [AI-06] Ngày 6 – TM-11: CRUD danh mục dành cho Admin
+
+- **Người thực hiện / Vai trò:** TV4 – Cơ sở dữ liệu.
+- **Công cụ:** ChatGPT (OpenAI).
+- **Thẻ Trello:** `[TM-11] Danh mục` – chuyển `Chờ review` sau khi kiểm thử và mở PR.
+- **Nhánh làm việc:** `feature/TM-11-danh-muc` (cần xác nhận nhánh và commit khi áp dụng patch vào repository).
+- **Prompt chính:** “hãy chỉnh lại này theo nhiệm vụ của tôi” và bản mã nguồn `TECHSTORE-Web2026(8).rar`; trước đó trao đổi lỗi API HTTP 500 và conflict `Program.cs`.
+- **Phần AI hỗ trợ:** Xây dựng `CategoryService`, `AdminCategoriesController`, giao diện React Admin; chuẩn hóa slug từ tiếng Việt; kiểm tra tên/slug trùng; không xóa danh mục còn sản phẩm; dùng JWT quyền `admin`; tách phần frontend API và thông báo lỗi.
+- **Điều chỉnh thủ công / đối chiếu code nhóm:** Sử dụng đúng `Category` hiện hành (`Id`, `Name`, `Slug`), **không thêm** `Description`/`IsDeleted`. Chỉ thêm DI `CategoryService` vào `Program.cs` để giảm conflict; không sửa Migration, Seeder, AuthService hoặc JWT.
+- **Kiểm chứng đã thực hiện với gói mã nguồn này:** Kiểm tra cú pháp JavaScript/JSX; `npm test` chạy **21/21** bài test frontend thành công (trong đó 5 bài mới cho TM-11).
+- **Chưa xác nhận:** `dotnet build`, `dotnet test`, `dotnet run`, đăng nhập Admin và CRUD trên SQL Server cần chạy trên máy có .NET 10 + LocalDB; chưa xác nhận commit/PR được merge.
+- **Kiểm thử nghiệp vụ cần làm:** GET/POST/PUT/DELETE; không trùng tên và slug; tên rỗng; chặn xóa có sản phẩm; mã 401/403 cho người không có quyền; không thay đổi chức năng đăng nhập/đặt hàng.
+- **Điều học được:** EF Core phải khớp Model và Migration; việc đổi nhiều cấu hình `Program.cs` làm tăng conflict; kiểm chứng cả mã C# và thao tác thực tế trên SQL Server trước khi đánh dấu hoàn thành.
+
+---
+
+## [AI-08] Ngày 8 – TM-12: Tìm kiếm, lọc danh mục và phân trang Admin
+
+- **Vai trò:** TV4 – Cơ sở dữ liệu; Trello `[TM-12] Sản phẩm`.
+- **Công cụ / prompt:** ChatGPT; “Hướng dẫn làm bài ngày hôm nay”, kèm PDF Ngày 8 và ZIP develop (3).
+- **AI hỗ trợ:** Đối chiếu schema mới `Name`, `Brand`, `StockQuantity`, `IsVisible`, ID `long`; bổ sung query/DTO phân trang, truy vấn `Where` → `CountAsync` → `OrderByDescending` → `Skip` → `Take` trước khi chiếu DTO; kết nối bộ lọc React với API; cập nhật form theo schema điện tử để giữ được giá khuyến mãi và thông số JSON khi sửa.
+- **Kiểm chứng:** Bản vá cũ từ develop (2) không áp dụng được tại ba file Backend; tạo bản vá mới trên develop (3). Giữ nguyên Migration, Model, Program.cs, giỏ hàng, đặt hàng, đánh giá và API catalog.
+- **Test bổ sung:** Tìm theo tên + danh mục kiểu long, gồm sản phẩm ẩn, chuyển trang, trang vượt phạm vi và kết quả rỗng; từ chối cập nhật giá 0/âm, tồn kho âm, cho phép tồn kho 0; test API JavaScript với metadata phân trang.
+- **Kiểm thử trong môi trường AI:** `npm test` 39/39 bài đạt; phân tích cú pháp JSX không báo lỗi.
+- **Cần kiểm chứng trên máy:** `dotnet build`, `dotnet test`, `npm run build`, kiểm tra SQL Server với database kiểm thử, F12 Network và CRUD Admin thực tế. Chỉ ghi kết quả đạt sau khi chạy; chưa xác nhận PR/merge.
+- **Kết quả mong đợi:** TM-12 được TV3 review và merge vào develop, cập nhật Trello/AI log. Điền link PR và commit thực tế sau khi push.
+- **Điều học được:** Lọc/phân trang trước khi chiếu DTO giúp EF Core dịch truy vấn; phải đồng bộ hợp đồng API với schema mới, giữ các trường đã lưu khi cập nhật bằng PUT.
+
+---
+
+## Việc TV4 cần bổ sung trước khi nộp AI log
+
+- [ ] Gắn liên kết Trello thực tế cho từng mục AI-01, AI-02, AI-03.
+- [ ] Điền mã commit/PR sau khi đẩy các thay đổi lên nhánh đúng quy trình nhóm.
+- [ ] Chỉnh mô tả bảng cho khớp với `AppDbContext`/Migration hiện tại.
+- [ ] Ghi lại kết quả `dotnet ef database update` sau khi sửa kết nối LocalDB.
+- [ ] Ghi lại việc seed dữ liệu sau khi **thực sự chạy thành công**.
+- [ ] Tự đánh giá tỷ lệ nội dung AI giữ lại (nếu rubric yêu cầu), tránh ghi số phần trăm không có căn cứ.
