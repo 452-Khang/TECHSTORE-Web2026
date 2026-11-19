@@ -29,6 +29,10 @@ namespace BackendApi.Models
         [Column("phone")]
         public string? Phone { get; set; }
 
+        [MaxLength(255)]
+        [Column("address")]
+        public string? Address { get; set; }
+
         [Required]
         [MaxLength(10)]
         [Column("role")]

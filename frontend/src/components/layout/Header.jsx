@@ -139,6 +139,7 @@ export default function Header({ cartCount = 0, accountLabel = 'Tài khoản', s
             <div className="header-session">
               <p className="header-greeting"><span>Xin chào,</span><strong className="header-user-name" title={session.user.fullName}>{session.user.fullName}</strong></p>
               {typeof session.user.role === 'string' && session.user.role.toLowerCase() === 'admin' && <Link className="admin-entry-link" to={paths.admin}>Quản trị</Link>}
+              <Link className="admin-entry-link" to={paths.profile}>Hồ sơ cá nhân</Link>
               <button className="logout-button" type="button" disabled={logoutPending} onClick={handleLogout} aria-busy={logoutPending}>{logoutPending ? 'Đang đăng xuất…' : 'Đăng xuất'}</button>
               {logoutError?.token === session.token && <p className="header-auth-error" role="alert" tabIndex={-1} ref={errorRef}>{logoutError.message}</p>}
             </div>
