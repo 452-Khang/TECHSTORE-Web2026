@@ -29,8 +29,11 @@ Vite mặc định mở tại `http://localhost:5173`. Các request `/api` đư�
 | `/dang-nhap` | Đăng nhập |
 | `/dang-ky` | Đăng ký |
 | `/admin` | Xem và tìm đơn hàng; cần quyền quản trị |
+| `/admin/nguoi-dung` | Danh sách người dùng, tìm theo email, khóa/mở tài khoản; cần quyền quản trị |
 
 Các đường dẫn chưa được triển khai hiện thông báo chưa có nội dung. Khi triển khai lên hosting, cấu hình fallback về `index.html` để các đường dẫn React Router hoạt động.
+
+Chi tiết API và kiểm thử chức năng TM-14: [Quản lý người dùng](docs/admin-users.md).
 
 ## Cấu trúc
 

@@ -60,7 +60,7 @@ namespace BackendApi.Services
                 return (false, "Email hoặc mật khẩu không chính xác.", null);
             }
 
-            if (user.Role.Equals("locked", StringComparison.OrdinalIgnoreCase))
+            if (!user.IsActive || user.Role.Equals("locked", StringComparison.OrdinalIgnoreCase))
             {
                 return (false, "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.", null);
             }

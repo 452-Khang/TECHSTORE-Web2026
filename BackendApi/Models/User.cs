@@ -38,6 +38,9 @@ namespace BackendApi.Models
         [Column("role")]
         public string Role { get; set; } = "Customer"; // "Customer" (8 ký tự) hoặc "Admin" (5 ký tự)
 
+        [Column("is_active")]
+        public bool IsActive { get; set; } = true;
+
         [Required]
         [Column("created_at", TypeName = "datetime2")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
