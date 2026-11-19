@@ -55,6 +55,7 @@ export default function ProductCard({ product, showAddToCart = false }) {
   return (
     <article className="product-card">
       <Link className="product-card-link" state={{ product }} to={`${paths.products}/${encodeURIComponent(product.slug)}`}>
+        {hasDiscount && <span className="product-discount">Giảm {discountLabel(product.originalPrice, product.price)}</span>}
         <div className="product-media">
           <ProductImage key={product.image} src={product.image} alt={product.imageAlt ?? product.name} />
           {badge && <span className={`product-badge${badge === 'MỚI' ? ' product-badge-new' : ''}`}>{badge}</span>}
@@ -64,7 +65,6 @@ export default function ProductCard({ product, showAddToCart = false }) {
           <div className="product-prices"><p className="product-price">{priceFormatter.format(product.price)}</p>
             {hasDiscount && <div className="product-discount-row">
               <del className="product-original-price">{priceFormatter.format(product.originalPrice)}</del>
-              <span className="product-discount">-{discountLabel(product.originalPrice, product.price)}</span>
             </div>}
           </div>
           <div className="product-meta">

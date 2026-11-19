@@ -4,12 +4,16 @@ import ProductDescription from '../components/product-detail/ProductDescription.
 import ProductGallery from '../components/product-detail/ProductGallery.js';
 import ProductInfo from '../components/product-detail/ProductInfo.js';
 import ProductSpecifications from '../components/product-detail/ProductSpecifications.js';
+import ProductPurchaseActions from '../components/product-detail/ProductPurchaseActions.js';
+import ProductRelated from '../components/product-detail/ProductRelated.js';
+import ProductReviews from '../components/product-detail/ProductReviews.js';
+import { useProductReviews } from '../components/product-detail/useProductReviews.js';
 import type {
   ProductDetailData,
   ProductFeedback,
   PurchaseAction,
 } from '../components/product-detail/productDetailTypes.js';
-import { isRecord, productDescriptionText } from '../components/product-detail/productDetailUtils.js';
+import { formatDetailPrice, isRecord, productDescriptionText } from '../components/product-detail/productDetailUtils.js';
 import { paths } from '../config/storefront.js';
 import { ProductService } from '../services/ProductService.js';
 import { useAuthSession } from '../services/authSession.js';
@@ -151,12 +155,25 @@ function ProductDetailSkeleton() {
   );
 }
 
-function ProductDetailContent({ product }: { product: ProductDetailData }) {
+function ProductDetailContent({ product, categoryId }: { product: ProductDetailData; categoryId: string }) {
+  const reviews = useProductReviews(product.slug);
   const navigate = useNavigate();
   const session: unknown = useAuthSession();
   const addToCart = useAddToCart();
   const [pendingAction, setPendingAction] = useState<PurchaseAction | null>(null);
   const [feedback, setFeedback] = useState<ProductFeedback | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
+  useEffect(() => {
+    if (!added) return;
+    const timer = window.setTimeout(() => setAdded(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [added]);
+
+  function changeQuantity(value: number) {
+    const maximum = Math.max(1, Math.min(product.stock ?? 99, 99));
+    setQuantity(Number.isFinite(value) ? Math.max(1, Math.min(maximum, Math.trunc(value))) : 1);
+  }
   const shortDescription = useMemo(
     () => productDescriptionText(product.shortDescription ?? ''),
     [product.shortDescription],
@@ -175,9 +192,10 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
 
     setPendingAction(action);
     setFeedback(null);
+    setAdded(false);
 
     try {
-      const result: unknown = await addToCart(product.id, 1);
+      const result: unknown = await addToCart(product.id, quantity);
       if (!isRecord(result) || result.ok !== true) {
         if (isRecord(result) && result.requireLogin === true) return;
         const message = isRecord(result) && typeof result.message === 'string' && result.message.trim()
@@ -192,6 +210,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
         return;
       }
       setFeedback({ type: 'success', message: 'Đã thêm sản phẩm vào giỏ hàng.' });
+      setAdded(true);
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
@@ -219,14 +238,30 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           shortDescription={shortDescription}
           pendingAction={pendingAction}
           feedback={feedback}
+          quantity={quantity}
+          added={added}
+          onQuantityChange={changeQuantity}
+          reviews={reviews.reviews}
           onAddToCart={() => { void purchase('add'); }}
           onBuyNow={() => { void purchase('buy'); }}
           onViewCart={() => navigate(paths.cart)}
         />
+        <div className="pd-details-content">
+          <ProductSpecifications specifications={product.specifications} />
+          <ProductDescription description={product.description} />
+        </div>
       </div>
 
-      <ProductSpecifications specifications={product.specifications} />
-      <ProductDescription description={product.description} />
+      <ProductReviews model={reviews} productName={product.name} />
+      <ProductRelated categoryId={categoryId} productId={product.id} />
+      <aside className="pd-mobile-purchase" aria-label="Mua sản phẩm">
+        <div className="pd-mobile-price"><span>Giá bán</span><strong>{formatDetailPrice(product.price)}</strong></div>
+        <ProductPurchaseActions outOfStock={outOfStock} pendingAction={pendingAction} added={added}
+          onAddToCart={() => { void purchase('add'); }} onBuyNow={() => { void purchase('buy'); }} />
+        {feedback && <p className={`pd-mobile-feedback pd-mobile-feedback-${feedback.type}`}>
+          {feedback.message}
+        </p>}
+      </aside>
     </div>
   );
 }
@@ -234,6 +269,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const [attempt, setAttempt] = useState(0);
+  const [relatedCategoryId, setRelatedCategoryId] = useState('');
   const [state, setState] = useState<LoadState>({ status: 'loading', slug: slug ?? '' });
 
   useEffect(() => {
@@ -243,10 +279,14 @@ export default function ProductDetailPage() {
     }
 
     const controller = new AbortController();
+    setRelatedCategoryId('');
     setState({ status: 'loading', slug });
     ProductService.getProductBySlug(slug, { signal: controller.signal }).then((data: unknown) => {
       if (controller.signal.aborted) return;
       const product = normalizeProduct(data);
+      if (product && isRecord(data) && (typeof data.categoryId === 'string' || typeof data.categoryId === 'number')) {
+        setRelatedCategoryId(String(data.categoryId));
+      }
       setState(product ? { status: 'success', slug, product } : { status: 'empty', slug });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
@@ -270,7 +310,7 @@ export default function ProductDetailPage() {
 
   if (currentState.status === 'empty') {
     return (
-      <div className="store-container detail-state" role="status">
+      <div className="store-container product-detail-page detail-state" role="status">
         <h1 id="product-detail-empty-title">Không tìm thấy sản phẩm</h1>
         <p>Sản phẩm không tồn tại hoặc hiện không được bán.</p>
         <Link className="detail-state-link" to={paths.products}>Xem sản phẩm</Link>
@@ -280,7 +320,7 @@ export default function ProductDetailPage() {
 
   if (currentState.status === 'error') {
     return (
-      <div className="store-container detail-state" role="alert">
+      <div className="store-container product-detail-page detail-state" role="alert">
         <h1>Chưa thể tải sản phẩm</h1>
         <p>{currentState.message}</p>
         <div className="detail-state-actions">
@@ -291,5 +331,5 @@ export default function ProductDetailPage() {
     );
   }
 
-  return <ProductDetailContent key={currentState.slug} product={currentState.product} />;
+  return <ProductDetailContent key={currentState.slug} product={currentState.product} categoryId={relatedCategoryId} />;
 }
