@@ -14,6 +14,7 @@ import AdminLayout from './components/layout/AdminLayout.jsx';
 import AdminOrdersPage from './pages/AdminOrdersPage.jsx';
 import AdminCategoriesPage from './pages/AdminCategoriesPage.jsx';
 import AdminProductsPage from './pages/AdminProductsPage.jsx';
+import AdminUsersPage from './pages/AdminUsersPage.jsx';
 import LayoutExamplePage from './pages/LayoutExamplePage.jsx';
 import MyOrdersPage from './pages/MyOrdersPage.jsx';
 import MyOrderDetailPage from './pages/MyOrderDetailPage.jsx';
@@ -37,6 +38,7 @@ export default function App() {
             <Route index element={<AdminOrdersPage />} />
             <Route path="danh-muc" element={<AdminCategoriesPage />} />
             <Route path="san-pham" element={<AdminProductsPage />} />
+            <Route path="nguoi-dung" element={<AdminUsersPage />} />
           </Route>
         </Route>
         <Route element={<StoreLayout />}>

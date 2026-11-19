@@ -15,3 +15,16 @@
 | TC-TM04-05 | TM-04 | POST /api/auth/login sai mật khẩu | Email đúng, mật khẩu sai | 401, thông báo chung, không lộ email có tồn tại hay không | |
 | TC-TM04-06 | TM-04 | POST /api/auth/login tài khoản admin | Tài khoản demo admin | 200, redirectUrl là "/admin" | |
 | TC-TM04-07 | TM-04 | GET /api/admin/dashboard bằng token khách hàng | Token customer | 403 Forbidden | |
+
+| ID | Mã chức năng | Bước thực hiện | Dữ liệu | Kết quả mong đợi | Kết quả thực tế |
+| --- | --- | --- | --- | --- | --- |
+| TC-TM14-01 | TM-14 | Admin mở Người dùng, chuyển trang | 11 tài khoản mẫu, 10 dòng/trang | Danh sách đủ thông tin, trang 2 có tài khoản còn lại; không trả password hash | |
+| TC-TM14-02 | TM-14 | Tìm theo toàn bộ hoặc một phần email, có chữ hoa/khoảng trắng | ` KHACHHANG01@TECHSTORE.VN ` | Chỉ hiện tài khoản có email phù hợp, không phân biệt hoa/thường | |
+| TC-TM14-03 | TM-14 | Tìm email không tồn tại, sau đó tìm với ô trống | `missing-user`, chuỗi rỗng | Hiện trạng thái không có kết quả; ô trống khôi phục toàn bộ danh sách | |
+| TC-TM14-04 | TM-14 | Admin khóa khách hàng rồi tải lại trang | Tài khoản customer đang hoạt động | Trạng thái Đã khóa được lưu vào CSDL; vai trò giữ nguyên | |
+| TC-TM14-05 | TM-14 | Đăng nhập tài khoản bị khóa bằng mật khẩu đúng | Email/mật khẩu customer đã khóa | 401, thông báo tài khoản bị khóa, không cấp token | |
+| TC-TM14-06 | TM-14 | Dùng token được cấp trước khi khóa gọi profile/giỏ hàng | Token customer đã khóa | 401, không được truy cập dữ liệu hoặc thay đổi giỏ hàng | |
+| TC-TM14-07 | TM-14 | Admin mở khóa rồi khách hàng đăng nhập lại | Tài khoản đã khóa | Đăng nhập thành công, giữ vai trò và thông tin tài khoản | |
+| TC-TM14-08 | TM-14 | Khách hàng/chưa đăng nhập gọi API quản lý người dùng | GET/PATCH `/api/admin/users` | Khách hàng nhận 403; không token nhận 401; dữ liệu không đổi | |
+| TC-TM14-09 | TM-14 | Admin tự khóa tài khoản đang đăng nhập | PATCH trạng thái chính mình thành false | 400, tài khoản vẫn hoạt động; nút tự khóa bị vô hiệu hóa trên UI | |
+| TC-TM14-10 | TM-14 | Gửi PATCH trạng thái thiếu/null/sai kiểu hoặc ID không tồn tại | `{}`, `{"isActive":null}`, ID không tồn tại | 400 với trạng thái không hợp lệ; 404 với ID không tồn tại | |

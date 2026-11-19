@@ -26,6 +26,8 @@ namespace BackendApi.Data
                 .HasIndex(u => u.Email)
                 .IsUnique();
 
+            modelBuilder.Entity<User>().Property(u => u.IsActive).HasDefaultValue(true);
+
             modelBuilder.Entity<Category>()
                 .HasIndex(c => c.Name)
                 .IsUnique();

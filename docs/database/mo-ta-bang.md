@@ -11,6 +11,7 @@ Sơ đồ: [erd-v2.png](erd-v2.png)
 | password_hash | nvarchar(255) | NOT NULL | chỉ lưu hash |
 | phone | nvarchar(20) | | |
 | role | nvarchar(10) | NOT NULL, default 'User' | Admin / User |
+| is_active | bit | NOT NULL, default 1 | 1 hoạt động; 0 bị khóa, không được đăng nhập hoặc dùng API có xác thực |
 | created_at | datetime2 | NOT NULL | |
 
 ## categories

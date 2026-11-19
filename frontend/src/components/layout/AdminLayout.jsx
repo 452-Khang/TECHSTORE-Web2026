@@ -9,7 +9,7 @@ const navigation = [
   { label: 'Tổng quan', icon: 'dashboard', to: '/admin#admin-tong-quan' },
   { label: 'Đơn hàng', icon: 'orders', to: '/admin#admin-don-hang' },
   { label: 'Sản phẩm', icon: 'products', to: '/admin/san-pham' },
-  { label: 'Khách hàng', icon: 'users' },
+  { label: 'Người dùng', icon: 'users', to: '/admin/nguoi-dung' },
   { label: 'Danh mục', icon: 'list', to: '/admin/danh-muc' },
   { label: 'Cài đặt', icon: 'settings' },
 ];
@@ -19,6 +19,9 @@ export default function AdminLayout() {
   const session = useAuthSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const currentPath = pathname.replace(/\/$/, '');
+  const activeNavigation = currentPath === '/admin'
+    ? 'Đơn hàng' : navigation.find((item) => item.to === currentPath)?.label;
   const [menuOpen, setMenuOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
@@ -91,9 +94,9 @@ export default function AdminLayout() {
               {navigation.map((item) => (
                 <li key={item.label}>
                   {item.to ? (
-                    <Link className={'admin-nav-item' + ((pathname === '/admin/danh-muc' ? item.label === 'Danh mục' : pathname === '/admin/san-pham' ? item.label === 'Sản phẩm' : item.label === 'Đơn hàng') ? ' is-active' : '')}
+                    <Link className={'admin-nav-item' + (item.label === activeNavigation ? ' is-active' : '')}
                       to={item.to}
-                      aria-current={(pathname === '/admin/danh-muc' ? item.label === 'Danh mục' : pathname === '/admin/san-pham' ? item.label === 'Sản phẩm' : item.label === 'Đơn hàng') ? 'page' : undefined}
+                      aria-current={item.label === activeNavigation ? 'page' : undefined}
                       onClick={() => setMenuOpen(false)}>
                       <StoreIcon name={item.icon} size={18} className="admin-nav-symbol" />{item.label}
                     </Link>
