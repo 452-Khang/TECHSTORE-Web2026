@@ -1,3 +1,4 @@
+using BackendApi.Filters;
 using BackendApi.DTOs;
 using BackendApi.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BackendApi.Controllers;
 
 [ApiController]
+[AdminVietnameseValidation]
 [Authorize(Roles = "admin")]
 [Route("api/admin/products")]
 public class AdminProductsController : ControllerBase

@@ -105,3 +105,16 @@
 - [ ] Ghi lại kết quả `dotnet ef database update` sau khi sửa kết nối LocalDB.
 - [ ] Ghi lại việc seed dữ liệu sau khi **thực sự chạy thành công**.
 - [ ] Tự đánh giá tỷ lệ nội dung AI giữ lại (nếu rubric yêu cầu), tránh ghi số phần trăm không có căn cứ.
+
+---
+
+## [AI-09] Ngày 9 – Kiểm tra dữ liệu server ở form Admin
+
+- **Vai trò và yêu cầu:** TV4 – Cơ sở dữ liệu, thẻ `[DB] Validate`, nhánh dự kiến `fix/validate-admin`.
+- **Nguồn:** PDF hướng dẫn Ngày 9; ZIP mã nguồn `TECHSTORE-Web2026-develop (5)(1).zip`.
+- **Prompt:** "Hướng dẫn và làm bài theo TV4".
+- **AI hỗ trợ:** Rà soát `CategoryService` (tên, slug, trùng dữ liệu, chặn xóa) và `ProductService` (giá, tồn kho, danh mục, JSON, slug); bổ sung bộ lọc thông báo tiếng Việt khi model binding thất bại và kiểm thử các trường hợp invalid.
+- **Dữ liệu demo:** Kiểm tra Seeder đã có 5 danh mục, 30 sản phẩm, 10 đơn nhiều trạng thái; cung cấp script SQL tùy chọn thêm 2 sản phẩm demo để thử hết hàng/ẩn hiện (không chèn đơn để tránh ảnh hưởng giao dịch).
+- **Kiểm chứng cần thực hiện trên máy:** `dotnet build`, `dotnet test`, kiểm tra HTTP 400/409/401/403 và chạy UI Admin với SQL Server test; chưa xác nhận kết quả chạy thực tế hoặc PR đã merge.
+- **Điều học được:** Phải kiểm tra trên Backend, không tin validation Frontend; `[ApiController]` có thể trả lỗi tiếng Anh khi JSON sai kiểu; cần chuẩn hóa message mà không thay thế xử lý nghiệp vụ hoặc sửa `Program.cs` của nhóm.
+- **Commit/PR:** Chưa xác nhận; điền sau khi push và review.
