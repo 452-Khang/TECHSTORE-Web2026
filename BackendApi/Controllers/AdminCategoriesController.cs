@@ -1,3 +1,4 @@
+using BackendApi.Filters;
 using BackendApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BackendApi.Controllers;
 
 [ApiController]
+[AdminVietnameseValidation]
 [Route("api/admin/categories")]
 [Authorize(Roles = "admin")]
 public class AdminCategoriesController : ControllerBase
