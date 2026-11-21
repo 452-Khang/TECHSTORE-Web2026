@@ -1,31 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
-import { useAuthSession } from '../../services/authSession.js';
-import ReviewStars, { ReviewStarIcon } from './ReviewStars.js';
-import { cleanReviewText } from './reviewService.js';
-import type { ProductReview, ReviewDraft } from './reviewService.js';
-import ReviewModal, { ReviewWriteIcon } from './ReviewModal.js';
-import type { ProductReviewsModel } from './useProductReviews.js';
 
-type Errors = Partial<Record<keyof ReviewDraft, string>>;
-type Sort = 'newest' | 'oldest' | 'highest' | 'lowest' | 'helpful';
+import { useAuthSession } from '../../services/authSession.js';
+import ReviewStars, { ReviewStarIcon } from './ReviewStars.jsx';
+import { cleanReviewText } from './reviewService.js';
+
+import ReviewModal, { ReviewWriteIcon } from './ReviewModal.jsx';
+
 const dateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-export default function ProductReviews({ model, productName }: { model: ProductReviewsModel; productName: string }) {
+export default function ProductReviews({ model, productName }) {
   const session = useAuthSession();
-  const accountName: string = session?.user?.fullName?.trim() ?? '';
+  const accountName = session?.user?.fullName?.trim() ?? '';
   const [name, setName] = useState(accountName);
   const [rating, setRating] = useState(0);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
-  const [filter, setFilter] = useState<number | null>(null);
-  const [sort, setSort] = useState<Sort>('newest');
+  const [filter, setFilter] = useState(null);
+  const [sort, setSort] = useState('newest');
   const [limit, setLimit] = useState(5);
   const [formOpen, setFormOpen] = useState(false);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [highlightId, setHighlightId] = useState(null);
   const [highlightNewest, setHighlightNewest] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const dirty = rating > 0 || Boolean(title.trim() || content.trim() || (!accountName && name.trim()));
@@ -48,7 +45,7 @@ export default function ProductReviews({ model, productName }: { model: ProductR
   const counts = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: model.reviews.filter((item) => item.rating === stars).length }));
   const list = useMemo(() => {
     const items = model.reviews.filter((item) => filter === null || item.rating === filter);
-    const newest = (a: ProductReview, b: ProductReview) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    const newest = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
     return items.sort((a, b) => {
       switch (sort) {
         case 'oldest': return -newest(a, b);
@@ -60,8 +57,8 @@ export default function ProductReviews({ model, productName }: { model: ProductR
     });
   }, [model.reviews, filter, sort]);
 
-  function validation(): Errors {
-    const value: Errors = {};
+  function validation() {
+    const value = {};
     const author = cleanReviewText(accountName || name);
     const body = cleanReviewText(content);
     if (rating < 1 || rating > 5) value.rating = 'Vui lòng chọn số sao từ 1 đến 5.';
@@ -72,18 +69,18 @@ export default function ProductReviews({ model, productName }: { model: ProductR
     else if (body.length > 500) value.content = 'Nội dung tối đa 500 ký tự.';
     return value;
   }
-  function validateField(field: keyof ReviewDraft) {
+  function validateField(field) {
     setErrors((current) => ({ ...current, [field]: validation()[field] }));
   }
-  async function send(event: FormEvent<HTMLFormElement>) {
+  async function send(event) {
     event.preventDefault();
     if (model.pending || model.submitted) return;
     const nextErrors = validation();
     setErrors(nextErrors); setNotice(''); setSubmitError('');
     if (Object.keys(nextErrors).length) {
-      event.currentTarget.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      event.currentTarget.querySelector('[aria-invalid="true"]')?.focus();
       // Focus the first invalid field after React renders its error state.
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('#pd-review-form [aria-invalid="true"] input, #pd-review-form input[aria-invalid="true"], #pd-review-form textarea[aria-invalid="true"]')?.focus());
+      requestAnimationFrame(() => document.querySelector('#pd-review-form [aria-invalid="true"] input, #pd-review-form input[aria-invalid="true"], #pd-review-form textarea[aria-invalid="true"]')?.focus());
       return;
     }
     try {
@@ -95,7 +92,7 @@ export default function ProductReviews({ model, productName }: { model: ProductR
       setFormOpen(false);
     } catch (error) { setSubmitError(error instanceof Error ? error.message : 'Chưa thể lưu đánh giá. Vui lòng thử lại.'); }
   }
-  async function helpful(id: string) {
+  async function helpful(id) {
     setActionError('');
     try { await model.helpful(id); }
     catch (error) { setActionError(error instanceof Error ? error.message : 'Chưa thể lưu lượt hữu ích.'); }
@@ -142,7 +139,7 @@ export default function ProductReviews({ model, productName }: { model: ProductR
       <div className="pd-review-list-heading">
         <h3>{filter ? `Đánh giá ${filter} sao` : 'Tất cả đánh giá'} <span>({list.length})</span></h3>
         <label>Sắp xếp
-          <select value={sort} onChange={(event) => { setSort(event.target.value as Sort); setLimit(5); }}>
+          <select value={sort} onChange={(event) => { setSort(event.target.value); setLimit(5); }}>
             <option value="newest">Mới nhất</option><option value="oldest">Cũ nhất</option>
             <option value="highest">Sao cao nhất</option><option value="lowest">Sao thấp nhất</option><option value="helpful">Hữu ích nhất</option>
           </select>

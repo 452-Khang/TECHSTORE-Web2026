@@ -1,18 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import ProductDescription from '../components/product-detail/ProductDescription.js';
-import ProductGallery from '../components/product-detail/ProductGallery.js';
-import ProductInfo from '../components/product-detail/ProductInfo.js';
-import ProductSpecifications from '../components/product-detail/ProductSpecifications.js';
-import ProductPurchaseActions from '../components/product-detail/ProductPurchaseActions.js';
-import ProductRelated from '../components/product-detail/ProductRelated.js';
-import ProductReviews from '../components/product-detail/ProductReviews.js';
+import ProductDescription from '../components/product-detail/ProductDescription.jsx';
+import ProductGallery from '../components/product-detail/ProductGallery.jsx';
+import ProductInfo from '../components/product-detail/ProductInfo.jsx';
+import ProductSpecifications from '../components/product-detail/ProductSpecifications.jsx';
+import ProductPurchaseActions from '../components/product-detail/ProductPurchaseActions.jsx';
+import ProductRelated from '../components/product-detail/ProductRelated.jsx';
+import ProductReviews from '../components/product-detail/ProductReviews.jsx';
 import { useProductReviews } from '../components/product-detail/useProductReviews.js';
-import type {
-  ProductDetailData,
-  ProductFeedback,
-  PurchaseAction,
-} from '../components/product-detail/productDetailTypes.js';
 import { formatDetailPrice, isRecord, productDescriptionText } from '../components/product-detail/productDetailUtils.js';
 import { paths } from '../config/storefront.js';
 import { ProductService } from '../services/ProductService.js';
@@ -20,27 +15,21 @@ import { useAuthSession } from '../services/authSession.js';
 import { useAddToCart } from '../services/useAddToCart.js';
 import './product-detail.css';
 
-type LoadState =
-  | { status: 'loading'; slug: string }
-  | { status: 'empty'; slug: string }
-  | { status: 'error'; slug: string; message: string }
-  | { status: 'success'; slug: string; product: ProductDetailData };
-
-function isProductId(value: unknown): value is string | number {
+function isProductId(value) {
   return (typeof value === 'string' && value.trim() !== '')
     || (typeof value === 'number' && Number.isSafeInteger(value) && value > 0);
 }
 
-function normalizeProduct(value: unknown): ProductDetailData | null {
+function normalizeProduct(value) {
   if (!isRecord(value) || !isProductId(value.id)
     || typeof value.name !== 'string' || !value.name.trim()
     || typeof value.price !== 'number' || !Number.isFinite(value.price) || value.price < 0) {
     return null;
   }
 
-  const imageList: unknown[] = Array.isArray(value.images) ? value.images : [];
+  const imageList = Array.isArray(value.images) ? value.images : [];
   const image = [value.image, value.thumbnail, imageList[0]].find(
-    (candidate): candidate is string => typeof candidate === 'string' && candidate.trim() !== '',
+    (candidate) => typeof candidate === 'string' && candidate.trim() !== '',
   ) ?? '';
   const stockValue = value.stock ?? value.stockQuantity;
 
@@ -63,8 +52,8 @@ function normalizeProduct(value: unknown): ProductDetailData | null {
   };
 }
 
-function setMetaContent(attribute: 'name' | 'property', key: string, content: string): () => void {
-  const existing = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
+function setMetaContent(attribute, key, content) {
+  const existing = document.head.querySelector(`meta[${attribute}="${key}"]`);
   const previousContent = existing?.getAttribute('content') ?? null;
   const element = existing ?? document.createElement('meta');
 
@@ -85,8 +74,8 @@ function setMetaContent(attribute: 'name' | 'property', key: string, content: st
   };
 }
 
-function setCanonicalUrl(href: string): () => void {
-  const existing = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+function setCanonicalUrl(href) {
+  const existing = document.head.querySelector('link[rel="canonical"]');
   const previousHref = existing?.getAttribute('href') ?? null;
   const element = existing ?? document.createElement('link');
 
@@ -107,7 +96,7 @@ function setCanonicalUrl(href: string): () => void {
   };
 }
 
-function useProductSeo(product: ProductDetailData | null): void {
+function useProductSeo(product) {
   useEffect(() => {
     const previousTitle = document.title;
     document.title = product ? `${product.name} | TECHSTORE` : 'Sản phẩm | TECHSTORE';
@@ -155,13 +144,13 @@ function ProductDetailSkeleton() {
   );
 }
 
-function ProductDetailContent({ product, categoryId }: { product: ProductDetailData; categoryId: string }) {
+function ProductDetailContent({ product, categoryId }) {
   const reviews = useProductReviews(product.slug);
   const navigate = useNavigate();
-  const session: unknown = useAuthSession();
+  const session = useAuthSession();
   const addToCart = useAddToCart();
-  const [pendingAction, setPendingAction] = useState<PurchaseAction | null>(null);
-  const [feedback, setFeedback] = useState<ProductFeedback | null>(null);
+  const [pendingAction, setPendingAction] = useState(null);
+  const [feedback, setFeedback] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   useEffect(() => {
@@ -170,7 +159,7 @@ function ProductDetailContent({ product, categoryId }: { product: ProductDetailD
     return () => window.clearTimeout(timer);
   }, [added]);
 
-  function changeQuantity(value: number) {
+  function changeQuantity(value) {
     const maximum = Math.max(1, Math.min(product.stock ?? 99, 99));
     setQuantity(Number.isFinite(value) ? Math.max(1, Math.min(maximum, Math.trunc(value))) : 1);
   }
@@ -180,7 +169,7 @@ function ProductDetailContent({ product, categoryId }: { product: ProductDetailD
   );
   const outOfStock = product.stock === 0;
 
-  async function purchase(action: PurchaseAction): Promise<void> {
+  async function purchase(action) {
     if (!isRecord(session) || typeof session.token !== 'string' || !session.token.trim()) {
       navigate(paths.login, {
         state: { returnTo: `${paths.products}/${encodeURIComponent(product.slug)}` },
@@ -195,7 +184,7 @@ function ProductDetailContent({ product, categoryId }: { product: ProductDetailD
     setAdded(false);
 
     try {
-      const result: unknown = await addToCart(product.id, quantity);
+      const result = await addToCart(product.id, quantity);
       if (!isRecord(result) || result.ok !== true) {
         if (isRecord(result) && result.requireLogin === true) return;
         const message = isRecord(result) && typeof result.message === 'string' && result.message.trim()
@@ -211,7 +200,7 @@ function ProductDetailContent({ product, categoryId }: { product: ProductDetailD
       }
       setFeedback({ type: 'success', message: 'Đã thêm sản phẩm vào giỏ hàng.' });
       setAdded(true);
-    } catch (error: unknown) {
+    } catch (error) {
       setFeedback({
         type: 'error',
         message: error instanceof Error ? error.message : 'Không thể thêm sản phẩm vào giỏ hàng.',
@@ -270,7 +259,7 @@ export default function ProductDetailPage() {
   const { slug } = useParams();
   const [attempt, setAttempt] = useState(0);
   const [relatedCategoryId, setRelatedCategoryId] = useState('');
-  const [state, setState] = useState<LoadState>({ status: 'loading', slug: slug ?? '' });
+  const [state, setState] = useState({ status: 'loading', slug: slug ?? '' });
 
   useEffect(() => {
     if (!slug) {
@@ -281,14 +270,14 @@ export default function ProductDetailPage() {
     const controller = new AbortController();
     setRelatedCategoryId('');
     setState({ status: 'loading', slug });
-    ProductService.getProductBySlug(slug, { signal: controller.signal }).then((data: unknown) => {
+    ProductService.getProductBySlug(slug, { signal: controller.signal }).then((data) => {
       if (controller.signal.aborted) return;
       const product = normalizeProduct(data);
       if (product && isRecord(data) && (typeof data.categoryId === 'string' || typeof data.categoryId === 'number')) {
         setRelatedCategoryId(String(data.categoryId));
       }
       setState(product ? { status: 'success', slug, product } : { status: 'empty', slug });
-    }).catch((error: unknown) => {
+    }).catch((error) => {
       if (controller.signal.aborted) return;
       setState({
         status: 'error',
@@ -300,7 +289,7 @@ export default function ProductDetailPage() {
     return () => controller.abort();
   }, [slug, attempt]);
 
-  const currentState: LoadState = state.slug === (slug ?? '')
+  const currentState = state.slug === (slug ?? '')
     ? state
     : slug ? { status: 'loading', slug } : { status: 'empty', slug: '' };
   const product = currentState.status === 'success' ? currentState.product : null;

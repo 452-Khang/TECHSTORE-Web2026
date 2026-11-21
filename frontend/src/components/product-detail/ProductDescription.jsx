@@ -1,11 +1,7 @@
 import { useMemo } from 'react';
 import { productDescriptionText, sanitizeProductDescription } from './productDetailUtils.js';
 
-type ProductDescriptionProps = {
-  description?: string;
-};
-
-export default function ProductDescription({ description }: ProductDescriptionProps) {
+export default function ProductDescription({ description }) {
   const content = useMemo(() => {
     const rawDescription = description ?? '';
     return {

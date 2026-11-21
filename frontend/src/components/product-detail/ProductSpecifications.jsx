@@ -1,12 +1,8 @@
 import { formatSpecification, specificationLabel } from './productDetailUtils.js';
 
-type ProductSpecificationsProps = {
-  specifications?: Record<string, unknown>;
-};
-
-export default function ProductSpecifications({ specifications }: ProductSpecificationsProps) {
+export default function ProductSpecifications({ specifications }) {
   const entries = Object.entries(specifications ?? {})
-    .map(([name, value]) => [name.trim(), formatSpecification(value)] as const)
+    .map(([name, value]) => [name.trim(), formatSpecification(value)])
     .filter(([name, value]) => name !== '' && value !== '');
 
   if (entries.length === 0) return null;

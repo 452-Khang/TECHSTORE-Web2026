@@ -2,20 +2,20 @@ import DOMPurify from 'dompurify';
 
 const descriptionTagsToRemove = ['img', 'picture', 'video', 'audio', 'iframe', 'object', 'embed'];
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function sanitizeProductDescription(value: string): string {
+export function sanitizeProductDescription(value) {
   return DOMPurify.sanitize(value, { FORBID_TAGS: descriptionTagsToRemove });
 }
 
-export function productDescriptionText(value: string): string {
+export function productDescriptionText(value) {
   const safeHtml = sanitizeProductDescription(value);
   return new DOMParser().parseFromString(safeHtml, 'text/html').body.textContent?.trim() ?? '';
 }
 
-export function formatSpecification(value: unknown): string {
+export function formatSpecification(value) {
   if (typeof value === 'string') return value.trim();
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (Array.isArray(value)) return value.map(formatSpecification).filter(Boolean).join(', ');
@@ -23,7 +23,7 @@ export function formatSpecification(value: unknown): string {
   return '';
 }
 
-const specificationLabels: Record<string, string> = {
+const specificationLabels = {
   man_hinh: 'Màn hình', chip: 'Chip', cpu: 'Bộ vi xử lý', ram: 'RAM',
   bo_nho: 'Bộ nhớ', bo_nho_trong: 'Bộ nhớ trong', camera: 'Camera', pin: 'Pin',
   dung_luong_pin: 'Dung lượng pin', he_dieu_hanh: 'Hệ điều hành',
@@ -34,13 +34,13 @@ const specificationLabels: Record<string, string> = {
   o_cung: 'Ổ cứng', card_do_hoa: 'Card đồ họa', gpu: 'GPU',
 };
 
-export function specificationLabel(key: string): string {
+export function specificationLabel(key) {
   const normalized = key.trim().toLocaleLowerCase('vi-VN');
   return specificationLabels[normalized] ?? key.trim().replace(/[_-]+/g, ' ')
     .replace(/(^|\s)\S/g, (letter) => letter.toLocaleUpperCase('vi-VN'));
 }
 
-export function formatDetailPrice(value: number): string {
+export function formatDetailPrice(value) {
   return new Intl.NumberFormat('vi-VN', {
     style: 'currency', currency: 'VND', maximumFractionDigits: 0,
   }).format(value);

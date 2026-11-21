@@ -45,5 +45,4 @@
  - Luồng phụ / Ngoại lệ (Alternative / Exception Flows):
     1. E1 - Tệp ảnh vượt quá dung lượng hoặc sai định dạng: Hệ thống báo lỗi "Ảnh đại diện phải thuộc định dạng JPG/PNG và dung lượng không vượt quá 2MB".   
     2. E2 - Giá bán hoặc Tồn kho âm: Hệ thống chặn lưu và thông báo "Giá bán và số lượng tồn kho phải lớn hơn hoặc bằng 0"..
-    ![Sơ đồ use case](images/use-case-diagram.png)
-    
+    [Sơ đồ use case tổng quan (PDF)](TechStore_UseCase_TongQuan_Include_Extend.pdf)
