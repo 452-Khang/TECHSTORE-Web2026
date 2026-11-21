@@ -1,9 +1,9 @@
-import type { ProductDetailData, ProductFeedback, PurchaseAction } from './productDetailTypes.js';
+
 import StoreIcon from '../StoreIcon.jsx';
-import ProductPurchaseActions from './ProductPurchaseActions.js';
+import ProductPurchaseActions from './ProductPurchaseActions.jsx';
 import { formatDetailPrice as formatPrice } from './productDetailUtils.js';
-import ReviewStars from './ReviewStars.js';
-import type { ProductReview } from './reviewService.js';
+import ReviewStars from './ReviewStars.jsx';
+
 import { scrollToReviews } from './useProductReviews.js';
 
 const policies = [
@@ -12,20 +12,6 @@ const policies = [
   { icon: 'warranty', title: 'Đổi trả trong 7 ngày', description: 'Theo điều kiện đổi trả' },
   { icon: 'support', title: 'Hỗ trợ 24/7', description: 'Đồng hành cùng bạn' },
 ];
-
-type ProductInfoProps = {
-  product: ProductDetailData;
-  shortDescription: string;
-  pendingAction: PurchaseAction | null;
-  feedback: ProductFeedback | null;
-  onAddToCart: () => void;
-  onBuyNow: () => void;
-  onViewCart: () => void;
-  quantity: number;
-  added: boolean;
-  onQuantityChange: (quantity: number) => void;
-  reviews: ProductReview[];
-};
 
 export default function ProductInfo({
   product,
@@ -39,7 +25,7 @@ export default function ProductInfo({
   added,
   onQuantityChange,
   reviews,
-}: ProductInfoProps) {
+}) {
   const hasDiscount = product.originalPrice !== undefined && product.originalPrice > product.price;
   const savingsPercent = hasDiscount && product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)

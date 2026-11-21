@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadReviews, reviewStorageKey, submitReview, toggleHelpful } from './reviewService.js';
-import type { ReviewDraft, ReviewState } from './reviewService.js';
 
-export function useProductReviews(slug: string) {
-  const [state, setState] = useState<ReviewState>({ reviews: [], submitted: false, helpfulIds: [] });
+export function useProductReviews(slug) {
+  const [state, setState] = useState({ reviews: [], submitted: false, helpfulIds: [] });
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -11,12 +10,12 @@ export function useProductReviews(slug: string) {
   useEffect(() => {
     let active = true;
     void loadReviews(slug).then((value) => { if (active) { setState(value); setLoading(false); } });
-    const refresh = (event: StorageEvent) => { if (event.key === reviewStorageKey(slug) || event.key === null) void reload(); };
+    const refresh = (event) => { if (event.key === reviewStorageKey(slug) || event.key === null) void reload(); };
     window.addEventListener('storage', refresh);
     return () => { active = false; window.removeEventListener('storage', refresh); };
   }, [slug, reload]);
 
-  async function mutate(action: () => Promise<ReviewState>) {
+  async function mutate(action) {
     if (busy.current) throw new Error('Đang lưu, vui lòng chờ một chút.');
     busy.current = true;
     setPending(true);
@@ -24,15 +23,13 @@ export function useProductReviews(slug: string) {
     finally { busy.current = false; setPending(false); }
   }
   return { ...state, loading, pending, reload,
-    submit: (draft: ReviewDraft) => mutate(() => submitReview(slug, draft)),
-    helpful: (id: string) => mutate(() => toggleHelpful(slug, id)) };
+    submit: (draft) => mutate(() => submitReview(slug, draft)),
+    helpful: (id) => mutate(() => toggleHelpful(slug, id)) };
 }
-
-export type ProductReviewsModel = ReturnType<typeof useProductReviews>;
 
 export function scrollToReviews(id = 'danh-gia') {
   const target = document.getElementById(id);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-  if (id === 'pd-review-form') target?.querySelector<HTMLElement>('input:not([disabled]), textarea')?.focus({ preventScroll: true });
+  if (id === 'pd-review-form') target?.querySelector('input:not([disabled]), textarea')?.focus({ preventScroll: true });
 }

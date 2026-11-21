@@ -2,21 +2,20 @@ import { useId, useState } from 'react';
 
 export const ratingLabels = ['Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Tuyệt vời'];
 
-export function ReviewStarIcon({ className = '' }: { className?: string }) {
+export function ReviewStarIcon({ className = '' }) {
   return <svg className={`pd-star-icon ${className}`} viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.2-5.7-3-5.7 3 1.1-6.2-4.5-4.4 6.3-.9L12 3Z" />
   </svg>;
 }
 
-function Star({ fill }: { fill: number }) {
+function Star({ fill }) {
   return <span className="pd-review-star" aria-hidden="true"><ReviewStarIcon />
     <span style={{ width: `${Math.max(0, Math.min(1, fill)) * 100}%` }}><ReviewStarIcon /></span>
   </span>;
 }
 
-type Props = { value: number; onChange?: (value: number) => void; disabled?: boolean; invalid?: boolean };
-export default function ReviewStars({ value, onChange, disabled, invalid }: Props) {
+export default function ReviewStars({ value, onChange, disabled, invalid }) {
   const id = useId();
   const [hovered, setHovered] = useState(0);
   if (!onChange) return <span className="pd-review-stars" role="img" aria-label={`${value.toFixed(1)} trên 5 sao`}>

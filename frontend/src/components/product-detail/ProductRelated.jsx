@@ -5,10 +5,8 @@ import StoreIcon from '../StoreIcon.jsx';
 import { ProductService } from '../../services/ProductService.js';
 import { paths } from '../../config/storefront.js';
 
-type RelatedItem = Awaited<ReturnType<typeof ProductService.search>>['items'][number];
-
-export default function ProductRelated({ categoryId, productId }: { categoryId: string; productId: string | number }) {
-  const [items, setItems] = useState<RelatedItem[]>([]);
+export default function ProductRelated({ categoryId, productId }) {
+  const [items, setItems] = useState([]);
   useEffect(() => {
     setItems([]);
     if (!categoryId) return;
@@ -17,7 +15,7 @@ export default function ProductRelated({ categoryId, productId }: { categoryId: 
     ProductService.search('', categoryId, '', '', 'newest', 1, options)
       .then((result) => {
         if (!controller.signal.aborted) {
-          setItems(result.items.filter((item: RelatedItem) => String(item.id) !== String(productId)).slice(0, 4));
+          setItems(result.items.filter((item) => String(item.id) !== String(productId)).slice(0, 4));
         }
       }).catch(() => { /* Related products are optional; purchasing remains available. */ });
     return () => controller.abort();

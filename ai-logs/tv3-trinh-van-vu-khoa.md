@@ -254,3 +254,14 @@
 - Kiểm chứng trước đó: 49 test frontend và 93 test backend đạt trong working tree hiện tại; typecheck/build, 15 nhóm catalog Chrome và kiểm tra SQL Server tạm ở AI-15 đạt. Server BE/FE đã dừng theo yêu cầu; không khởi động lại để commit/push.
 - Git: Commit chứa mục nhật ký này dùng `feat(TM-06): hoan thien gio hang va dat hang COD`, trailer `AI-assisted: Codex (OpenAI) [AI-15, AI-16]`.
 - Kiểm chứng đúng nội dung stage: Xuất index sang snapshot tạm riêng, dùng dependency hiện có; 47 test frontend, typecheck/build và 93 test backend đạt. Hai test đánh giá sản phẩm còn ở working tree không được tính vào bộ code của commit. Không khởi động server hoặc ghi CSDL trong lần kiểm tra snapshot này.
+
+
+### [AI-17] Chuyển frontend sang JavaScript/JSX và cập nhật lược đồ use case
+
+- Ngày / Người dùng: 2026-11-21 / Trịnh Văn Vũ Khoa — TV3.
+- Yêu cầu: Chuyển toàn bộ TypeScript trong frontend sang JS/JSX; commit và push frontend cùng lược đồ use case lên GitHub.
+- Frontend: Chuyển component sang `.jsx`, hook và tiện ích sang `.js`; cập nhật import, bỏ module chỉ chứa kiểu, tsconfig và dependency TypeScript; cập nhật README. Service đánh giá dùng JavaScript với chú thích JSDoc.
+- Use case: Thay ảnh PNG đã xóa bằng PDF tổng quan Include/Extend do người dùng cung cấp; cập nhật liên kết trong docs/use-case.md.
+- Kiểm chứng: Đối chiếu kết quả biên dịch để xác nhận logic tương đương khi chuyển 12 file; rà soát 320 import và không còn file TS/TSX trong src; npm test đạt 47/47, npm run build thành công; build còn cảnh báo kích thước bundle. Không chạy kiểm thử trình duyệt trong phiên này.
+- Git: Nhánh riêng `refactor/frontend-js-usecase-20261121` từ develop; không đưa .DS_Store ngoài phạm vi vào commit; không force-push hoặc merge.
+- Trailer commit: `AI-assisted: Codex (OpenAI) [AI-17]`.

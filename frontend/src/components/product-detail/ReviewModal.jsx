@@ -1,17 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+
 import { createPortal } from 'react-dom';
 import StoreIcon from '../StoreIcon.jsx';
-
-type Props = {
-  open: boolean;
-  productName: string;
-  dirty: boolean;
-  pending: boolean;
-  onClose: () => void;
-  onDiscard: () => void;
-  children: (requestClose: () => void) => ReactNode;
-};
 
 export function ReviewWriteIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
@@ -20,9 +10,9 @@ export function ReviewWriteIcon() {
   </svg>;
 }
 
-export default function ReviewModal({ open, productName, dirty, pending, onClose, onDiscard, children }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const beforeConfirm = useRef<HTMLElement | null>(null);
+export default function ReviewModal({ open, productName, dirty, pending, onClose, onDiscard, children }) {
+  const dialogRef = useRef(null);
+  const beforeConfirm = useRef(null);
   const pointerOutside = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
@@ -44,7 +34,7 @@ export default function ReviewModal({ open, productName, dirty, pending, onClose
     if (gap) body.style.paddingRight = `${padding + gap}px`;
     // Native modal semantics make the rest of the document inert, including the mobile purchase bar.
     dialog.showModal();
-    dialog.querySelector<HTMLInputElement>('.pd-review-rating input:checked, .pd-review-rating input')?.focus({ preventScroll: true });
+    dialog.querySelector('.pd-review-rating input:checked, .pd-review-rating input')?.focus({ preventScroll: true });
     return () => {
       dialog.close();
       body.style.overflow = previousOverflow;
@@ -54,7 +44,7 @@ export default function ReviewModal({ open, productName, dirty, pending, onClose
   }, [open]);
 
   useLayoutEffect(() => {
-    if (confirmDiscard) dialogRef.current?.querySelector<HTMLElement>('[data-review-continue]')?.focus();
+    if (confirmDiscard) dialogRef.current?.querySelector('[data-review-continue]')?.focus();
   }, [confirmDiscard]);
 
   function requestClose() {
@@ -79,7 +69,7 @@ export default function ReviewModal({ open, productName, dirty, pending, onClose
       onKeyDown={(event) => {
         if (event.key === 'Escape') { event.preventDefault(); requestClose(); return; }
         if (event.key !== 'Tab') return;
-        const elements = [...event.currentTarget.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex="0"]')]
+        const elements = [...event.currentTarget.querySelectorAll('button, input, textarea, select, a[href], [tabindex="0"]')]
           .filter((element) => !element.matches(':disabled') && element.getClientRects().length > 0);
         const first = elements[0];
         const last = elements[elements.length - 1];
@@ -99,7 +89,7 @@ export default function ReviewModal({ open, productName, dirty, pending, onClose
             requestAnimationFrame(() => {
               const target = beforeConfirm.current;
               if (target?.isConnected) target.focus();
-              else dialogRef.current?.querySelector<HTMLElement>('.pd-review-rating input')?.focus();
+              else dialogRef.current?.querySelector('.pd-review-rating input')?.focus();
             });
           }}>Tiếp tục viết</button>
           <button type="button" className="pd-review-submit" onClick={() => { setConfirmDiscard(false); onDiscard(); }}>Bỏ</button>

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import StoreIcon from '../StoreIcon.jsx';
-import type { ProductDetailData } from './productDetailTypes.js';
 
-export default function ProductGallery({ product }: { product: ProductDetailData }) {
+export default function ProductGallery({ product }) {
   const images = [...new Set([product.image, product.thumbnail, ...(product.images ?? [])]
-    .map((image) => image?.trim()).filter((image): image is string => Boolean(image)))];
+    .map((image) => image?.trim()).filter((image) => Boolean(image)))];
   const [selected, setSelected] = useState(0);
-  const [failedImages, setFailedImages] = useState<string[]>([]);
+  const [failedImages, setFailedImages] = useState([]);
   const image = images[selected] ?? '';
   const failed = failedImages.includes(image);
 
