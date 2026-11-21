@@ -5,7 +5,7 @@
 
 | Mục          | Nội dung                                                              |
 | ------------ | --------------------------------------------------------------------- |
-| Nhóm         | 03 – Đề tài: A. Thương mại điện tử (Website bán đồ điện tử, COD)      |
+| Nhóm         | 01 – Đề tài: A. Thương mại điện tử (Website bán đồ điện tử, COD)      |
 | Thời gian    | Thứ 4, 18/11/2026, 20:00 – 20:30 (Họp online giữa tuần – Sprint S3)   |
 | Địa điểm     | Họp trực tuyến qua Discord / Google Meet                              |
 | Chủ trì      | TV1 – Lê Đức Tiến (Trưởng nhóm / PM / Scrum Master)                   |
