@@ -1,62 +1,112 @@
-import { Link } from 'react-router-dom';
-import ImagePlaceholder from '../components/ImagePlaceholder.jsx';
+import { Fragment } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import StoreIcon from '../components/StoreIcon.jsx';
 import ProductSection from '../components/products/ProductSection.jsx';
-import { categories, categoryPath, paths } from '../config/storefront.js';
-import { mockProducts } from '../data/mockProducts.js';
+import { paths } from '../config/storefront.js';
+import { catalogPathForHomeCategory, homeCategoryIcon, homeCategoryRole, isMainHomeCategory } from '../data/homeCatalog.js';
+import { useHomeCatalog } from '../services/useHomeCatalog.js';
+import { heroProducts } from '../services/productPresentation.js';
+import HomeCatalogStatus from '../components/products/HomeCatalogStatus.jsx';
+import HomeCategoryView from './HomeCategoryView.jsx';
+import HomeHero from '../components/HomeHero.jsx';
+import AdvertisementBanners from '../components/AdvertisementBanners.jsx';
+import BrandMarquee from '../components/BrandMarquee.jsx';
+import StoreCommitments from '../components/StoreCommitments.jsx';
+import './home.css';
+import laptopCategoryImage from '../assets/category/latop.png';
+import phoneCategoryImage from '../assets/category/dienthoai.png';
+import headphonesCategoryImage from '../assets/category/tainghe.png';
+import accessoriesCategoryImage from '../assets/category/phu_kien.jpg';
+import storageCategoryImage from '../assets/category/luu_tru.jpg';
 
-// TM-01 ngày 3: dữ liệu giả ở frontend, thay bằng dữ liệu API khi tích hợp.
-const newProducts = [...mockProducts]
-  .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
-  .slice(0, 4);
+const categoryImages = {
+  laptop: laptopCategoryImage,
+  'dien-thoai': phoneCategoryImage,
+  'tai-nghe': headphonesCategoryImage,
+  'phu-kien': accessoriesCategoryImage,
+  'luu-tru': storageCategoryImage,
+  'o-cung': storageCategoryImage,
+};
 
 export default function HomePage() {
-  return (
-    <div className="store-container home-page">
-      <section className="hero-section" aria-labelledby="hero-title">
-        <p className="hero-eyebrow">GỢI Ý CÔNG NGHỆ CHO BẠN</p>
-        <div className="hero-banner">
-          <div className="hero-copy">
-            <h1 id="hero-title">NÂNG CẤP GÓC LÀM VIỆC</h1>
-            <p className="hero-description">Laptop, tai nghe và phụ kiện mới nhất</p>
-            <p className="hero-note">Ưu đãi dành cho sinh viên &amp; người đi làm</p>
-            <Link className="primary-button" to={paths.products}>
-              Khám phá sản phẩm <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-          <ImagePlaceholder className="campaign-placeholder" label="BANNER CHIẾN DỊCH" />
-        </div>
-      </section>
+  const [params] = useSearchParams();
+  const categorySlug = params.get('danhMuc');
+  const catalog = useHomeCatalog({ includeNewest: categorySlug === null });
+  const { categories, newestProducts, discountedProducts, bestSellingProducts, maximumDiscountPercent } = catalog;
+  if (categorySlug !== null) return <HomeCategoryView slug={categorySlug} catalog={catalog} />;
 
-      <section className="featured-categories" aria-labelledby="categories-title">
-        <h2 id="categories-title" className="section-title">DANH MỤC NỔI BẬT</h2>
-        <ul className="featured-category-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-          {categories.map((category) => (
-            <li key={category.slug}>
-              <Link className="category-card" to={categoryPath(category.slug)}>
-                <span className="category-symbol" aria-hidden="true">{category.symbol}</span>
-                <span>{category.label}</span>
-              </Link>
-            </li>
+  const mainCategories = categories.filter(isMainHomeCategory)
+    .sort((a, b) => ['laptop', 'dien-thoai'].indexOf(homeCategoryRole(a)) - ['laptop', 'dien-thoai'].indexOf(homeCategoryRole(b)));
+  const otherCategories = categories.filter((category) => !isMainHomeCategory(category));
+  const featuredCategories = categories.filter((category) => !/^(chuot|ban-phim|sac)(-|$)/.test(homeCategoryRole(category)));
+  const featuredBrands = (
+    <section className="featured-brands home-section" aria-labelledby="brands-title">
+      <h2 id="brands-title" className="section-title section-title-marked">THƯƠNG HIỆU NỔI BẬT</h2>
+      <BrandMarquee />
+    </section>
+  );
+
+  return (
+    <>
+      <HomeHero products={heroProducts(discountedProducts, newestProducts)} maximumDiscountPercent={maximumDiscountPercent} />
+      <div className="store-container home-page home-page-after-hero">
+      <HomeCatalogStatus {...catalog} empty={newestProducts.length === 0} />
+      {discountedProducts.length > 0 && <ProductSection id="giam-gia" title="FLASH SALE" description="Ưu đãi chọn lọc dành cho bạn" products={discountedProducts} viewAllTo={`${paths.products}?sort=discount-desc`} actionLabel="Mua ngay" maxRows={1} />}
+
+      {featuredCategories.length > 0 && <section className="featured-categories" aria-label="Danh mục sản phẩm">
+        <ul className="featured-category-grid">
+          {featuredCategories.map((category) => (
+            <li key={category.id}><Link className="category-card" to={catalogPathForHomeCategory(category)}>
+              <span className="category-symbol">
+                {categoryImages[homeCategoryRole(category)] ? (
+                  <img className={`category-image${homeCategoryRole(category) === 'laptop' ? ' category-image-laptop' : ''}`} src={categoryImages[homeCategoryRole(category)]} alt="" loading="lazy" decoding="async" />
+                ) : <StoreIcon name={homeCategoryIcon(category)} size={50} />}
+              </span><span>{category.name}</span>
+            </Link></li>
           ))}
         </ul>
-      </section>
+      </section>}
 
-      <ProductSection
-        id="san-pham-moi"
-        title="SẢN PHẨM MỚI"
-        products={newProducts}
-        viewAllTo={paths.products}
-      />
+      {bestSellingProducts.length > 0 && <ProductSection id="ban-chay" title="SẢN PHẨM BÁN CHẠY" products={bestSellingProducts} viewAllTo={`${paths.products}?sort=best-selling`} actionLabel="Mua ngay" maxRows={1} />}
+      {newestProducts.length > 0 && <ProductSection
+        id="san-pham-moi-nhat"
+        title="SẢN PHẨM MỚI NHẤT"
+        products={newestProducts}
+        viewAllTo={`${paths.products}?sort=newest`}
+        actionLabel="Mua ngay"
+        maxRows={1}
+      />}
+      <AdvertisementBanners />
 
-      {categories.map((category) => (
+      {mainCategories.map((category) => (
         <ProductSection
-          key={category.slug}
-          id={`san-pham-${category.slug}`}
-          title={category.label.toLocaleUpperCase('vi-VN')}
-          products={mockProducts.filter((product) => product.categorySlug === category.slug)}
-          viewAllTo={categoryPath(category.slug)}
+          key={category.id}
+          id={`danh-muc-${category.slug}`}
+          title={category.name.toLocaleUpperCase('vi-VN')}
+          products={category.products}
+          maxRows={1}
+          viewAllTo={catalogPathForHomeCategory(category)}
+          actionLabel="Mua ngay"
         />
       ))}
-    </div>
+
+      {!otherCategories.some((category) => homeCategoryRole(category) === 'tai-nghe') && featuredBrands}
+      {otherCategories.map((category) => (
+        <Fragment key={category.id}>
+        {homeCategoryRole(category) === 'tai-nghe' && featuredBrands}
+        <ProductSection
+          id={`danh-muc-${category.slug}`}
+          title={category.name.toLocaleUpperCase('vi-VN')}
+          products={category.products}
+          maxRows={1}
+          viewAllTo={catalogPathForHomeCategory(category)}
+          actionLabel="Mua ngay"
+        />
+        </Fragment>
+      ))}
+
+      <StoreCommitments />
+      </div>
+    </>
   );
 }

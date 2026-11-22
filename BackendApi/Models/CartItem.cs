@@ -17,7 +17,7 @@ public class CartItem
     public User? User { get; set; }
 
     [Column("product_id")]
-    public int ProductId { get; set; }
+    public long ProductId { get; set; }
 
     [ForeignKey(nameof(ProductId))]
     public Product? Product { get; set; }

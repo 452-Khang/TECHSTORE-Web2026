@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using BackendApi.DTOs;
 using BackendApi.Services;
 using Microsoft.AspNetCore.Antiforgery;
@@ -67,6 +68,7 @@ namespace BackendApi.Controllers
                     result.Data.FullName,
                     result.Data.Email,
                     result.Data.Phone,
+                    result.Data.Address,
                     result.Data.Role,
                     result.Data.CreatedAt
                 }
@@ -113,6 +115,80 @@ namespace BackendApi.Controllers
                 message = "Chào mừng Admin đến với trang quản trị /admin!",
                 adminName = User.Identity?.Name
             });
+        }
+
+        // 5. LẤY THÔNG TIN TÀI KHOẢN ĐÃ ĐĂNG NHẬP
+        [Authorize]
+        [HttpGet("profile")]
+        public async Task<IActionResult> GetProfile()
+        {
+            if (!TryGetUserId(out var userId)) return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
+            var result = await _authService.GetProfileAsync(userId);
+            if (!result.Success) return NotFound(new { success = false, message = result.Message });
+            return Ok(new { success = true, user = result.Data });
+        }
+
+        // 6. CẬP NHẬT THÔNG TIN TÀI KHOẢN
+        [Authorize]
+        [HttpPut("profile")]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState
+                    .Where(x => x.Value?.Errors.Count > 0)
+                    .ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => kvp.Value!.Errors.Select(e => e.ErrorMessage).ToArray()
+                    );
+
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Thông tin hồ sơ chưa hợp lệ.",
+                    errors
+                });
+            }
+
+            if (!TryGetUserId(out var userId)) return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
+            var result = await _authService.UpdateProfileAsync(userId, dto);
+            if (!result.Success) return NotFound(new { success = false, message = result.Message });
+            return Ok(new { success = true, message = result.Message, user = result.Data });
+        }
+
+        // 7. ĐỔI MẬT KHẨU
+        [Authorize]
+        [HttpPost("change-password")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState
+                    .Where(x => x.Value?.Errors.Count > 0)
+                    .ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => kvp.Value!.Errors.Select(e => e.ErrorMessage).ToArray()
+                    );
+
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Thông tin mật khẩu chưa hợp lệ.",
+                    errors
+                });
+            }
+
+            if (!TryGetUserId(out var userId)) return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
+            var result = await _authService.ChangePasswordAsync(userId, dto);
+            if (!result.Success) return BadRequest(new { success = false, message = result.Message });
+            return Ok(new { success = true, message = result.Message });
+        }
+
+        private bool TryGetUserId(out int userId)
+        {
+            var value = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            return int.TryParse(value, out userId);
         }
     }
 }

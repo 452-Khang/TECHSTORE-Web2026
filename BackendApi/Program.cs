@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text;
 using BackendApi.Data;
 using BackendApi.Repositories;
@@ -10,8 +11,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
-Env.TraversePath().Load();
-
+Env.NoClobber().TraversePath().Load();
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING")
@@ -25,7 +25,17 @@ builder.Services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<ICartRepository, CartRepository>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<CatalogService>();
+builder.Services.AddScoped<IMyOrderService, MyOrderService>();
+builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
+builder.Services.AddScoped<AdminUserService>();
 
+// TV4 - TM-12: CRUD san pham + upload anh.
+builder.Services.AddScoped<ProductService>();
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var secretKey = Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]
     ?? "TechStore2026_SuperSecretKey_JwtAuth_Minimum32Chars!");
@@ -49,10 +59,10 @@ builder.Services.AddAuthentication(options =>
         ClockSkew = TimeSpan.Zero
     };
 
-    // Chặn token đã gọi API /api/auth/logout
+    // Chặn token đã đăng xuất và tài khoản bị quản trị viên khóa.
     options.Events = new JwtBearerEvents
     {
-        OnTokenValidated = context =>
+        OnTokenValidated = async context =>
         {
             var jti = context.Principal?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
             var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
@@ -60,8 +70,20 @@ builder.Services.AddAuthentication(options =>
             if (!string.IsNullOrEmpty(jti) && cache.TryGetValue($"revoked_token_{jti}", out _))
             {
                 context.Fail("Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.");
+                return;
             }
-            return Task.CompletedTask;
+
+            var userIdClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                context.Fail("Phiên đăng nhập không hợp lệ.");
+                return;
+            }
+
+            var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+            var user = await users.GetByIdAsync(userId);
+            if (user == null || !user.IsActive || user.Role.Equals("locked", StringComparison.OrdinalIgnoreCase))
+                context.Fail("Tài khoản đã bị khóa hoặc không còn tồn tại.");
         }
     };
 });
@@ -104,6 +126,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Cho phep trinh duyet doc anh da upload tu wwwroot/uploads/products.
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

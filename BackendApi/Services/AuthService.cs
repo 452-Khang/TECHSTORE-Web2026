@@ -60,7 +60,7 @@ namespace BackendApi.Services
                 return (false, "Email hoặc mật khẩu không chính xác.", null);
             }
 
-            if (user.Role.Equals("locked", StringComparison.OrdinalIgnoreCase))
+            if (!user.IsActive || user.Role.Equals("locked", StringComparison.OrdinalIgnoreCase))
             {
                 return (false, "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.", null);
             }
@@ -80,7 +80,9 @@ namespace BackendApi.Services
                     Id = user.Id,
                     FullName = user.FullName,
                     Email = user.Email,
-                    Role = user.Role
+                    Role = user.Role,
+                    Phone = user.Phone,
+                    Address = user.Address
                 }
             };
 
@@ -125,6 +127,77 @@ namespace BackendApi.Services
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        public async Task<(bool Success, string Message, ProfileDto? Data)> GetProfileAsync(int userId)
+        {
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null)
+            {
+                return (false, "Không tìm thấy tài khoản.", null);
+            }
+
+            return (true, "", ToProfileDto(user));
+        }
+
+        public async Task<(bool Success, string Message, ProfileDto? Data)> UpdateProfileAsync(int userId, UpdateProfileDto dto)
+        {
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null)
+            {
+                return (false, "Không tìm thấy tài khoản.", null);
+            }
+
+            user.FullName = dto.FullName.Trim();
+            user.Phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim();
+            user.Address = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim();
+            _userRepository.Update(user);
+            await _userRepository.SaveChangesAsync();
+
+            return (true, "Cập nhật hồ sơ thành công!", ToProfileDto(user));
+        }
+
+        public async Task<(bool Success, string Message)> ChangePasswordAsync(int userId, ChangePasswordDto dto)
+        {
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null)
+            {
+                return (false, "Không tìm thấy tài khoản.");
+            }
+
+            if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+            {
+                return (false, "Mật khẩu hiện tại không chính xác.");
+            }
+
+            if (dto.NewPassword.Length < 8)
+            {
+                return (false, "Mật khẩu mới phải có ít nhất 8 ký tự.");
+            }
+
+            if (dto.NewPassword != dto.ConfirmPassword)
+            {
+                return (false, "Mật khẩu nhập lại không khớp.");
+            }
+
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+            _userRepository.Update(user);
+            await _userRepository.SaveChangesAsync();
+
+            return (true, "Đổi mật khẩu thành công!");
+        }
+
+        private static ProfileDto ToProfileDto(User user)
+        {
+            return new ProfileDto
+            {
+                Id = user.Id,
+                FullName = user.FullName,
+                Email = user.Email,
+                Phone = user.Phone,
+                Address = user.Address,
+                Role = user.Role
+            };
         }
     }
 }

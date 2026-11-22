@@ -1,0 +1,33 @@
+@layer components {
+  .home-page-after-hero .home-products { margin-top: 56px; padding-top: 28px; border-top: 1px solid #eeece7; }
+  .home-page-after-hero .section-title { color: #242424; font-size: 21px; letter-spacing: -.45px; }
+  .home-page-after-hero .section-title-marked::before { display: none; }
+  .home-page-after-hero .view-all { color: #565650; }
+  .home-page-after-hero .view-all:hover { color: #202020; }
+  .home-page-after-hero .product-card { border-color: #e8e7e3; border-radius: 10px; background: white; box-shadow: none; transition: border-color .2s, box-shadow .2s; }
+  .home-page-after-hero .product-card:hover, .home-page-after-hero .product-card:focus-within { border-color: #c5c3bb; box-shadow: 0 5px 18px #20202008; }
+  .home-page-after-hero .product-media, .home-page-after-hero .product-placeholder { background: #f6f5f2; }
+  .home-page-after-hero .product-placeholder { color: #85847d; }
+  .home-page-after-hero .placeholder-symbol { border-color: #b2b0a8; }
+  .home-page-after-hero .placeholder-symbol::after { background: #dedcd5; }
+  .home-page-after-hero .product-price { color: #dc2626; }
+  .home-page-after-hero .product-badge { border-radius: 4px; background: #f5eed9; color: #655225; font-weight: 600; }
+
+  .home-page-after-hero .featured-category-grid { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+  .home-page-after-hero .category-card { min-height: 190px; gap: 16px; border: 0; border-radius: 0; background: transparent; color: #363632; font-size: 16px; }
+  .home-page-after-hero .category-card:hover { background: transparent; }
+  .home-page-after-hero .category-symbol { width: 130px; max-width: 100%; height: 130px; border-radius: 0; background: transparent; color: #54544d; }
+  .home-page-after-hero .category-image { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+  .home-page-after-hero .category-image-laptop { transform: scale(1.3); }
+
+
+  @media (max-width: 1023px) {
+    .home-page-after-hero .featured-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .home-page-after-hero .category-card { min-height: 142px; gap: 12px; font-size: 14px; }
+    .home-page-after-hero .category-symbol { width: 96px; height: 96px; }
+    .home-page-after-hero .home-products { margin-top: 36px; padding-top: 22px; }
+    .home-page-after-hero .section-title { font-size: 18px; }
+  }
+}

@@ -29,10 +29,17 @@ namespace BackendApi.Models
         [Column("phone")]
         public string? Phone { get; set; }
 
+        [MaxLength(255)]
+        [Column("address")]
+        public string? Address { get; set; }
+
         [Required]
         [MaxLength(10)]
         [Column("role")]
         public string Role { get; set; } = "Customer"; // "Customer" (8 ký tự) hoặc "Admin" (5 ký tự)
+
+        [Column("is_active")]
+        public bool IsActive { get; set; } = true;
 
         [Required]
         [Column("created_at", TypeName = "datetime2")]

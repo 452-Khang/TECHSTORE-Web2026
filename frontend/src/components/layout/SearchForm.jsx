@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { paths } from '../../config/storefront.js';
+import StoreIcon from '../StoreIcon.jsx';
 
 export default function SearchForm() {
   const navigate = useNavigate();
@@ -22,9 +23,6 @@ export default function SearchForm() {
   return (
     <form className="search-form" role="search" action={paths.products} onSubmit={handleSubmit}>
       <label className="sr-only" htmlFor="store-search">Tìm kiếm sản phẩm</label>
-      <button className="search-submit" type="submit" aria-label="Tìm kiếm">
-        <span aria-hidden="true">⌕</span>
-      </button>
       <input
         key={`${location.pathname}${location.search}`}
         id="store-search"
@@ -35,6 +33,9 @@ export default function SearchForm() {
         maxLength={120}
         enterKeyHint="search"
       />
+      <button className="search-submit" type="submit" aria-label="Tìm kiếm">
+        <StoreIcon name="search" size={18} />
+      </button>
     </form>
   );
 }

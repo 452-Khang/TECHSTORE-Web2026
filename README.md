@@ -8,7 +8,7 @@ Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện
 Ba phân hệ: Khách vãng lai, Khách hàng, Quản trị.
 
 ## 2. Công nghệ
-ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
+ASP.NET Core API (.NET 11), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
 
 ## 3. Thành viên
 
@@ -16,7 +16,7 @@ ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến tr�
 | --- | ------------------- | -------------- |
 | TV1 | Lê Đức Tiến         | Trưởng nhóm    |
 | TV2 | Lâm Thanh Phúc      | Backend        |
-| TV3 | Trinh Văn Vũ Khoa   | Frontend       |
+| TV3 | Trịnh Văn Vũ Khoa   | Frontend       |
 | TV4 | Tạ Nguyễn Đăng Khoa | Cơ sở dữ liệu  |
 | TV5 | Lê Khang            | Git & kiểm thử |
 
@@ -182,7 +182,7 @@ Các đường dẫn để kiểm tra:
 | `/dang-nhap` | Đăng nhập |
 | `/admin`     | Trang quản trị, cần đăng nhập bằng tài khoản admin hợp lệ |
 
-Trang chủ và danh sách sản phẩm hiện dùng dữ liệu mẫu nên có thể xem khi chưa chạy Backend. Đăng ký, đăng nhập, đăng xuất và xác nhận quyền admin cần Backend và CSDL hoạt động.
+Trang chủ và danh sách sản phẩm lấy dữ liệu qua Backend từ CSDL. Cần chạy Backend và SQL Server để xem sản phẩm, giá bán, đánh giá, số lượng đã bán và thương hiệu hiện có. Khi API lỗi, trang hiển thị thông báo và nút thử lại.
 
 **Bước 2: Chạy cùng Backend để kiểm tra chức năng tài khoản**
 
@@ -233,4 +233,4 @@ Xem [docs/git-rules.md](docs/git-rules.md). Mô hình nhánh: main – develop �
 
 ## 9. Chạy unit test
 
-[Khi có test: `dotnet test`]
+Từ thư mục gốc repository: `dotnet test BackendApi.Tests`

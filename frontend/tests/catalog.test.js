@@ -1,7 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ProductApiError, ProductService } from '../src/services/ProductService.js';
-import { catalogSearchParams, readCatalogQuery, validatePriceRange } from '../src/services/catalogQuery.js';
+import { catalogSearchParams, readCatalogQuery, validateCatalogQuery, validatePriceRange } from '../src/services/catalogQuery.js';
+import { categoryPath } from '../src/config/storefront.js';
+
+test('Submenu filters survive category resolution and pagination, including zero and encoded keywords', () => {
+  const url = new URL(categoryPath('phu-kien', { keyword: 'Cáp sạc & Hub', minPrice: 0, maxPrice: 1000000 }), 'http://localhost');
+  const query = readCatalogQuery(url.searchParams);
+  assert.equal(url.pathname, '/san-pham');
+  assert.equal(query.categorySlug, 'phu-kien');
+  assert.equal(query.keyword, 'Cáp sạc & Hub');
+  assert.equal(query.minPrice, '0');
+  assert.equal(query.maxPrice, '1000000');
+  const next = readCatalogQuery(catalogSearchParams(query, { categoryId: '20', page: 2 }));
+  assert.equal(next.keyword, query.keyword);
+  assert.equal(next.categoryId, '20');
+  assert.equal(next.minPrice, '0');
+  assert.equal(next.maxPrice, '1000000');
+  assert.equal(next.page, 2);
+  const unbounded = new URL(categoryPath('laptop', { minPrice: 30000000 }), 'http://localhost');
+  assert.equal(unbounded.searchParams.has('maxPrice'), false);
+  assert.equal(validatePriceRange(readCatalogQuery(unbounded.searchParams).minPrice, ''), '');
+});
 
 const product = (id) => ({ id, name: `Sản phẩm ${id}`, price: id * 1000, imageUrl: '/images/product.png' });
 const result = (page = 1, totalCount = 25) => ({
@@ -16,13 +36,13 @@ function mockResponse(t, payload, status = 200) {
 test('Search sends encoded filters and requests exactly 12 items from the server', async (t) => {
   const fetch = mockResponse(t, { success: true, data: result(2) });
   const keyword = '  tai nghe & giá=0 #âm thanh  ';
-  const data = await ProductService.search(keyword, 'cat/1', 0, 3000000, 'price-asc', 2);
+  const data = await ProductService.search(keyword, '42', 0, 3000000, 'price-asc', 2);
   assert.equal(fetch.mock.callCount(), 1);
   const [url, options] = fetch.mock.calls[0].arguments;
   const request = new URL(url, 'http://localhost');
   assert.equal(request.pathname, '/api/products');
   assert.deepEqual(Object.fromEntries(request.searchParams), {
-    sort: 'price-asc', page: '2', pageSize: '12', keyword: keyword.trim(), categoryId: 'cat/1', minPrice: '0', maxPrice: '3000000',
+    sort: 'price-asc', page: '2', pageSize: '12', keyword: keyword.trim(), categoryId: '42', minPrice: '0', maxPrice: '3000000',
   });
   assert.equal(options.headers.Accept, 'application/json');
   assert.ok(options.signal instanceof AbortSignal);
@@ -45,6 +65,75 @@ test('Last page, zero results and out of range pages use server metadata', async
 test('Categories retain server IDs and slugs for existing menu URLs', async (t) => {
   mockResponse(t, { success: true, data: [{ id: 7, name: 'Laptop', slug: 'laptop' }] });
   assert.deepEqual(await ProductService.getCategories(), [{ id: '7', name: 'Laptop', slug: 'laptop' }]);
+});
+
+test('Brand filters survive URL pagination and are sent as separate encoded API parameters', async (t) => {
+  const query = readCatalogQuery(new URLSearchParams('brands=Sony&brands=B%26O&brands=Sony&minPrice=0'));
+  assert.deepEqual(query.brands, ['Sony', 'B&O']);
+  const next = catalogSearchParams(query, { page: 2 });
+  assert.deepEqual(next.getAll('brands'), ['Sony', 'B&O']);
+  assert.equal(readCatalogQuery(next).page, 2);
+  const fetch = mockResponse(t, result(2));
+  await ProductService.search('', '', '0', '', 'newest', 2, { brands: query.brands });
+  const request = new URL(fetch.mock.calls[0].arguments[0], 'http://localhost');
+  assert.deepEqual(request.searchParams.getAll('brands'), ['Sony', 'B&O']);
+});
+
+test('Brand options come from the API and reject invalid data', async (t) => {
+  const fetch = mockResponse(t, ['Apple', 'Samsung']);
+  assert.deepEqual(await ProductService.getBrands(), ['Apple', 'Samsung']);
+  assert.equal(fetch.mock.calls[0].arguments[0], '/api/products/brands');
+  fetch.mock.mockImplementation(async () => Response.json(['Sony', null]));
+  await assert.rejects(ProductService.getBrands(), ProductApiError);
+});
+
+test('Product details are loaded by slug and normalized from the API response', async (t) => {
+  const fetch = mockResponse(t, {
+    id: 8,
+    slug: 'laptop-example',
+    name: 'Laptop Example',
+    price: 25000000,
+    originalPrice: 28000000,
+    stockQuantity: 3,
+    image: '/images/first.jpg',
+    thumbnail: '/images/thumbnail.jpg',
+    images: ['/images/gallery.jpg'],
+    description: '<p>Thông tin từ API</p>',
+    specifications: { RAM: '16GB', Pin: '5000mAh' },
+  });
+  const product = await ProductService.getProductBySlug(' laptop-example ');
+  assert.equal(fetch.mock.calls[0].arguments[0], '/api/products/slug/laptop-example');
+  assert.equal(product.name, 'Laptop Example');
+  assert.equal(product.price, 25000000);
+  assert.equal(product.originalPrice, 28000000);
+  assert.equal(product.stock, 3);
+  assert.equal(product.image, '/images/first.jpg');
+  assert.equal(product.description, '<p>Thông tin từ API</p>');
+  assert.deepEqual(product.specifications, { RAM: '16GB', Pin: '5000mAh' });
+});
+
+test('Product detail uses the next available image field and treats only 404 as empty', async (t) => {
+  const fetch = mockResponse(t, {
+    id: 8, name: 'Laptop Example', price: 25000000,
+    thumbnail: '/images/thumbnail.jpg', images: ['/images/gallery.jpg'],
+  });
+  assert.equal((await ProductService.getProductBySlug('8')).image, '/images/thumbnail.jpg');
+  fetch.mock.mockImplementation(async () => Response.json({
+    id: 8, name: 'Laptop Example', price: 25000000, images: ['/images/gallery.jpg'],
+  }));
+  assert.equal((await ProductService.getProductBySlug('8')).image, '/images/gallery.jpg');
+  fetch.mock.mockImplementation(async () => Response.json({ message: 'Không tìm thấy sản phẩm.' }, { status: 404 }));
+  assert.equal(await ProductService.getProductBySlug('missing'), null);
+  fetch.mock.mockImplementation(async () => Response.json({ message: 'Lỗi máy chủ.' }, { status: 500 }));
+  await assert.rejects(ProductService.getProductBySlug('8'), /Không thể tải dữ liệu sản phẩm/);
+});
+
+test('Invalid brand filters are rejected without sending requests', async (t) => {
+  const fetch = mockResponse(t, result());
+  for (const brands of [[''], ['a'.repeat(101)], Array(51).fill('Sony')]) {
+    await assert.rejects(ProductService.search('', '', '', '', 'newest', 1, { brands }), /thương hiệu/);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
 test('Invalid search values are rejected without sending a request', async (t) => {
@@ -78,6 +167,33 @@ test('Invalid category data is rejected rather than mapping fake IDs', async (t)
 test('HTTP validation errors preserve the server message', async (t) => {
   mockResponse(t, { message: 'Danh mục không tồn tại.' }, 400);
   await assert.rejects(ProductService.search(), /Danh mục không tồn tại/);
+});
+
+test('ASP.NET validation errors explain a rejected filter without exposing server errors', async (t) => {
+  const fetch = mockResponse(t, { errors: { CategoryId: ['Danh mục chưa hợp lệ.'] } }, 400);
+  await assert.rejects(ProductService.search(), /Danh mục chưa hợp lệ/);
+  fetch.mock.mockImplementation(async () => Response.json({ errors: { Sql: ['Internal database details'] } }, { status: 500 }));
+  await assert.rejects(ProductService.search(), /Không thể tải dữ liệu/);
+});
+
+test('Search rejects values outside the backend contract before sending an API request', async (t) => {
+  const fetch = mockResponse(t, result());
+  await assert.rejects(ProductService.search('a'.repeat(121)), /120/);
+  for (const categoryId of ['cat/1', '-1', '0', '1.5', '9223372036854775808']) {
+    await assert.rejects(ProductService.search('', categoryId), /Danh mục/);
+  }
+  await assert.rejects(ProductService.search('', '', '10000000000'), /9\.999\.999\.999/);
+  await assert.rejects(ProductService.search('', '', '', '', 'newest', 2147483648), /Số trang/);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('Direct URL validation shares API limits and preserves bigint category IDs as strings', () => {
+  const query = readCatalogQuery(new URLSearchParams('categoryId=9223372036854775807&minPrice=0&maxPrice=9999999999&page=2147483647'));
+  assert.equal(validateCatalogQuery(query), '');
+  assert.equal(catalogSearchParams(query).get('categoryId'), '9223372036854775807');
+  assert.match(validateCatalogQuery({ ...query, keyword: 'a'.repeat(121) }), /120/);
+  assert.match(validateCatalogQuery({ ...query, categoryId: 'abc' }), /Danh mục/);
+  assert.match(validateCatalogQuery({ ...query, maxPrice: '10000000000' }), /9\.999\.999\.999/);
 });
 
 test('HTTP 500 and non-JSON responses show a useful error', async (t) => {
@@ -134,7 +250,7 @@ test('Existing category links resolve slug to the actual API ID without dropping
 });
 
 test('Invalid URL pages and sort use safe defaults', () => {
-  for (const page of ['-1', '0', '1.5', 'NaN', 'Infinity', '999999999999999999']) {
+  for (const page of ['-1', '0', '1.5', 'NaN', 'Infinity', '2147483648', '999999999999999999']) {
     const query = readCatalogQuery(new URLSearchParams({ page, sort: 'unsupported' }));
     assert.equal(query.page, 1);
     assert.equal(query.sort, 'newest');

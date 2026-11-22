@@ -1,7 +1,7 @@
 import { isAuthSession, saveAuthSession } from './authSession.js';
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
-const fieldNames = ['fullName', 'email', 'phone', 'password', 'confirmPassword'];
+const fieldNames = ['fullName', 'email', 'phone', 'address', 'password', 'confirmPassword', 'currentPassword', 'newPassword'];
 
 export class AuthApiError extends Error {
   constructor(message, fieldErrors = {}, generalErrors = []) {
@@ -94,4 +94,52 @@ export async function loginAccount(values, signal) {
 
 export function logoutAccount(token, signal) {
   return postAuth('logout', undefined, signal, token);
+}
+
+export async function getProfile(token, signal) {
+  const data = await requestAuth('GET', 'profile', null, token, signal);
+  return data.user;
+}
+
+export async function updateProfile(token, values, signal) {
+  const data = await requestAuth('PUT', 'profile', values, token, signal);
+  if (data.user) {
+    const current = JSON.parse(sessionStorage.getItem('techstore.auth') || 'null');
+    if (current?.token === token) {
+      saveAuthSession({ token, user: { ...current.user, ...data.user } });
+    }
+  }
+  return data;
+}
+
+export function changePassword(token, values, signal) {
+  return requestAuth('POST', 'change-password', values, token, signal);
+}
+
+async function requestAuth(method, action, payload, token, signal) {
+  let response;
+  try {
+    response = await fetch(`${apiBaseUrl}/auth/${action}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...(payload ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new AuthApiError(error.name === 'TimeoutError'
+      ? 'Kết nối mất quá nhiều thời gian. Vui lòng thử lại.'
+      : 'Không thể kết nối đến máy chủ. Vui lòng thử lại.');
+  }
+
+  const data = await response.json().catch(() => null);
+  if (response.status === 401) {
+    throw new AuthApiError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+  if (!response.ok || data?.success === false) throw parseError(data, response.status);
+  return data;
 }

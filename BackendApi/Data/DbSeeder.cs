@@ -1,4 +1,5 @@
 using BackendApi.Models;
+using BackendApi.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace BackendApi.Data;
@@ -9,67 +10,69 @@ public static class DbSeeder
     {
         await context.Database.MigrateAsync();
 
-        // 1. Seed 5 danh mục (name + slug)
+        // 1. Seed 5 danh mục đồ điện tử (name + slug)
         if (!await context.Categories.AnyAsync())
         {
             var categories = new List<Category>
             {
-                new() { Name = "Văn học Việt Nam", Slug = "van-hoc-viet-nam" },
-                new() { Name = "Kỹ năng sống", Slug = "ky-nang-song" },
-                new() { Name = "Kinh tế & Khởi nghiệp", Slug = "kinh-te-khoi-nghiep" },
-                new() { Name = "Công nghệ thông tin", Slug = "cong-nghe-thong-tin" },
-                new() { Name = "Thiếu nhi", Slug = "thieu-nhi" }
+                new() { Name = "Laptop", Slug = "laptop" },
+                new() { Name = "Điện thoại", Slug = "dien-thoai" },
+                new() { Name = "Tai nghe", Slug = "tai-nghe" },
+                new() { Name = "Phụ kiện", Slug = "phu-kien" },
+                new() { Name = "Lưu trữ", Slug = "luu-tru" }
             };
             await context.Categories.AddRangeAsync(categories);
             await context.SaveChangesAsync();
         }
 
-        // 2. Seed 30 sách tiếng Việt vào bảng products (6 cuốn / danh mục)
+        // 2. Seed 30 sản phẩm công nghệ vào bảng products (6 sản phẩm / danh mục)
         if (!await context.Products.AnyAsync())
         {
             var catIds = await context.Categories.OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
             var products = new List<Product>
             {
-                // Danh mục 1: Văn học Việt Nam
-                new() { CategoryId = catIds[0], Title = "Dế Mèn Phiêu Lưu Ký", Author = "Tô Hoài", Description = "Tác phẩm văn học thiếu nhi kinh điển của nhà văn Tô Hoài.", Price = 65000, Stock = 50, ImageUrl = "/images/products/de-men.jpg", IsActive = true },
-                new() { CategoryId = catIds[0], Title = "Số Đỏ", Author = "Vũ Trọng Phụng", Description = "Tiểu thuyết trào phúng nổi tiếng của văn học hiện thực phê phán.", Price = 78000, Stock = 35, ImageUrl = "/images/products/so-do.jpg", IsActive = true },
-                new() { CategoryId = catIds[0], Title = "Tắt Đèn", Author = "Ngô Tất Tố", Description = "Bức tranh chân thực về đời sống nông thôn Việt Nam trước 1945.", Price = 62000, Stock = 40, ImageUrl = "/images/products/tat-den.jpg", IsActive = true },
-                new() { CategoryId = catIds[0], Title = "Mắt Biếc", Author = "Nguyễn Nhật Ánh", Description = "Câu chuyện tình tuổi học trò trong trẻo và day dứt.", Price = 110000, Stock = 80, ImageUrl = "/images/products/mat-biec.jpg", IsActive = true },
-                new() { CategoryId = catIds[0], Title = "Tôi Thấy Hoa Vàng Trên Cỏ Xanh", Author = "Nguyễn Nhật Ánh", Description = "Ký ức tuổi thơ êm đềm ở một làng quê nghèo.", Price = 125000, Stock = 65, ImageUrl = "/images/products/hoa-vang.jpg", IsActive = true },
-                new() { CategoryId = catIds[0], Title = "Cánh Đồng Bất Tận", Author = "Nguyễn Ngọc Tư", Description = "Tập truyện ngắn đặc sắc mang đậm hơi thở miền Tây Nam Bộ.", Price = 85000, Stock = 45, ImageUrl = "/images/products/canh-dong.jpg", IsActive = true },
+                // Danh mục 1: Laptop
+                new() { CategoryId = catIds[0], Name = "MacBook Air M3 13 inch 256GB", Brand = "Apple", Description = "Laptop mỏng nhẹ chip Apple M3, RAM 8GB, SSD 256GB, màn hình Liquid Retina 13.6 inch.", Price = 27990000, StockQuantity = 15, ImagePath = "/images/products/macbook-air-m3.jpg", IsVisible = true },
+                new() { CategoryId = catIds[0], Name = "Dell XPS 13 9340 Core Ultra 7", Brand = "Dell", Description = "Laptop doanh nhân siêu mỏng nhẹ, RAM 16GB, SSD 512GB, màn hình FHD+.", Price = 32990000, StockQuantity = 15, ImagePath = "/images/products/dell-xps-13.jpg", IsVisible = true },
+                new() { CategoryId = catIds[0], Name = "ASUS ROG Zephyrus G14 OLED", Brand = "ASUS", Description = "Laptop gaming màn hình OLED 120Hz, chip Ryzen 9, card RTX 4060.", Price = 41990000, StockQuantity = 10, ImagePath = "/images/products/asus-rog-g14.jpg", IsVisible = true },
+                new() { CategoryId = catIds[0], Name = "Lenovo ThinkPad X1 Carbon Gen 12", Brand = "Lenovo", Description = "Laptop doanh nhân siêu bền chuẩn quân đội, chip Intel Core Ultra 7, RAM 16GB, SSD 512GB.", Price = 38990000, StockQuantity = 12, ImagePath = "/images/products/thinkpad-x1-carbon.jpg", IsVisible = true },
+                new() { CategoryId = catIds[0], Name = "HP Spectre x360 14 OLED", Brand = "HP", Description = "Laptop xoay gập 360 độ màn hình cảm ứng OLED 2.8K, kèm bút cảm ứng HP Tilt Pen.", Price = 35490000, StockQuantity = 14, ImagePath = "/images/products/hp-spectre-x360.jpg", IsVisible = true },
+                new() { CategoryId = catIds[0], Name = "Acer Predator Helios Neo 16", Brand = "Acer", Description = "Laptop gaming hiệu năng cao Intel Core i7-14700HX, RTX 4060, màn hình 165Hz.", Price = 31990000, StockQuantity = 18, ImagePath = "/images/products/acer-predator-16.jpg", IsVisible = true },
 
-                // Danh mục 2: Kỹ năng sống
-                new() { CategoryId = catIds[1], Title = "Đắc Nhân Tâm", Author = "Dale Carnegie", Description = "Nghệ thuật thu phục lòng người và giao tiếp hiệu quả.", Price = 86000, Stock = 100, ImageUrl = "/images/products/dac-nhan-tam.jpg", IsActive = true },
-                new() { CategoryId = catIds[1], Title = "Thay Đổi Tí Hon Hiệu Quả Bất Ngờ", Author = "James Clear", Description = "Phương pháp xây dựng thói quen tốt và loại bỏ thói quen xấu.", Price = 149000, Stock = 70, ImageUrl = "/images/products/atomic-habits.jpg", IsActive = true },
-                new() { CategoryId = catIds[1], Title = "Tuổi Trẻ Đáng Giá Bao Nhiêu", Author = "Rosie Nguyễn", Description = "Cẩm nang học tập, trải nghiệm và khám phá bản thân cho người trẻ.", Price = 90000, Stock = 60, ImageUrl = "/images/products/tuoi-tre.jpg", IsActive = true },
-                new() { CategoryId = catIds[1], Title = "Cà Phê Cùng Tony", Author = "Tony Buổi Sáng", Description = "Những câu chuyện truyền cảm hứng về thái độ sống và làm việc.", Price = 95000, Stock = 55, ImageUrl = "/images/products/ca-phe-tony.jpg", IsActive = true },
-                new() { CategoryId = catIds[1], Title = "Nhà Giả Kim", Author = "Paulo Coelho", Description = "Hành trình theo đuổi vận mệnh và lắng nghe tiếng gọi trái tim.", Price = 79000, Stock = 90, ImageUrl = "/images/products/nha-gia-kim.jpg", IsActive = true },
-                new() { CategoryId = catIds[1], Title = "Tư Duy Nhanh Và Chậm", Author = "Daniel Kahneman", Description = "Khám phá hai hệ thống tư duy chi phối quyết định của con người.", Price = 219000, Stock = 30, ImageUrl = "/images/products/tu-duy-nhanh-cham.jpg", IsActive = true },
+                // Danh mục 2: Điện thoại
+                new() { CategoryId = catIds[1], Name = "iPhone 16 Pro Max 256GB", Brand = "Apple", Description = "Điện thoại màn hình Super Retina XDR 6.9 inch, chip A18 Pro, camera 48MP.", Price = 34990000, StockQuantity = 25, ImagePath = "/images/products/iphone-16-pro-max.jpg", IsVisible = true },
+                new() { CategoryId = catIds[1], Name = "Samsung Galaxy S24 Ultra 256GB", Brand = "Samsung", Description = "Điện thoại khung Titan tích hợp bút S-Pen, camera 200MP zoom quang 5x.", Price = 29990000, StockQuantity = 20, ImagePath = "/images/products/galaxy-s24-ultra.jpg", IsVisible = true },
+                new() { CategoryId = catIds[1], Name = "Xiaomi 14 Ultra 512GB", Brand = "Xiaomi", Description = "Điện thoại flagship ống kính Leica Summilux, sạc nhanh 90W.", Price = 24990000, StockQuantity = 18, ImagePath = "/images/products/xiaomi-14-ultra.jpg", IsVisible = true },
+                new() { CategoryId = catIds[1], Name = "OPPO Find X7 Ultra 256GB", Brand = "OPPO", Description = "Điện thoại flagship hệ thống 4 camera Hasselblad, sạc siêu nhanh SuperVOOC 100W.", Price = 21990000, StockQuantity = 22, ImagePath = "/images/products/oppo-find-x7.jpg", IsVisible = true },
+                new() { CategoryId = catIds[1], Name = "Google Pixel 9 Pro XL 256GB", Brand = "Google", Description = "Điện thoại thuần Android chip Google Tensor G4, tích hợp sâu AI và camera chụp đêm.", Price = 26990000, StockQuantity = 16, ImagePath = "/images/products/pixel-9-pro-xl.jpg", IsVisible = true },
+                new() { CategoryId = catIds[1], Name = "iPhone 15 128GB Chính Hãng", Brand = "Apple", Description = "Điện thoại màn hình Dynamic Island, camera chính 48MP, cổng sạc USB-C tiện lợi.", Price = 19490000, StockQuantity = 30, ImagePath = "/images/products/iphone-15.jpg", IsVisible = true },
 
-                // Danh mục 3: Kinh tế & Khởi nghiệp
-                new() { CategoryId = catIds[2], Title = "Cha Giàu Cha Nghèo", Author = "Robert Kiyosaki", Description = "Tư duy tài chính cá nhân và đầu tư bền vững.", Price = 115000, Stock = 75, ImageUrl = "/images/products/cha-giau.jpg", IsActive = true },
-                new() { CategoryId = catIds[2], Title = "Khởi Nghiệp Tinh Gọn", Author = "Eric Ries", Description = "Mô hình xây dựng startup thích ứng nhanh và tối ưu nguồn lực.", Price = 135000, Stock = 40, ImageUrl = "/images/products/lean-startup.jpg", IsActive = true },
-                new() { CategoryId = catIds[2], Title = "Từ Tốt Đến Vĩ Đại", Author = "Jim Collins", Description = "Nghiên cứu các yếu tố giúp doanh nghiệp bứt phá bền vững.", Price = 165000, Stock = 35, ImageUrl = "/images/products/good-to-great.jpg", IsActive = true },
-                new() { CategoryId = catIds[2], Title = "Không Đến Một", Author = "Peter Thiel", Description = "Bài học về đổi mới sáng tạo và xây dựng doanh nghiệp độc quyền.", Price = 120000, Stock = 45, ImageUrl = "/images/products/zero-to-one.jpg", IsActive = true },
-                new() { CategoryId = catIds[2], Title = "Tâm Lý Học Về Tiền", Author = "Morgan Housel", Description = "Những bài học vượt thời gian về hành vi tài chính.", Price = 138000, Stock = 65, ImageUrl = "/images/products/tam-ly-tien.jpg", IsActive = true },
-                new() { CategoryId = catIds[2], Title = "Quốc Gia Khởi Nghiệp", Author = "Dan Senor & Saul Singer", Description = "Câu chuyện phát triển thần kỳ của nền kinh tế đổi mới Israel.", Price = 155000, Stock = 50, ImageUrl = "/images/products/quoc-gia-kn.jpg", IsActive = true },
+                // Danh mục 3: Tai nghe
+                new() { CategoryId = catIds[2], Name = "Tai nghe Sony WH-1000XM5", Brand = "Sony", Description = "Tai nghe chụp tai chống ồn chủ động hàng đầu, pin 30 giờ, hỗ trợ Hi-Res Audio.", Price = 7990000, StockQuantity = 40, ImagePath = "/images/products/sony-wh1000xm5.jpg", IsVisible = true },
+                new() { CategoryId = catIds[2], Name = "Apple AirPods Pro 2 USB-C", Brand = "Apple", Description = "Tai nghe chống ồn chủ động chip H2, âm thanh thích ứng, kháng bụi nước IP54.", Price = 5790000, StockQuantity = 45, ImagePath = "/images/products/airpods-pro-2.jpg", IsVisible = true },
+                new() { CategoryId = catIds[2], Name = "Tai nghe JBL Tune 770NC", Brand = "JBL", Description = "Tai nghe không dây chụp tai chống ồn chủ động, pin lên đến 70 giờ.", Price = 2190000, StockQuantity = 30, ImagePath = "/images/products/jbl-tune-770nc.jpg", IsVisible = true },
+                new() { CategoryId = catIds[2], Name = "Bose QuietComfort Ultra Headphones", Brand = "Bose", Description = "Tai nghe chụp tai chống ồn chủ động cao cấp, âm thanh không gian Immersive Audio.", Price = 8490000, StockQuantity = 20, ImagePath = "/images/products/bose-qc-ultra.jpg", IsVisible = true },
+                new() { CategoryId = catIds[2], Name = "Samsung Galaxy Buds3 Pro", Brand = "Samsung", Description = "Tai nghe không dây chống ồn thích ứng, thiết kế Blade Lights, hỗ trợ âm thanh Hi-Fi 24-bit.", Price = 4490000, StockQuantity = 35, ImagePath = "/images/products/galaxy-buds3-pro.jpg", IsVisible = true },
+                new() { CategoryId = catIds[2], Name = "Marshall Major IV Bluetooth", Brand = "Marshall", Description = "Tai nghe on-ear phong cách cổ điển, thời lượng pin lên đến 80 giờ, hỗ trợ sạc không dây.", Price = 3290000, StockQuantity = 40, ImagePath = "/images/products/marshall-major-4.jpg", IsVisible = true },
 
-                // Danh mục 4: Công nghệ thông tin
-                new() { CategoryId = catIds[3], Title = "Code Dạo Ký Sự", Author = "Phạm Huy Hoàng", Description = "Chia sẻ thực tế về nghề lập trình và phát triển sự nghiệp IT.", Price = 129000, Stock = 60, ImageUrl = "/images/products/code-dao.jpg", IsActive = true },
-                new() { CategoryId = catIds[3], Title = "Clean Code - Mã Sạch", Author = "Robert C. Martin", Description = "Nguyên tắc viết mã nguồn dễ đọc, dễ bảo trì cho lập trình viên.", Price = 260000, Stock = 25, ImageUrl = "/images/products/clean-code.jpg", IsActive = true },
-                new() { CategoryId = catIds[3], Title = "Thiết Kế Hệ Thống Dữ Liệu Lớn", Author = "Martin Kleppmann", Description = "Kiến trúc hệ thống phân tán, cơ sở dữ liệu và xử lý dữ liệu quy mô lớn.", Price = 320000, Stock = 20, ImageUrl = "/images/products/ddia.jpg", IsActive = true },
-                new() { CategoryId = catIds[3], Title = "Lập Trình C# Và .NET Hiện Đại", Author = "Nguyễn Văn An", Description = "Hướng dẫn xây dựng Web API và ứng dụng doanh nghiệp với .NET.", Price = 185000, Stock = 40, ImageUrl = "/images/products/csharp-dotnet.jpg", IsActive = true },
-                new() { CategoryId = catIds[3], Title = "Cấu Trúc Dữ Liệu Và Giải Thuật", Author = "Lê Minh Hoàng", Description = "Nền tảng thuật toán thiết yếu cho kỹ sư phần mềm.", Price = 140000, Stock = 50, ImageUrl = "/images/products/ctdl-gt.jpg", IsActive = true },
-                new() { CategoryId = catIds[3], Title = "Trí Tuệ Nhân Tạo Cho Người Mới", Author = "Trần Quốc Bảo", Description = "Tổng quan về Machine Learning, Deep Learning và ứng dụng thực tiễn.", Price = 175000, Stock = 35, ImageUrl = "/images/products/ai-beginner.jpg", IsActive = true },
+                // Danh mục 4: Phụ kiện
+                new() { CategoryId = catIds[3], Name = "Chuột không dây Logitech MX Master 3S", Brand = "Logitech", Description = "Chuột công thái học cảm biến 8000 DPI, cuộn siêu tốc MagSpeed, sạc USB-C.", Price = 2490000, StockQuantity = 60, ImagePath = "/images/products/logitech-mx-master-3s.jpg", IsVisible = true },
+                new() { CategoryId = catIds[3], Name = "Bàn phím cơ Keychron K2 Pro", Brand = "Keychron", Description = "Bàn phím cơ không dây 75% hỗ trợ QMK/VIA, hotswap, tương thích Mac/Windows.", Price = 2290000, StockQuantity = 25, ImagePath = "/images/products/keychron-k2-pro.jpg", IsVisible = true },
+                new() { CategoryId = catIds[3], Name = "Sạc nhanh Anker Prime 100W GaN", Brand = "Anker", Description = "Củ sạc nhanh 3 cổng USB-C/USB-A công nghệ GaN nhỏ gọn cho laptop và điện thoại.", Price = 1590000, StockQuantity = 50, ImagePath = "/images/products/anker-prime-100w.jpg", IsVisible = true },
+                new() { CategoryId = catIds[3], Name = "Bàn phím cơ Logitech G Pro X TKL", Brand = "Logitech", Description = "Bàn phím cơ gaming không dây Lightspeed, switch GX Brown, đèn LED RGB Lightsync.", Price = 3690000, StockQuantity = 25, ImagePath = "/images/products/logitech-g-pro-x.jpg", IsVisible = true },
+                new() { CategoryId = catIds[3], Name = "Chuột Gaming Razer DeathAdder V3 Pro", Brand = "Razer", Description = "Chuột không dây siêu nhẹ 63g, cảm biến quang học Focus Pro 30K DPI.", Price = 3190000, StockQuantity = 30, ImagePath = "/images/products/razer-deathadder-v3.jpg", IsVisible = true },
+                new() { CategoryId = catIds[3], Name = "Hub chuyển đổi Ugreen Revodok 7-in-1", Brand = "Ugreen", Description = "Bộ chia cổng USB-C xuất hình HDMI 4K 60Hz, sạc nhanh PD 100W, đầu đọc thẻ SD/TF.", Price = 890000, StockQuantity = 55, ImagePath = "/images/products/ugreen-hub-7in1.jpg", IsVisible = true },
 
-                // Danh mục 5: Thiếu nhi
-                new() { CategoryId = catIds[4], Title = "Kính Vạn Hoa - Tập 1", Author = "Nguyễn Nhật Ánh", Description = "Những câu chuyện học trò hài hước và giàu tính nhân văn.", Price = 98000, Stock = 55, ImageUrl = "/images/products/kinh-van-hoa.jpg", IsActive = true },
-                new() { CategoryId = catIds[4], Title = "Hoàng Tử Bé", Author = "Antoine de Saint-Exupéry", Description = "Câu chuyện triết lý sâu sắc dành cho cả trẻ em và người lớn.", Price = 68000, Stock = 85, ImageUrl = "/images/products/hoang-tu-be.jpg", IsActive = true },
-                new() { CategoryId = catIds[4], Title = "Chuyện Con Mèo Dạy Hải Âu Bay", Author = "Luis Sepúlveda", Description = "Bài học về tình yêu thương, trách nhiệm và giữ lời hứa.", Price = 59000, Stock = 70, ImageUrl = "/images/products/meo-hai-au.jpg", IsActive = true },
-                new() { CategoryId = catIds[4], Title = "Đất Rừng Phương Nam", Author = "Đoàn Giỏi", Description = "Hành trình phiêu lưu kỳ thú qua vùng sông nước Nam Bộ.", Price = 88000, Stock = 45, ImageUrl = "/images/products/dat-rung.jpg", IsActive = true },
-                new() { CategoryId = catIds[4], Title = "Kho Tàng Truyện Cổ Tích Việt Nam", Author = "Nguyễn Đổng Chi", Description = "Tuyển tập truyện cổ tích dân gian đặc sắc của Việt Nam.", Price = 145000, Stock = 40, ImageUrl = "/images/products/co-tich-vn.jpg", IsActive = true },
-                new() { CategoryId = catIds[4], Title = "Pippi Tất Dài", Author = "Astrid Lindgren", Description = "Những cuộc phiêu lưu vui nhộn của cô bé mạnh mẽ và giàu trí tưởng tượng.", Price = 74000, Stock = 50, ImageUrl = "/images/products/pippi.jpg", IsActive = true }
+                // Danh mục 5: Lưu trữ
+                new() { CategoryId = catIds[4], Name = "Ổ cứng SSD di động Samsung T7 Shield 1TB", Brand = "Samsung", Description = "Ổ cứng SSD gắn ngoài chuẩn USB 3.2 Gen 2 tốc độ 1050MB/s, chống sốc IP65.", Price = 2890000, StockQuantity = 35, ImagePath = "/images/products/samsung-t7-shield.jpg", IsVisible = true },
+                new() { CategoryId = catIds[4], Name = "Thẻ nhớ SanDisk Extreme Pro 256GB", Brand = "SanDisk", Description = "Thẻ nhớ microSDXC tốc độ đọc 200MB/s chuẩn U3 V30 quay video 4K.", Price = 750000, StockQuantity = 80, ImagePath = "/images/products/sandisk-256gb.jpg", IsVisible = true },
+                new() { CategoryId = catIds[4], Name = "Ổ cứng SSD WD Black SN850X 1TB NVMe", Brand = "Western Digital", Description = "Ổ cứng SSD gắn trong chuẩn PCIe Gen4 x4 tốc độ đọc 7300MB/s cho PC và PS5.", Price = 2490000, StockQuantity = 45, ImagePath = "/images/products/wd-black-sn850x.jpg", IsVisible = true },
+                new() { CategoryId = catIds[4], Name = "Ổ cứng di động Seagate One Touch 2TB", Brand = "Seagate", Description = "Ổ cứng gắn ngoài vỏ kim loại phay xước, hỗ trợ sao lưu tự động và bảo mật mật khẩu.", Price = 1990000, StockQuantity = 50, ImagePath = "/images/products/seagate-one-touch-2tb.jpg", IsVisible = true },
+                new() { CategoryId = catIds[4], Name = "USB Kingston DataTraveler Max 256GB", Brand = "Kingston", Description = "USB Type-C chuẩn USB 3.2 Gen 2 tốc độ đọc lên tới 1000MB/s, thiết kế nắp trượt.", Price = 690000, StockQuantity = 70, ImagePath = "/images/products/kingston-dt-max.jpg", IsVisible = true },
+                new() { CategoryId = catIds[4], Name = "Ổ cứng SSD di động Crucial X9 Pro 1TB", Brand = "Crucial", Description = "Ổ cứng SSD gắn ngoài siêu nhỏ gọn vỏ nhôm nguyên khối, tốc độ đọc 1050MB/s.", Price = 2390000, StockQuantity = 40, ImagePath = "/images/products/crucial-x9-pro.jpg", IsVisible = true }
             };
+            foreach (var product in products)
+                product.Slug = ProductSlug.Create(product.Name);
             await context.Products.AddRangeAsync(products);
             await context.SaveChangesAsync();
         }
@@ -144,8 +147,8 @@ public static class DbSeeder
                     CreatedAt = DateTime.UtcNow.AddDays(-(10 - i)),
                     OrderItems = new List<OrderItem>
                     {
-                        new() { ProductId = prod1.Id, Quantity = 1, UnitPrice = prod1.Price },
-                        new() { ProductId = prod2.Id, Quantity = 2, UnitPrice = prod2.Price }
+                        new() { ProductId = prod1.Id, Quantity = 1, UnitPrice = prod1.EffectivePrice },
+                        new() { ProductId = prod2.Id, Quantity = 2, UnitPrice = prod2.EffectivePrice }
                     }
                 });
             }

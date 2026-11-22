@@ -1,15 +1,21 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
+import { paths } from '../../config/storefront.js';
 import Header from './Header.jsx';
-import CategoryMenu from './CategoryMenu.jsx';
 import Footer from './Footer.jsx';
+import { useCartCount } from '../../services/useCartCount.js';
 
 /** Dùng trong Route lồng nhau (Outlet) hoặc truyền nội dung qua children. */
-export default function StoreLayout({ children, cartCount = 0, accountLabel = 'Tài khoản' }) {
+export default function StoreLayout({ children, cartCount, accountLabel = 'Tài khoản' }) {
+  const pathname = useLocation().pathname;
+  const isHome = pathname === paths.home;
+  const isProductDetail = pathname.startsWith(paths.products + '/');
+  const apiCartCount = useCartCount();
+  const combinedCartCount = Number.isFinite(apiCartCount) ? apiCartCount : 0;
+
   return (
     <div className="store-layout flex min-h-screen flex-col">
       <a className="skip-link" href="#noi-dung-chinh">Chuyển đến nội dung chính</a>
-      <Header cartCount={cartCount} accountLabel={accountLabel} />
-      <CategoryMenu />
+      <Header cartCount={cartCount ?? combinedCartCount} accountLabel={accountLabel} showHotline={isHome || isProductDetail || pathname === paths.cart} />
       <main id="noi-dung-chinh" className="flex-1" tabIndex={-1}>
         {children ?? <Outlet />}
       </main>

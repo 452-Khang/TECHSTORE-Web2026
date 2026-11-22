@@ -102,3 +102,10 @@ FUNCTION placeOrder(userId, orderInput):
         ROLLBACK TRANSACTION
         RETHROW error
 END FUNCTION
+
+Ngày 7 – Thứ 3, Tuần 2
+
+### Kiểm chứng Transaction Rollback bằng Unit Test (`TM-06`)
+- Khởi tạo project `BackendApi.Tests` sử dụng `SqliteConnection("DataSource=:memory:")` kết hợp `TestAppDbContext` để kiểm thử giao dịch ACID thực tế của `OrderService.PlaceOrderAsync()`.
+- Đã tự kiểm chứng 3 kịch bản: đặt hàng thành công (trạng thái `"Chờ xác nhận"`, trừ tồn kho, xóa giỏ hàng), đặt vượt tồn kho bị từ chối rõ ràng, và ném lỗi SQL giữa chừng ngay sau khi tạo `Orders` (xác nhận `await transaction.RollbackAsync()` hoàn tác toàn bộ dữ liệu).
+- Kết quả chạy `dotnet test BackendApi.Tests`: `total: 3, failed: 0, succeeded: 3`.

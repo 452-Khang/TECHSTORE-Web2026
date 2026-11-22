@@ -1,76 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/products/ProductCard.jsx';
+import ProductFilter from '../components/products/ProductFilter.jsx';
+import StoreIcon from '../components/StoreIcon.jsx';
 import { paths } from '../config/storefront.js';
 import { ProductService } from '../services/ProductService.js';
-import { catalogSearchParams, productPageSize, productSortOptions, readCatalogQuery, validatePriceRange } from '../services/catalogQuery.js';
-
-function CatalogFilters({ query, categories, categoryStatus, categoryError, retryCategories, onApply }) {
-  const [priceError, setPriceError] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(query.categoryId);
-
-  function handleSubmit(event) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const values = {
-      keyword: String(form.get('keyword')).trim(),
-      categoryId: String(form.get('categoryId') ?? query.categoryId),
-      categorySlug: '',
-      minPrice: String(form.get('minPrice')).trim(),
-      maxPrice: String(form.get('maxPrice')).trim(),
-      sort: String(form.get('sort')),
-      page: 1,
-    };
-    const error = validatePriceRange(values.minPrice, values.maxPrice);
-    setPriceError(error);
-    if (error) {
-      event.currentTarget.elements.minPrice.focus();
-      return;
-    }
-    onApply(values);
-  }
-
-  return (
-    <form className="catalog-filters" onSubmit={handleSubmit}>
-      <h2 id="catalog-filters-title">BỘ LỌC SẢN PHẨM</h2>
-      <label htmlFor="catalog-keyword">Từ khóa</label>
-      <input id="catalog-keyword" name="keyword" type="search" defaultValue={query.keyword} maxLength={120} placeholder="Tên sản phẩm…" />
-
-      <label htmlFor="catalog-category">Danh mục</label>
-      <select id="catalog-category" name="categoryId" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} disabled={categoryStatus !== 'success'}>
-        <option value="">Tất cả danh mục</option>
-        {query.categoryId && !categories.some((item) => item.id === query.categoryId) && (
-          <option value={query.categoryId}>Danh mục #{query.categoryId}</option>
-        )}
-        {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
-      {categoryStatus === 'loading' && <p className="catalog-filter-note" role="status">Đang tải danh mục…</p>}
-      {categoryStatus === 'error' && <div className="catalog-filter-error" role="alert"><p>{categoryError}</p><button type="button" className="view-all" onClick={retryCategories}>Thử tải lại danh mục</button></div>}
-
-      <fieldset className="catalog-price-fields">
-        <legend>Khoảng giá (₫)</legend>
-        <label htmlFor="catalog-min-price">Từ</label>
-        <input id="catalog-min-price" name="minPrice" type="number" min="0" step="1" inputMode="numeric" defaultValue={query.minPrice} placeholder="0" aria-invalid={Boolean(priceError)} aria-describedby={priceError ? 'catalog-price-error' : undefined} />
-        <label htmlFor="catalog-max-price">Đến</label>
-        <input id="catalog-max-price" name="maxPrice" type="number" min="0" step="1" inputMode="numeric" defaultValue={query.maxPrice} placeholder="Không giới hạn" aria-invalid={Boolean(priceError)} aria-describedby={priceError ? 'catalog-price-error' : undefined} />
-        {priceError && <p id="catalog-price-error" className="catalog-filter-error" role="alert">{priceError}</p>}
-      </fieldset>
-
-      <label htmlFor="catalog-sort">Sắp xếp</label>
-      <select id="catalog-sort" name="sort" defaultValue={query.sort}>
-        {productSortOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-      </select>
-      <button className="primary-button" type="submit">Áp dụng bộ lọc</button>
-      <Link className="view-all catalog-clear" to={paths.products}>Xóa bộ lọc</Link>
-    </form>
-  );
-}
+import { catalogSearchParams, productPageSize, productSortOptions, readCatalogQuery, validateCatalogQuery } from '../services/catalogQuery.js';
+import './product-catalog.css';
 
 export default function ProductListPage() {
   const [params, setParams] = useSearchParams();
   const query = readCatalogQuery(params);
   const [categoryState, setCategoryState] = useState({ status: 'loading', items: [] });
   const [categoryRetry, setCategoryRetry] = useState(0);
+  const [brandState, setBrandState] = useState({ status: 'loading', items: [] });
+  const [brandRetry, setBrandRetry] = useState(0);
   const [searchRetry, setSearchRetry] = useState(0);
   const [result, setResult] = useState(null);
   const category = query.categoryId
@@ -83,9 +27,10 @@ export default function ProductListPage() {
       ? 'Chưa tải được danh mục. Vui lòng thử tải lại danh mục.'
       : 'Danh mục trong đường dẫn không tồn tại. Hãy chọn danh mục khác hoặc xóa bộ lọc.'
     : '';
-  const queryError = validatePriceRange(query.minPrice, query.maxPrice) || categoryError;
-  const { keyword, categoryId, minPrice, maxPrice, sort, page } = resolvedQuery;
-  const requestKey = JSON.stringify([keyword, categoryId, minPrice, maxPrice, sort, page, waitingForCategory, queryError]);
+  const queryError = validateCatalogQuery(resolvedQuery) || categoryError;
+  const { keyword, categoryId, brands, minPrice, maxPrice, sort, page } = resolvedQuery;
+  const brandsKey = JSON.stringify(brands);
+  const requestKey = JSON.stringify([keyword, categoryId, brandsKey, minPrice, maxPrice, sort, page, waitingForCategory, queryError]);
   const currentResult = result?.key === requestKey ? result : null;
   const loading = !queryError && (!currentResult || currentResult.status === 'loading');
   const data = currentResult?.status === 'success' && !queryError ? currentResult.data : null;
@@ -105,16 +50,27 @@ export default function ProductListPage() {
   }, [categoryRetry]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setBrandState({ status: 'loading', items: [] });
+    ProductService.getBrands({ signal: controller.signal }).then((items) => {
+      if (!controller.signal.aborted) setBrandState({ status: 'success', items });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setBrandState({ status: 'error', items: [], error: error.message });
+    });
+    return () => controller.abort();
+  }, [brandRetry]);
+
+  useEffect(() => {
     if (queryError || waitingForCategory) return;
     const controller = new AbortController();
     setResult({ key: requestKey, status: 'loading' });
-    ProductService.search(keyword, categoryId, minPrice, maxPrice, sort, page, { signal: controller.signal }).then((data) => {
+    ProductService.search(keyword, categoryId, minPrice, maxPrice, sort, page, { signal: controller.signal, brands: JSON.parse(brandsKey) }).then((data) => {
       if (!controller.signal.aborted) setResult({ key: requestKey, status: 'success', data });
     }).catch((error) => {
       if (!controller.signal.aborted) setResult({ key: requestKey, status: 'error', error: error.message });
     });
     return () => controller.abort();
-  }, [requestKey, keyword, categoryId, minPrice, maxPrice, sort, page, queryError, waitingForCategory, searchRetry]);
+  }, [requestKey, keyword, categoryId, brandsKey, minPrice, maxPrice, sort, page, queryError, waitingForCategory, searchRetry]);
 
   useEffect(() => {
     document.title = `${title} | TECHSTORE`;
@@ -129,27 +85,50 @@ export default function ProductListPage() {
     .filter((number) => number >= 1 && number <= pageCount).sort((a, b) => a - b);
 
   return (
-    <div className="store-container catalog-page">
+    <div className="store-container catalog-page catalog-page-popover">
       <nav className="breadcrumb" aria-label="Đường dẫn"><Link to={paths.home}>Trang chủ</Link><span aria-hidden="true">/</span><span aria-current="page">Sản phẩm</span></nav>
       <header className="catalog-heading">
-        <h1>{title.toLocaleUpperCase('vi-VN')}</h1>
-        <p>Khám phá thiết bị công nghệ phù hợp</p>
+        <h1>{title}</h1>
         {keyword && <p className="catalog-query">Từ khóa: <strong>{keyword}</strong></p>}
       </header>
 
       <div className="catalog-layout">
-        <aside className="catalog-sidebar" aria-labelledby="catalog-filters-title">
-          <CatalogFilters key={JSON.stringify([params.toString(), categoryId])} query={resolvedQuery} categories={categoryState.items}
-            categoryStatus={categoryState.status} categoryError={categoryState.error}
-            retryCategories={() => setCategoryRetry((value) => value + 1)}
-            onApply={(values) => setParams(catalogSearchParams(values))} />
-        </aside>
-
         <section className="catalog-results" aria-labelledby="catalog-results-title" aria-busy={loading}>
           <h2 id="catalog-results-title" className="sr-only">Danh sách sản phẩm</h2>
+          <div className="catalog-filter-bar">
+            <ProductFilter value={{ brands, minPrice, maxPrice }} brands={brandState.items}
+              brandsLoading={brandState.status === 'loading'} brandsError={brandState.error}
+              onRetryBrands={() => setBrandRetry((value) => value + 1)}
+              onApply={(filters) => setParams(catalogSearchParams(resolvedQuery, { ...filters, page: 1 }))} />
+            <label className="catalog-category-select"><span className="sr-only">Danh mục sản phẩm</span>
+              <select id="catalog-category" value={categoryId} disabled={categoryState.status !== 'success'}
+                onChange={(event) => setParams(catalogSearchParams(resolvedQuery, { categoryId: event.target.value, categorySlug: '', page: 1 }))}>
+                <option value="">Tất cả danh mục</option>
+                {categoryId && !categoryState.items.some((item) => item.id === categoryId) && <option value={categoryId}>Danh mục #{categoryId}</option>}
+                {categoryState.items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+            <label className="catalog-sort"><span className="sr-only">Sắp xếp sản phẩm</span>
+              <select id="catalog-sort" name="sort" value={sort}
+                onChange={(event) => setParams(catalogSearchParams(resolvedQuery, { sort: event.target.value, page: 1 }))}>
+                {productSortOptions.map(({ value, label }) => <option key={value} value={value}>Sắp xếp: {label}</option>)}
+              </select>
+            </label>
+          </div>
+          {categoryState.status === 'error' && <div className="catalog-filter-error my-3" role="alert"><p>{categoryState.error}</p><button type="button" className="view-all" onClick={() => setCategoryRetry((value) => value + 1)}>Thử tải lại danh mục</button></div>}
+          {!queryError && (brands.length > 0 || minPrice !== '' || maxPrice !== '') && <div className="catalog-active-filters" aria-label="Bộ lọc đang áp dụng">
+            {brands.map((brand) => <button key={brand} type="button" onClick={() => setParams(catalogSearchParams(resolvedQuery, { brands: brands.filter((item) => item !== brand), page: 1 }))} aria-label={`Bỏ lọc ${brand}`}>
+              {brand}<StoreIcon name="close" size={13} />
+            </button>)}
+            {(minPrice !== '' || maxPrice !== '') && <button type="button" onClick={() => setParams(catalogSearchParams(resolvedQuery, { minPrice: '', maxPrice: '', page: 1 }))} aria-label="Bỏ lọc khoảng giá">
+              {minPrice !== '' ? `${Number(minPrice).toLocaleString('vi-VN')} ₫` : '0 ₫'} – {maxPrice !== '' ? `${Number(maxPrice).toLocaleString('vi-VN')} ₫` : 'Không giới hạn'}<StoreIcon name="close" size={13} />
+            </button>}
+            <button className="catalog-reset-filters" type="button" onClick={() => setParams(catalogSearchParams(resolvedQuery, { brands: [], minPrice: '', maxPrice: '', page: 1 }))}>Xóa bộ lọc</button>
+          </div>}
           <div className="catalog-toolbar"><p role="status" aria-live="polite" aria-atomic="true">
             {loading ? 'Đang tải sản phẩm…' : data ? <><strong>{data.totalCount}</strong> sản phẩm{category && ` trong danh mục ${category.name}`}</> : 'Chưa tải được sản phẩm'}
-          </p><span>{productPageSize} sản phẩm / trang</span></div>
+          </p>
+          </div>
 
           {error && <div className="catalog-empty" role="alert"><h3>Chưa thể hiển thị sản phẩm</h3><p>{error}</p>
             {!queryError && <button className="primary-button" type="button" onClick={() => setSearchRetry((value) => value + 1)}>Thử lại</button>}
@@ -157,17 +136,18 @@ export default function ProductListPage() {
           </div>}
 
           {data && (data.items.length ? <>
-            <ul className="product-grid catalog-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="product-grid catalog-grid">
               {data.items.map((product) => <li key={product.id}><ProductCard product={product} /></li>)}
             </ul>
-            <p className="catalog-range">Hiển thị {(page - 1) * productPageSize + 1}–{(page - 1) * productPageSize + data.items.length} / {data.totalCount} sản phẩm</p>
           </> : <div className="catalog-empty">
             <h3>{page > pageCount ? 'Trang này không có sản phẩm' : 'Không tìm thấy sản phẩm phù hợp'}</h3>
             <p>{page > pageCount ? 'Số trang vượt quá kết quả hiện có.' : 'Hãy thử từ khóa khác hoặc điều chỉnh bộ lọc.'}</p>
             {page > pageCount ? <Link className="primary-button" to={pageTo(1)}>Về trang đầu</Link> : <Link className="primary-button" to={paths.products}>Xem tất cả sản phẩm</Link>}
           </div>)}
 
-          {data && page <= pageCount && data.totalCount > 0 && <nav className="catalog-pagination" aria-label="Phân trang sản phẩm">
+          {data && page <= pageCount && data.totalCount > 0 && <div className="catalog-results-footer">
+            <p className="catalog-range">Hiển thị {(page - 1) * productPageSize + 1}–{(page - 1) * productPageSize + data.items.length} trong {data.totalCount} sản phẩm</p>
+            <nav className="catalog-pagination" aria-label="Phân trang sản phẩm">
             {page > 1 ? <Link to={pageTo(page - 1)} rel="prev">Trước</Link> : <span aria-disabled="true">Trước</span>}
             {pages.map((number, index) => <span className="catalog-page-number" key={number}>
               {index > 0 && number - pages[index - 1] > 1 && <span className="catalog-page-gap" aria-hidden="true">…</span>}
@@ -175,7 +155,7 @@ export default function ProductListPage() {
             </span>)}
             {page < pageCount ? <Link to={pageTo(page + 1)} rel="next">Sau</Link> : <span aria-disabled="true">Sau</span>}
             <p>Trang {page} / {pageCount}</p>
-          </nav>}
+          </nav></div>}
         </section>
       </div>
     </div>

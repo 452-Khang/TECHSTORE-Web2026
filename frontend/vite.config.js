@@ -4,11 +4,14 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const target = env.API_PROXY_TARGET || 'http://localhost:5292';
   const proxy = {
     '/api': {
-      target: env.API_PROXY_TARGET || 'http://localhost:5292',
+      target,
       changeOrigin: true,
     },
+    '/images': { target, changeOrigin: true },
+    '/uploads': { target, changeOrigin: true },
   };
 
   return {

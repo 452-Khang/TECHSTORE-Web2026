@@ -67,6 +67,36 @@
 
 ---
 
+## [AI-06] Ngày 6 – TM-11: CRUD danh mục dành cho Admin
+
+- **Người thực hiện / Vai trò:** TV4 – Cơ sở dữ liệu.
+- **Công cụ:** ChatGPT (OpenAI).
+- **Thẻ Trello:** `[TM-11] Danh mục` – chuyển `Chờ review` sau khi kiểm thử và mở PR.
+- **Nhánh làm việc:** `feature/TM-11-danh-muc` (cần xác nhận nhánh và commit khi áp dụng patch vào repository).
+- **Prompt chính:** “hãy chỉnh lại này theo nhiệm vụ của tôi” và bản mã nguồn `TECHSTORE-Web2026(8).rar`; trước đó trao đổi lỗi API HTTP 500 và conflict `Program.cs`.
+- **Phần AI hỗ trợ:** Xây dựng `CategoryService`, `AdminCategoriesController`, giao diện React Admin; chuẩn hóa slug từ tiếng Việt; kiểm tra tên/slug trùng; không xóa danh mục còn sản phẩm; dùng JWT quyền `admin`; tách phần frontend API và thông báo lỗi.
+- **Điều chỉnh thủ công / đối chiếu code nhóm:** Sử dụng đúng `Category` hiện hành (`Id`, `Name`, `Slug`), **không thêm** `Description`/`IsDeleted`. Chỉ thêm DI `CategoryService` vào `Program.cs` để giảm conflict; không sửa Migration, Seeder, AuthService hoặc JWT.
+- **Kiểm chứng đã thực hiện với gói mã nguồn này:** Kiểm tra cú pháp JavaScript/JSX; `npm test` chạy **21/21** bài test frontend thành công (trong đó 5 bài mới cho TM-11).
+- **Chưa xác nhận:** `dotnet build`, `dotnet test`, `dotnet run`, đăng nhập Admin và CRUD trên SQL Server cần chạy trên máy có .NET 10 + LocalDB; chưa xác nhận commit/PR được merge.
+- **Kiểm thử nghiệp vụ cần làm:** GET/POST/PUT/DELETE; không trùng tên và slug; tên rỗng; chặn xóa có sản phẩm; mã 401/403 cho người không có quyền; không thay đổi chức năng đăng nhập/đặt hàng.
+- **Điều học được:** EF Core phải khớp Model và Migration; việc đổi nhiều cấu hình `Program.cs` làm tăng conflict; kiểm chứng cả mã C# và thao tác thực tế trên SQL Server trước khi đánh dấu hoàn thành.
+
+---
+
+## [AI-08] Ngày 8 – TM-12: Tìm kiếm, lọc danh mục và phân trang Admin
+
+- **Vai trò:** TV4 – Cơ sở dữ liệu; Trello `[TM-12] Sản phẩm`.
+- **Công cụ / prompt:** ChatGPT; “Hướng dẫn làm bài ngày hôm nay”, kèm PDF Ngày 8 và ZIP develop (3).
+- **AI hỗ trợ:** Đối chiếu schema mới `Name`, `Brand`, `StockQuantity`, `IsVisible`, ID `long`; bổ sung query/DTO phân trang, truy vấn `Where` → `CountAsync` → `OrderByDescending` → `Skip` → `Take` trước khi chiếu DTO; kết nối bộ lọc React với API; cập nhật form theo schema điện tử để giữ được giá khuyến mãi và thông số JSON khi sửa.
+- **Kiểm chứng:** Bản vá cũ từ develop (2) không áp dụng được tại ba file Backend; tạo bản vá mới trên develop (3). Giữ nguyên Migration, Model, Program.cs, giỏ hàng, đặt hàng, đánh giá và API catalog.
+- **Test bổ sung:** Tìm theo tên + danh mục kiểu long, gồm sản phẩm ẩn, chuyển trang, trang vượt phạm vi và kết quả rỗng; từ chối cập nhật giá 0/âm, tồn kho âm, cho phép tồn kho 0; test API JavaScript với metadata phân trang.
+- **Kiểm thử trong môi trường AI:** `npm test` 39/39 bài đạt; phân tích cú pháp JSX không báo lỗi.
+- **Cần kiểm chứng trên máy:** `dotnet build`, `dotnet test`, `npm run build`, kiểm tra SQL Server với database kiểm thử, F12 Network và CRUD Admin thực tế. Chỉ ghi kết quả đạt sau khi chạy; chưa xác nhận PR/merge.
+- **Kết quả mong đợi:** TM-12 được TV3 review và merge vào develop, cập nhật Trello/AI log. Điền link PR và commit thực tế sau khi push.
+- **Điều học được:** Lọc/phân trang trước khi chiếu DTO giúp EF Core dịch truy vấn; phải đồng bộ hợp đồng API với schema mới, giữ các trường đã lưu khi cập nhật bằng PUT.
+
+---
+
 ## Việc TV4 cần bổ sung trước khi nộp AI log
 
 - [ ] Gắn liên kết Trello thực tế cho từng mục AI-01, AI-02, AI-03.
@@ -75,3 +105,16 @@
 - [ ] Ghi lại kết quả `dotnet ef database update` sau khi sửa kết nối LocalDB.
 - [ ] Ghi lại việc seed dữ liệu sau khi **thực sự chạy thành công**.
 - [ ] Tự đánh giá tỷ lệ nội dung AI giữ lại (nếu rubric yêu cầu), tránh ghi số phần trăm không có căn cứ.
+
+---
+
+## [AI-09] Ngày 9 – Kiểm tra dữ liệu server ở form Admin
+
+- **Vai trò và yêu cầu:** TV4 – Cơ sở dữ liệu, thẻ `[DB] Validate`, nhánh dự kiến `fix/validate-admin`.
+- **Nguồn:** PDF hướng dẫn Ngày 9; ZIP mã nguồn `TECHSTORE-Web2026-develop (5)(1).zip`.
+- **Prompt:** "Hướng dẫn và làm bài theo TV4".
+- **AI hỗ trợ:** Rà soát `CategoryService` (tên, slug, trùng dữ liệu, chặn xóa) và `ProductService` (giá, tồn kho, danh mục, JSON, slug); bổ sung bộ lọc thông báo tiếng Việt khi model binding thất bại và kiểm thử các trường hợp invalid.
+- **Dữ liệu demo:** Kiểm tra Seeder đã có 5 danh mục, 30 sản phẩm, 10 đơn nhiều trạng thái; cung cấp script SQL tùy chọn thêm 2 sản phẩm demo để thử hết hàng/ẩn hiện (không chèn đơn để tránh ảnh hưởng giao dịch).
+- **Kiểm chứng cần thực hiện trên máy:** `dotnet build`, `dotnet test`, kiểm tra HTTP 400/409/401/403 và chạy UI Admin với SQL Server test; chưa xác nhận kết quả chạy thực tế hoặc PR đã merge.
+- **Điều học được:** Phải kiểm tra trên Backend, không tin validation Frontend; `[ApiController]` có thể trả lỗi tiếng Anh khi JSON sai kiểu; cần chuẩn hóa message mà không thay thế xử lý nghiệp vụ hoặc sửa `Program.cs` của nhóm.
+- **Commit/PR:** Chưa xác nhận; điền sau khi push và review.

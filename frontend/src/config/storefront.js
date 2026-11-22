@@ -1,10 +1,13 @@
 export const paths = {
   home: '/',
   products: '/san-pham',
+  layoutExample: '/mau-layout',
   login: '/dang-nhap',
   register: '/dang-ky',
   admin: '/admin',
   cart: '/gio-hang',
+  checkout: '/dat-hang',
+  profile: '/ho-so',
   wishlist: '/yeu-thich',
   promotions: '/khuyen-mai',
 };
@@ -18,8 +21,14 @@ export const categories = [
   { slug: 'o-cung', label: 'Lưu trữ', menuLabel: 'Ổ cứng', symbol: '▰' },
 ];
 
-export function categoryPath(slug) {
-  return `${paths.products}?${new URLSearchParams({ danhMuc: slug })}`;
+export function categoryPath(slug, filters = {}) {
+  const params = new URLSearchParams({ danhMuc: slug });
+  for (const name of ['keyword', 'minPrice', 'maxPrice']) {
+    if (filters[name] !== undefined && filters[name] !== null && filters[name] !== '') {
+      params.set(name, String(filters[name]));
+    }
+  }
+  return `${paths.products}?${params}`;
 }
 
 export const footerLinks = [
