@@ -118,3 +118,17 @@
 - **Kiểm chứng cần thực hiện trên máy:** `dotnet build`, `dotnet test`, kiểm tra HTTP 400/409/401/403 và chạy UI Admin với SQL Server test; chưa xác nhận kết quả chạy thực tế hoặc PR đã merge.
 - **Điều học được:** Phải kiểm tra trên Backend, không tin validation Frontend; `[ApiController]` có thể trả lỗi tiếng Anh khi JSON sai kiểu; cần chuẩn hóa message mà không thay thế xử lý nghiệp vụ hoặc sửa `Program.cs` của nhóm.
 - **Commit/PR:** Chưa xác nhận; điền sau khi push và review.
+
+---
+
+## [AI-10] Ngày 10 – Unit test CategoryService TM-11 (Mốc 2)
+
+- **Vai trò:** TV4 – Cơ sở dữ liệu. **Thẻ Trello:** `[TEST] Unit test`. **Nhánh dự kiến:** `test/TM-11`.
+- **Nguồn / prompt:** PDF `Ngay10_Thu6_Tuan2_01_ThuongMaiDienTu.pdf`, bản `TECHSTORE-Web2026-develop (6).zip`; yêu cầu “hướng dẫn và làm theo TV4”.
+- **Mục đích:** Chứng minh `CategoryService.DeleteAsync()` từ chối xóa danh mục đang có sản phẩm (kể cả sản phẩm ẩn), không làm mất dữ liệu.
+- **AI hỗ trợ:** Rà soát logic `DeleteAsync` và bài test đã có; tạo thêm `CategoryServiceDay10Tests.cs` sử dụng SQLite in-memory để kiểm tra: có sản phẩm hiển thị, có sản phẩm ẩn, danh mục rỗng, danh mục không tồn tại.
+- **Đối chiếu thủ công:** `CategoryService` đang trả `has_products` khi có FK sản phẩm; không sửa `CategoryService`, `AppDbContext`, Migration hoặc `Program.cs` để tránh gây conflict.
+- **Kiểm chứng trong gói tạo file:** Đối chiếu cấu trúc Models, test hiện có và SDK `net10.0`; kiểm tra bản vá Git. **Chưa xác nhận** `dotnet test` chạy xanh trên máy Windows, kết quả demo hay PR đã merge.
+- **Lệnh cần chạy:** `dotnet test BackendApi.Tests/BackendApi.Tests.csproj --filter "FullyQualifiedName~CategoryServiceDay10Tests"`; sau đó chạy toàn bộ test suite.
+- **Điều học được:** Unit test cần kiểm tra cả mã lỗi lẫn dữ liệu sau thao tác thất bại; dùng truy vấn `AsNoTracking()` sau `ChangeTracker.Clear()` để kiểm tra dữ liệu thực tế trong database test.
+- **Commit / PR thực tế:** Bổ sung sau khi push, không ghi trước khi có xác nhận.
