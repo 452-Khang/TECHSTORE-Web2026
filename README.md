@@ -8,7 +8,7 @@ Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện
 Ba phân hệ: Khách vãng lai, Khách hàng, Quản trị.
 
 ## 2. Công nghệ
-ASP.NET Core API (.NET 11), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
+ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
 
 ## 3. Thành viên
 
@@ -233,4 +233,22 @@ Xem [docs/git-rules.md](docs/git-rules.md). Mô hình nhánh: main – develop �
 
 ## 9. Chạy unit test
 
-Từ thư mục gốc repository: `dotnet test BackendApi.Tests`
+Từ thư mục gốc dự án (yêu cầu .NET 10 SDK):
+
+```powershell
+dotnet test BackendApi.Tests/BackendApi.Tests.csproj
+```
+
+Chạy riêng bài test TV4 Ngày 10 (TM-11 — danh mục đang có sản phẩm không được xóa):
+
+```powershell
+dotnet test BackendApi.Tests/BackendApi.Tests.csproj --filter "FullyQualifiedName~CategoryServiceDay10Tests"
+```
+
+Chạy tất cả bài test liên quan CategoryService:
+
+```powershell
+dotnet test BackendApi.Tests/BackendApi.Tests.csproj --filter "FullyQualifiedName~CategoryServiceDay10Tests|FullyQualifiedName~AdminCategoryValidationTests"
+```
+
+Các bài test sử dụng SQLite in-memory, không cần chạy SQL Server; sau đó kiểm tra API thực tế trên database test riêng trước khi merge.
