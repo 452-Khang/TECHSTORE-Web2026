@@ -107,3 +107,16 @@
 - Cách kiểm chứng: dotnet test; thử chuyển pending → completed bị 400; completed → shipping bị 400; hủy đơn đang giao rồi SELECT tồn kho; gọi API bằng token khách hàng được 403
 - Tỷ lệ mã AI còn giữ lại (ước lượng): 30%
 - Điều học được: Máy trạng thái nên khai báo thành bảng dữ liệu để dễ kiểm chứng; đổi trạng thái bằng một câu cập nhật có điều kiện để hai thao tác đồng thời không làm hoàn kho hai lần.
+
+### [AI-09] Unit test CartService và bảng test case 12 chức năng
+- Ngày / Người dùng: 2026-11-23 / Lê Khang
+- Công cụ: Claude
+- Giai đoạn: Kiểm thử
+- Task / Commit / PR: [TEST] Unit test / test(TM-05): unit test CartService / PR #75
+- Mục đích: Có unit test cho tầng Service giỏ hàng và bảng test case đủ 12 chức năng cho Mốc 2.
+- Prompt chính (nguyên văn hoặc link chia sẻ hội thoại): "Tiếp tục ngày 10".
+- Kết quả AI trả về (tóm tắt): CartServiceTests (7 test) theo cách dựng SQLite in-memory và TestAppDbContext của project test; bảng test case TM-04 và các chức năng còn lại; nội dung retrospective, phiếu đánh giá chéo.
+- Đánh giá: Đúng một phần. Test case phải viết theo đặc tả và thông báo thật trong mã; AI không chạy được mã nên các dòng TM-06, TM-08, TM-14 chỉ là dự kiến, tôi phải tự chạy và sửa.
+- Cách kiểm chứng: `dotnet test BackendApi.Tests` xanh; cố tình đổi điều kiện kiểm tra tồn kho thì test VuotTonKho báo đỏ; chạy thử tay các dòng test case và điền cột "Kết quả thực tế"
+- Tỷ lệ mã AI còn giữ lại (ước lượng): 40%
+- Điều học được: Test phải dùng cùng cách dựng CSDL với project hiện có; test case chỉ có giá trị khi đã chạy thật với hệ thống của nhóm.
