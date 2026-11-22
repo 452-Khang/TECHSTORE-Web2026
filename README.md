@@ -8,7 +8,7 @@ Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện
 Ba phân hệ: Khách vãng lai, Khách hàng, Quản trị.
 
 ## 2. Công nghệ
-ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
+ASP.NET Core API (.NET 11), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
 
 ## 3. Thành viên
 
@@ -233,4 +233,4 @@ Xem [docs/git-rules.md](docs/git-rules.md). Mô hình nhánh: main – develop �
 
 ## 9. Chạy unit test
 
-[Khi có test: `dotnet test`]
+Từ thư mục gốc repository: `dotnet test BackendApi.Tests`
