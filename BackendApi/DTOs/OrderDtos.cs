@@ -21,7 +21,14 @@ namespace BackendApi.DTOs
         [RegularExpression("^(COD|BANKING|MOMO|VNPAY)$", ErrorMessage = "Phương thức thanh toán không hợp lệ.")]
         public string PaymentMethod { get; set; } = "COD";
 
-        [Range(typeof(decimal), "0", "99999999999999.99")]
+
+        [Range(
+            typeof(decimal),
+            "0",
+            "99999999999999.99",
+            ParseLimitsInInvariantCulture = true,
+            ErrorMessage = "Tổng tiền dự kiến không hợp lệ."
+        )]
         public decimal? ExpectedTotal { get; set; }
     }
 
