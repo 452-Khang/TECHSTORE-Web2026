@@ -36,7 +36,13 @@ public partial class ProductServiceTests
         await _db.SaveChangesAsync();
         if (rating.HasValue)
         {
-            _db.Reviews.Add(new Review { OrderItemId = item.Id, Rating = rating.Value });
+            _db.Reviews.Add(new Review
+            {
+                OrderItemId = item.Id,
+                UserId = item.Order!.UserId,
+                ProductId = item.ProductId,
+                Rating = rating.Value
+            });
             await _db.SaveChangesAsync();
         }
     }
