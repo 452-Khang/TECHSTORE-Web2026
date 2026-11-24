@@ -141,11 +141,11 @@ namespace BackendApi.Data
                 .OnDelete(DeleteBehavior.Restrict);
             if (Database.IsSqlServer())
             {
-                modelBuilder.Entity<Review>().HasOne<User>()
+                modelBuilder.Entity<Review>().HasOne(r => r.User)
                     .WithMany()
                     .HasForeignKey(r => r.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
-                modelBuilder.Entity<Review>().HasOne<Product>()
+                modelBuilder.Entity<Review>().HasOne(r => r.Product)
                     .WithMany()
                     .HasForeignKey(r => r.ProductId)
                     .OnDelete(DeleteBehavior.Restrict);

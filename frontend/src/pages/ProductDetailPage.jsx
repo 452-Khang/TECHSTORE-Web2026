@@ -41,6 +41,9 @@ function normalizeProduct(value) {
     ...(typeof value.thumbnail === 'string' ? { thumbnail: value.thumbnail } : {}),
     ...(imageList.every((item) => typeof item === 'string') ? { images: imageList } : {}),
     price: value.price,
+    ...(Number.isSafeInteger(value.sold) && value.sold >= 0 ? { sold: value.sold } : {}),
+    ...(Number.isSafeInteger(value.reviewCount) && value.reviewCount >= 0 ? { reviewCount: value.reviewCount } : {}),
+    ...(Number.isFinite(value.rating) && value.rating >= 1 && value.rating <= 5 ? { rating: value.rating } : {}),
     ...(typeof value.originalPrice === 'number'
       && Number.isFinite(value.originalPrice)
       && value.originalPrice > value.price ? { originalPrice: value.originalPrice } : {}),
@@ -264,7 +267,7 @@ detail-skeleton-line detail-skeleton-button
 }
 
 function ProductDetailContent({ product, categoryId }) {
-  const reviews = useProductReviews(product.slug);
+  const reviews = useProductReviews(product.id);
   const navigate = useNavigate();
   const session = useAuthSession();
   const addToCart = useAddToCart();
@@ -390,7 +393,8 @@ detail-layout
           quantity={quantity}
           added={added}
           onQuantityChange={changeQuantity}
-          reviews={reviews.reviews}
+          reviewSummary={reviews.loading || reviews.error
+            ? { totalCount: product.reviewCount, averageRating: product.rating } : reviews}
           onAddToCart={() => { void purchase('add'); }}
           onBuyNow={() => { void purchase('buy'); }}
           onViewCart={() => navigate(paths.cart)}

@@ -189,6 +189,42 @@ public sealed class ReviewServiceTests : IDisposable
     }
 
     [Fact]
+    public void SqlServer_ReviewNavigationUsesExistingForeignKeyColumns()
+    {
+        var options = new DbContextOptionsBuilder<BackendApi.Data.AppDbContext>()
+            .UseSqlServer("Server=localhost;Database=ModelOnly;Integrated Security=True;TrustServerCertificate=True")
+            .Options;
+        using var db = new BackendApi.Data.AppDbContext(options);
+        // Generate SQL without a connection: prevent shadow FKs that break the real V2 database.
+        var sql = db.Reviews.Select(r => new { r.User!.FullName, r.Product!.Name }).ToQueryString();
+        Assert.Contains("[user_id]", sql);
+        Assert.Contains("[product_id]", sql);
+        Assert.DoesNotContain("UserId1", sql);
+        Assert.DoesNotContain("ProductId1", sql);
+    }
+
+    [Fact]
+    public async Task ProductReviews_ExcludesHiddenAndDeletedRowsFromListCountAndAverage()
+    {
+        var (user, product, first) = await PurchaseAsync();
+        var (_, _, second) = await PurchaseAsync(user: user, product: product);
+        var (_, _, third) = await PurchaseAsync(user: user, product: product);
+        var visible = (await _service.CreateAsync(user.Id, new(first.Id, 4))).Data!;
+        var hidden = (await _service.CreateAsync(user.Id, new(second.Id, 1))).Data!;
+        var deleted = (await _service.CreateAsync(user.Id, new(third.Id, 5))).Data!;
+        (await _db.Reviews.FindAsync(hidden.Id))!.IsVisible = false;
+        (await _db.Reviews.FindAsync(deleted.Id))!.IsDeleted = true;
+        await _db.SaveChangesAsync();
+        var page = (await _service.GetProductReviewsAsync(product.Id, new()))!;
+        Assert.Equal(1, page.TotalCount);
+        Assert.Equal(4d, page.AverageRating);
+        Assert.Equal(visible.Id, Assert.Single(page.Items).Id);
+        product.IsDeleted = true;
+        await _db.SaveChangesAsync();
+        Assert.Null(await _service.GetProductReviewsAsync(product.Id, new()));
+    }
+
+    [Fact]
     public async Task ProductReviews_EmptyProductHasNoAverage_AndHiddenOrMissingProductReturnsNull()
     {
         var (user, product, item) = await PurchaseAsync();

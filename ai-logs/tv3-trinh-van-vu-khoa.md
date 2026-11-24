@@ -336,3 +336,25 @@
 - Nội dung commit: `feat(TM-03): hien thi nhieu anh tren trang chi tiet san pham`; trailer `AI-assisted: Codex (OpenAI) [AI-18, AI-19, AI-20, AI-21, AI-22]`. Nội dung mô tả mảng ảnh phụ, ảnh đại diện, API/giao diện, tài nguyên ảnh và kiểm thử; không dùng thông điệp chung chung như “update”.
 - Giới hạn bàn giao: Các script schema/dữ liệu SQL và manifest nguồn ảnh trong `docs/database` chỉ ở máy theo yêu cầu loại `docs`; việc push mã nguồn không tự chuyển database cục bộ sang GitHub. CSDL chạy tính năng cần cấu trúc `product_images.images_url` đã mô tả ở AI-20. Không merge vào `develop` hoặc `main` trong bước này.
 - Vai trò và điều học được: Người dùng quyết định nhánh và phạm vi loại trừ; AI chuẩn bị, rà soát và kiểm thử nội dung commit. Cần phân biệt working tree với index, kiểm tra đúng phần được đưa lên và phân biệt commit cục bộ với push thành công lên remote.
+
+### [AI-23] Hiển thị đánh giá, số sao và lượt bán theo CSDL
+
+- Ngày / Người dùng: 2026-11-24 / Trịnh Văn Vũ Khoa — TV3.
+- Công cụ / Giai đoạn: Codex (OpenAI), .NET/EF Core, SQL Server, Node.js/npm, Chrome headless / Kiểm tra và tích hợp dữ liệu backend với giao diện.
+- Yêu cầu: Kiểm tra dự án và hiển thị đánh giá, lượt bán, số sao theo backend/CSDL hiện tại.
+- Phát hiện: Trang chi tiết dùng đánh giá trong localStorage thay vì API; bước chuẩn hóa riêng của trang chi tiết bỏ các trường sold/reviewCount/rating. API danh mục chưa loại đánh giá ẩn/xóa. Khi kiểm tra trên SQL Server thật, endpoint đánh giá có dữ liệu lỗi 500 do ánh xạ navigation tạo cột UserId1 không tồn tại.
+- Thay đổi backend: Gắn navigation Review.User/Review.Product với đúng user_id/product_id; thống kê điểm và số đánh giá chỉ lấy reviews đang hiển thị và chưa xóa, thống nhất product_id với danh sách đánh giá; loại sản phẩm đã xóa khỏi trang chủ/API đánh giá. Lượt bán cộng quantity của đơn hoàn thành (SQL status=5), hỗ trợ các tên trạng thái hoàn thành cũ.
+- Thay đổi frontend: Hiển thị sao trung bình, số đánh giá và số lượng đã bán ở đầu trang chi tiết; giữ thống kê backend qua bước chuẩn hóa. Đọc nội dung đánh giá qua API, tải đủ các trang để lọc/phân bố sao chính xác, giữ totalCount/averageRating từ backend; bỏ localStorage và các điều khiển hữu ích/tiêu đề mà backend chưa có trường tương ứng. Form gửi đúng orderItemId/rating/comment và token, lấy tên từ tài khoản; chỉ cho gửi khi có đơn hoàn thành và chưa đánh giá. Lỗi tải được hiển thị với nút thử lại, không biến thành trạng thái chưa có đánh giá.
+- Kiểm chứng tự động: 145/145 test backend và 62/62 test frontend đạt. Có kiểm thử SQL sinh ra không chứa shadow FK, đánh giá ẩn/xóa, đơn chưa hoàn thành/đã trả/hủy, nhiều trang đánh giá, payload gửi và lỗi backend. Production build frontend thành công; còn cảnh báo kích thước bundle sẵn có.
+- Đối chiếu CSDL thật: Cả 30 sản phẩm khớp số sao/số đánh giá/lượt bán trên API trang chủ, danh sách, chi tiết và đánh giá; tổng 10 đánh giá đang hiển thị, 18 đơn vị sản phẩm trong đơn hoàn thành. Đối chiếu 60 lần xuất hiện sản phẩm trong các nhóm trang chủ và 30 sản phẩm qua phân trang danh sách.
+- Kiểm chứng giao diện: Chrome headless kiểm tra 32 thẻ trang chủ, 12 thẻ trang danh sách, chi tiết ID 3/5/1/14; có sao 5/3, chưa có đánh giá, đã bán 0/1/2. Kiểm tra màn hình 1440/390px không tràn ngang, đánh giá localStorage cũ không ảnh hưởng, khách chưa đăng nhập/tài khoản mẫu chưa mua không gửi được, giả lập API 503 hiển thị lỗi và thử lại thành công. Đường gửi đánh giá được kiểm thử qua mock frontend và service backend, không tạo đơn/đánh giá giả trong CSDL thật.
+- Bằng chứng cục bộ: BackendApi/obj/review-integration/sql-api-verified.json, ui-verified.json, verify-ui.mjs, reviews-desktop.png và reviews-mobile.png; đều trong thư mục obj được Git bỏ qua.
+- Giới hạn: Dữ liệu CSDL trong bước này chỉ đọc; không bổ sung đánh giá/lượt bán mẫu. Chưa commit/push các thay đổi của yêu cầu này. Giữ nguyên các tệp docs và appsettings đang có ở máy theo phạm vi loại trừ trước đó.
+
+### [AI-24] Commit và push phần đánh giá, số sao, lượt bán
+
+- Ngày / Người dùng: 2026-11-24 / Trịnh Văn Vũ Khoa — TV3.
+- Yêu cầu: “commit push lên nhánh github”. Tiếp tục giữ local toàn bộ thư mục docs và các tệp appsettings của backend theo yêu cầu trước đó.
+- Phạm vi: Các thay đổi backend/frontend và kiểm thử của AI-23; nhật ký AI cùng commit. Dùng nhánh hiện tại feature/TM-03-hien-thi-nhieu-anh, bổ sung commit riêng cho chức năng TM-09. Không đưa dữ liệu CSDL cục bộ, cấu hình appsettings, tệp docs hoặc thư mục build vào commit.
+- Kiểm tra trước commit: Đọc lại diff, xác nhận không có thay đổi mã nguồn sau lần kiểm chứng AI-23 (145 test backend, 62 test frontend, production build và đối chiếu SQL/API/giao diện đạt). Fetch origin bằng tài khoản Git Credential Manager đã có; local và remote của nhánh đều ở 378ffce trước commit. Kiểm tra nội dung stage và git diff --cached --check trước khi ghi commit.
+- Nội dung commit: feat(TM-09): dong bo danh gia va luot ban theo CSDL; trailer AI-assisted: Codex (OpenAI) [AI-23, AI-24]. Push thường lên nhánh hiện tại, không force push hoặc merge vào develop/main.

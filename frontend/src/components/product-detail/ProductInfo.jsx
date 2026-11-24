@@ -24,7 +24,7 @@ export default function ProductInfo({
   quantity,
   added,
   onQuantityChange,
-  reviews,
+  reviewSummary,
 }) {
   const hasDiscount = product.originalPrice !== undefined && product.originalPrice > product.price;
   const savingsPercent = hasDiscount && product.originalPrice
@@ -34,7 +34,9 @@ export default function ProductInfo({
   const isPurchasing = pendingAction !== null;
   const lowStock = product.stock !== undefined && product.stock > 0 && product.stock <= 5;
   const maxQuantity = Math.max(1, Math.min(product.stock ?? 99, 99));
-  const average = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
+  const reviewCount = reviewSummary.totalCount;
+  const average = reviewSummary.averageRating;
+  const hasReviews = reviewCount > 0 && Number.isFinite(average);
 
   return (
     <section className={`
@@ -61,14 +63,18 @@ pd-eyebrow
   component:[.product-detail-page_&_>_span]:[border-radius:50%] component:[.product-detail-page_&_>_span]:[background:var(--pd-border)]
 `}><span aria-hidden="true" /> KHÁM PHÁ CÔNG NGHỆ</p>
       <h1 id="product-detail-title">{product.name}</h1>
-      {reviews.length > 0 && <a href="#danh-gia" className={`
+      <div className="pd-product-metrics component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:flex-wrap component:[.product-detail-page_&]:items-center component:[.product-detail-page_&]:gap-x-[16px] component:[.product-detail-page_&]:gap-y-[8px] component:[.product-detail-page_&]:mt-[12px] component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)]">
+      <a href="#danh-gia" className={`
 pd-review-summary-link
-  component:[.product-detail-page_&]:mt-[12px] component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:w-fit component:[.product-detail-page_&]:flex-wrap
+  component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:w-fit component:[.product-detail-page_&]:flex-wrap
   component:[.product-detail-page_&]:items-center component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-brand)]
   component:[.product-detail-page_&]:[gap:8px]
 `} onClick={(event) => {
         event.preventDefault(); scrollToReviews();
-      }}><ReviewStars value={average} /><strong>{average.toFixed(1)}</strong><span>· {reviews.length} đánh giá</span></a>}
+      }}>{hasReviews ? <><ReviewStars value={average} /><strong>{average.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><span>· {reviewCount.toLocaleString('vi-VN')} đánh giá</span></>
+        : <span>{reviewCount === 0 ? 'Chưa có đánh giá' : 'Xem đánh giá'}</span>}</a>
+      {Number.isSafeInteger(product.sold) && product.sold >= 0 && <span className="pd-product-sold">Đã bán {product.sold.toLocaleString('vi-VN')}</span>}
+      </div>
 
       {shortDescription && <p className={`
 detail-short-description
