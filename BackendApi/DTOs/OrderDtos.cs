@@ -21,6 +21,9 @@ namespace BackendApi.DTOs
         [RegularExpression("^(COD|MOMO|VNPAY)$", ErrorMessage = "Phương thức thanh toán không hợp lệ.")]
         public string PaymentMethod { get; set; } = "COD";
 
+        [MaxLength(40)]
+        public string? CouponCode { get; set; }
+
 
         [Range(
             typeof(decimal),
@@ -40,6 +43,8 @@ namespace BackendApi.DTOs
         public string ShippingAddress { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public string PaymentMethod { get; set; } = string.Empty;
+        public decimal Subtotal { get; set; }
+        public decimal DiscountAmount { get; set; }
         public decimal TotalAmount { get; set; }
         public DateTime CreatedAt { get; set; }
         public List<OrderItemResponseDto> Items { get; set; } = new();
