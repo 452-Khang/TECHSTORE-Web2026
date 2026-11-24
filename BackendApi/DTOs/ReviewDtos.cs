@@ -12,8 +12,8 @@ public sealed record UpdateReviewRequest(
     string? Comment = null);
 
 public sealed record ReviewDto(
-    long Id, long OrderItemId, long ProductId, int Rating, string? Comment,
-    DateTime CreatedAt, DateTime UpdatedAt);
+    long Id, long OrderItemId, long ProductId, string UserName, int Rating,
+    string? Comment, DateTime CreatedAt, DateTime UpdatedAt);
 
 public sealed class ReviewQuery
 {
