@@ -53,7 +53,30 @@ namespace BackendApi.Services
                     }
                 }
 
-                // 3. Tạo đơn hàng với trạng thái "Chờ xác nhận"
+                // 3. Kiểm tra và áp mã giảm giá theo CSDL V2
+                var subtotal = cartItems.Sum(item => item.Quantity * item.Product!.EffectivePrice);
+                var discountAmount = 0m;
+                Coupon? coupon = null;
+                if (!string.IsNullOrWhiteSpace(request.CouponCode))
+                {
+                    var code = request.CouponCode.Trim().ToUpperInvariant();
+                    coupon = await _context.Coupons.SingleOrDefaultAsync(c => c.Code == code
+                        && c.IsActive && !c.IsDeleted);
+                    if (coupon == null)
+                        throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc không còn kích hoạt.");
+                    var now = DateTime.UtcNow;
+                    if (now < coupon.StartsAt || now > coupon.ExpiresAt)
+                        throw new InvalidOperationException("Mã giảm giá chưa bắt đầu hoặc đã hết hạn.");
+                    if ((long)subtotal < coupon.MinOrderAmount)
+                        throw new InvalidOperationException("Giá trị đơn hàng chưa đủ điều kiện của mã.");
+
+                    var usedCount = await _context.Orders.CountAsync(o => o.CouponId == coupon.Id);
+                    if (coupon.UsageLimit.HasValue && usedCount >= coupon.UsageLimit.Value)
+                        throw new InvalidOperationException("Mã giảm giá đã hết lượt sử dụng.");
+                    discountAmount = CouponService.CouponDiscount(coupon, subtotal);
+                }
+
+                // 4. Tạo đơn hàng với trạng thái "Chờ xác nhận"
                 var order = new Order
                 {
                     OrderCode = $"ORD{DateTime.UtcNow:yyMMddHHmmssfff}{Guid.NewGuid():N}"[..28],
@@ -63,8 +86,11 @@ namespace BackendApi.Services
                     ShippingAddress = request.ShippingAddress.Trim(),
                     Status = _context.Database.IsSqlServer() ? OrderStatus.Pending : OrderStatus.LegacyPending,
                     PaymentMethod = request.PaymentMethod,
-                    Subtotal = cartItems.Sum(item => item.Quantity * item.Product!.EffectivePrice),
-                    TotalAmount = cartItems.Sum(item => item.Quantity * item.Product!.EffectivePrice),
+                    Subtotal = subtotal,
+                    DiscountAmount = discountAmount,
+                    TotalAmount = subtotal - discountAmount,
+                    CouponId = coupon?.Id,
+                    CouponCodeSnapshot = coupon?.Code,
                     CreatedAt = DateTime.UtcNow
                 };
 
@@ -141,7 +167,9 @@ namespace BackendApi.Services
                     ShippingAddress = order.ShippingAddress,
                     Status = order.Status,
                     PaymentMethod = order.PaymentMethod,
-                    TotalAmount = totalAmount,
+                    Subtotal = order.Subtotal,
+                    DiscountAmount = order.DiscountAmount,
+                    TotalAmount = order.TotalAmount,
                     CreatedAt = order.CreatedAt,
                     Items = itemDtos
                 };

@@ -90,7 +90,6 @@
 - **Kiểm chứng & Chỉnh sửa của sinh viên:**
   - Chạy toàn bộ unit test đạt kết quả xanh (Pass).
   - Kiểm tra CSDL sau khi chạy test ném lỗi giữa chừng: xác nhận không phát sinh đơn hàng lỗi và số lượng tồn kho trong bảng `products` không bị trừ sai.
-  ---
   ## [AI-07] Rà soát lỗi phân quyền và chuẩn hóa cách gọi Middleware (TM-04)
 - **Ngày thực hiện:** Ngày 5 (Thứ 6, Tuần 1)
 - **Nhánh / Commit:** `fix/TM-04-phan-quyen` — `fix (TM-04): hoan thien phan quyen sau moc 1`
@@ -118,6 +117,7 @@
   - **Loại bỏ:** Đoạn code tự động xóa giỏ hàng ở tầng Controller (đã chuyển vào bên trong transaction của `OrderService` để đảm bảo toàn vẹn dữ liệu).
 - **Kiểm chứng & Chỉnh sửa của sinh viên:**
   - Chạy thử luồng đặt hàng hoàn chỉnh từ giỏ hàng → nhập thông tin → đặt hàng → kiểm tra bảng `orders`, `order_items` đã tạo bản ghi và `cart_items` của user đã được xóa sạch.
+
   ---
   ## [AI-09] Xử lý tranh chấp dữ liệu và khóa tồn kho khi đặt hàng đồng thời (TM-06 / TM-NFR1)
 - **Ngày thực hiện:** Ngày 9 (Thứ 5, Tuần 2)
@@ -146,8 +146,33 @@
 - **Kiểm chứng & Chỉnh sửa của sinh viên:**
   - Chỉnh sửa lại phần khởi tạo mock cho khớp với signature của `AuthService` và `OrderService` hiện tại.
   - Chạy lệnh test thực tế trên máy: tất cả unit test (≥ 2 test) đều chạy xanh (Pass), sau đó cập nhật checklist trên thẻ Trello `[TEST] Unit test`.
-  ---
-  ## [AI-11] Viết Unit Test Backend bằng xUnit cho `AuthService` và `OrderService` ([TEST] Unit test – TM-04, TM-06)
+----
+## [AI-09] Kiểm thử tranh chấp tồn kho và rà soát tính tiền giảm giá ([TM-06] / TM-NFR1)
+- **Nhánh / Commit:** `fix/TM-06-dong-thoi` — `fix (TM-06): chong ban vuot ton kho`
+  - *Trailer commit:* `AI-assisted: [Tên công cụ AI] [AI-09]`
+- **Nội dung yêu cầu AI (Prompt):**
+  > Phân tích kịch bản tranh chấp tồn kho khi nhiều khách đặt hàng cùng lúc và rà soát logic tính tiền giảm giá sản phẩm.
+- **Gợi ý từ AI:**
+  - Đề xuất kịch bản test 2 luồng mua đồng thời sản phẩm có `StockQuantity = 1`.
+  - Phân tích cơ chế cập nhật có điều kiện (`StockQuantity >= Quantity`) và đối chiếu `ExpectedTotal` với `EffectivePrice` (`SalePrice`).
+- **Kiểm chứng & Chỉnh sửa của sinh viên:**
+  - Tự chạy kịch bản đồng thời thực tế, xác nhận chỉ 1 đơn thành công và không âm kho.
+  - Rà soát code `OrderService.cs` và cập nhật bằng chứng lên thẻ Trello `[TM-06]`.
+
+---
+
+## [AI-10] Rà soát mã nguồn và tiêu chuẩn API trước khi duyệt PR (TM-13)
+- **Thẻ / PR liên quan:** Pull Request `TM-13` (Quản lý đơn hàng Admin)
+- **Nội dung yêu cầu AI (Prompt):**
+  > Đối chiếu tiêu chuẩn API, phân quyền và xử lý ngoại lệ trước khi duyệt Pull Request của thành viên.
+- **Gợi ý từ AI:**
+  - Cung cấp checklist rà soát lỗi logic, lỗ hổng phân quyền và tính toàn vẹn dữ liệu trên các endpoint liên quan.
+- **Kiểm chứng & Chỉnh sửa của sinh viên:**
+  - Tự đọc chi tiết mã nguồn trên GitHub PR `TM-13`, xác nhận đạt yêu cầu và tiến hành duyệt (Approve) gộp nhánh.
+
+---
+
+## [AI-11] Viết Unit Test Backend bằng xUnit cho `AuthService` và `OrderService` ([TEST] Unit test – TM-04, TM-06)
 - **Nhánh / Commit:** `test/TM-04-TM-06` — `test (TM-04): unit test auth va order service`
   - *Trailer commit:* `AI-assisted: [Tên công cụ AI] [AI-11]`
 - **Nội dung yêu cầu AI (Prompt):**
@@ -209,3 +234,4 @@
 - **Kiểm chứng & Chỉnh sửa của sinh viên:**
   - Tự chạy migration CSDL, kiểm thử CRUD mã giảm giá bằng quyền Admin.
   - Xác nhận trừ đúng tiền vào `TotalAmount` và chặn các trường hợp mã hết hạn hoặc hết lượt dùng.
+  

@@ -12,8 +12,14 @@ public class Review
     [Column("user_id")]
     public long UserId { get; set; }
 
+    [ForeignKey(nameof(UserId))]
+    public User? User { get; set; }
+
     [Column("product_id")]
     public long ProductId { get; set; }
+
+    [ForeignKey(nameof(ProductId))]
+    public Product? Product { get; set; }
 
     [Column("order_item_id")]
     public long OrderItemId { get; set; }
