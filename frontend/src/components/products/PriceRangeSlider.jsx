@@ -53,11 +53,40 @@ export default function PriceRangeSlider({ value, maximum, onChange, id, minInpu
         <div><label htmlFor={`${id}-minPrice`} className="mb-1 block text-xs text-neutral-500">Giá thấp nhất</label><output htmlFor={`${id}-minPrice`} className="text-base font-semibold text-neutral-900">{formatPrice(min)}</output></div>
         <div className="text-right"><label htmlFor={`${id}-maxPrice`} className="mb-1 block text-xs text-neutral-500">Giá cao nhất</label><output htmlFor={`${id}-maxPrice`} className="text-base font-semibold text-neutral-900">{value.maxPrice === '' ? 'Không giới hạn' : formatPrice(max)}</output></div>
       </div>
-      <div className="product-price-range" onPointerDown={handleRailPointer}
+      <div className={`
+product-price-range
+  override:relative override:mt-[12px] override:h-[44px] override:[cursor:pointer] override:[touch-action:none] override:[&_input[type=range]]:pointer-events-none
+  override:[&_input[type=range]]:absolute override:[&_input[type=range]]:top-0 override:[&_input[type=range]]:right-0 override:[&_input[type=range]]:bottom-0
+  override:[&_input[type=range]]:left-0 override:[&_input[type=range]]:h-[44px] override:[&_input[type=range]]:w-full override:[&_input[type=range]]:[appearance:none]
+  override:[&_input[type=range]]:[outline:none] override:[&_input[type=range]]:[-webkit-appearance:none] override:[&_input[type=range]]:[margin:0px]
+  override:[&_input[type=range]]:[background:transparent] override:[&_input[type=range]::-webkit-slider-runnable-track]:h-[6px]
+  override:[&_input[type=range]::-webkit-slider-runnable-track]:[background:transparent] override:[&_input[type=range]::-moz-range-track]:h-[6px]
+  override:[&_input[type=range]::-moz-range-track]:[background:transparent] override:[&_input[type=range]::-webkit-slider-thumb]:mt-[-9px]
+  override:[&_input[type=range]::-webkit-slider-thumb]:h-[24px] override:[&_input[type=range]::-webkit-slider-thumb]:w-[24px]
+  override:[&_input[type=range]::-webkit-slider-thumb]:[appearance:none] override:[&_input[type=range]::-webkit-slider-thumb]:[-webkit-appearance:none]
+  override:[&_input[type=range]::-webkit-slider-thumb]:pointer-events-auto override:[&_input[type=range]::-webkit-slider-thumb]:[cursor:grab]
+  override:[&_input[type=range]::-webkit-slider-thumb]:[touch-action:none] override:[&_input[type=range]::-webkit-slider-thumb]:[box-shadow:0_2px_6px_#1717171a]
+  override:[&_input[type=range]::-webkit-slider-thumb]:[border-radius:50%] override:[&_input[type=range]::-webkit-slider-thumb]:[border:2px_solid_#dc2626]
+  override:[&_input[type=range]::-webkit-slider-thumb]:[background:white] override:[&_input[type=range]::-moz-range-thumb]:h-[20px]
+  override:[&_input[type=range]::-moz-range-thumb]:w-[20px] override:[&_input[type=range]::-moz-range-thumb]:pointer-events-auto
+  override:[&_input[type=range]::-moz-range-thumb]:[cursor:grab] override:[&_input[type=range]::-moz-range-thumb]:[touch-action:none]
+  override:[&_input[type=range]::-moz-range-thumb]:[box-shadow:0_2px_6px_#1717171a] override:[&_input[type=range]::-moz-range-thumb]:[border-radius:50%]
+  override:[&_input[type=range]::-moz-range-thumb]:[border:2px_solid_#dc2626] override:[&_input[type=range]::-moz-range-thumb]:[background:white]
+  override:[&_input[type=range]:focus-visible]:z-[2] override:[&_input[type=range]:focus-visible]:[outline:none]
+  override:[&_input[type=range]:focus-visible::-webkit-slider-thumb]:[outline:4px_solid_#fecaca]
+  override:[&_input[type=range]:focus-visible::-webkit-slider-thumb]:[outline-offset:2px]
+  override:[&_input[type=range]:focus-visible::-moz-range-thumb]:[outline:4px_solid_#fecaca]
+  override:[&_input[type=range]:focus-visible::-moz-range-thumb]:[outline-offset:2px] override:[&_input[type=range]:active::-webkit-slider-thumb]:[cursor:grabbing]
+`} onPointerDown={handleRailPointer}
         onPointerMove={(event) => { if (dragging.current?.pointerId === event.pointerId) move(dragging.current.bound, pointerPrice(event)); }}
         onPointerUp={stopDragging} onPointerCancel={stopDragging}
         style={{ '--range-start': `${min / maximum * 100}%`, '--range-end': `${max / maximum * 100}%` }}>
-        <div className="product-price-rail" aria-hidden="true"><span /></div>
+        <div className={`
+product-price-rail
+  override:absolute override:top-[19px] override:right-[12px] override:bottom-[19px] override:left-[12px] override:h-[6px] override:[border-radius:999px]
+  override:[background:#e5e5e5] override:[&_span]:absolute override:[&_span]:left-[var(--range-start)] override:[&_span]:right-[calc(100%_-_var(--range-end))]
+  override:[&_span]:h-full override:[&_span]:[border-radius:inherit] override:[&_span]:[background:#dc2626]
+`} aria-hidden="true"><span /></div>
         {[['minPrice', min, 'Giá thấp nhất'], ['maxPrice', max, 'Giá cao nhất']].map(([bound, price, label]) => (
           <input key={bound} ref={bound === 'minPrice' ? minInputRef : undefined} type="range" id={`${id}-${bound}`} name={bound}
             style={{ zIndex: bound === 'minPrice' && min === maximum ? 1 : undefined }}

@@ -15,7 +15,9 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
-    plugins: [react(), tailwindcss()],
+    // Keep Vite's CSS minifier for the migration: an extra optimization pass
+    // can rewrite 3D animation transforms and change text/image rasterization.
+    plugins: [react(), tailwindcss({ optimize: false })],
     server: { proxy },
     preview: { proxy },
   };

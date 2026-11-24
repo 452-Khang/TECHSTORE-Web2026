@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuthSession } from '../services/authSession.js';
 import { cancelMyOrder, getMyOrder } from '../services/myOrdersApi.js';
 import { orderStatusLabel } from '../services/orderStatus.js';
-import './myOrders.css';
+
 
 const money = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
 
@@ -37,25 +37,42 @@ export default function MyOrderDetailPage() {
     }
   }
 
-  if (!token) return <div className="store-container my-orders-page"><p><Link to="/dang-nhap">Đăng nhập</Link> để xem đơn hàng.</p></div>;
-  if (loading) return <div className="store-container my-orders-page"><p role="status">Đang tải đơn hàng…</p></div>;
+  if (!token) return <div className={`
+store-container my-orders-page
+  component:ml-auto component:mr-auto component:w-[calc(100%_-_96px)] component:max-w-[1144px] component:max-1199:w-[calc(100%_-_64px)]
+  component:max-767:w-[calc(100%_-_32px)] override:pt-[24px] override:pb-[48px]
+`}><p><Link to="/dang-nhap">Đăng nhập</Link> để xem đơn hàng.</p></div>;
+  if (loading) return <div className={`
+store-container my-orders-page
+  component:ml-auto component:mr-auto component:w-[calc(100%_-_96px)] component:max-w-[1144px] component:max-1199:w-[calc(100%_-_64px)]
+  component:max-767:w-[calc(100%_-_32px)] override:pt-[24px] override:pb-[48px]
+`}><p role="status">Đang tải đơn hàng…</p></div>;
 
-  return <div className="store-container my-orders-page">
+  return <div className={`
+store-container my-orders-page
+  component:ml-auto component:mr-auto component:w-[calc(100%_-_96px)] component:max-w-[1144px] component:max-1199:w-[calc(100%_-_64px)]
+  component:max-767:w-[calc(100%_-_32px)] override:pt-[24px] override:pb-[48px]
+`}>
     <p><Link to="/don-hang-cua-toi">← Đơn hàng của tôi</Link></p>
-    {error && <p className="my-order-error" role="alert">{error}</p>}
-    {order && <article className="my-order-card">
-      <div className="my-order-head">
+    {error && <p className="my-order-error override:text-[color:#b91c1c]" role="alert">{error}</p>}
+    {order && <article className="my-order-card override:[padding:16px] override:[border-radius:12px] override:[border:1px_solid_#e5e7eb] override:[background:#fff]">
+      <div className="my-order-head override:flex override:flex-wrap override:justify-between override:items-center override:[gap:8px]">
         <h1>Đơn #{order.id}</h1>
-        <span className="my-order-status" data-status={order.status}>{orderStatusLabel(order.status)}</span>
+        <span className={`
+my-order-status
+  override:text-[length:0.875rem] override:[padding:2px_10px_2px_10px] override:[border-radius:999px] override:[background:#f3f4f6]
+  override:[&[data-status=pending]]:[background:#fef3c7] override:[&[data-status=shipping]]:[background:#dbeafe] override:[&[data-status=completed]]:[background:#dcfce7]
+  override:[&[data-status=cancelled]]:[background:#fee2e2]
+`} data-status={order.status}>{orderStatusLabel(order.status)}</span>
       </div>
       <p>Người nhận: {order.receiverName} · {order.receiverPhone}</p>
       <p>Địa chỉ giao hàng: {order.shippingAddress}</p>
       <p>Thanh toán: {order.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : order.paymentMethod}</p>
-      <ul className="my-order-items">
+      <ul className="my-order-items override:pl-[18px] override:[margin:12px_0_12px_0]">
         {order.items.map((item) => <li key={item.productId}>{item.productTitle} × {item.quantity} — {money(item.subTotal)}</li>)}
       </ul>
       <p><strong>Tổng tiền: {money(order.totalAmount)}</strong></p>
-      <div className="my-order-actions">
+      <div className="my-order-actions override:mt-[12px] override:flex override:flex-wrap override:items-center override:[gap:12px]">
         {order.status === 'pending' && <button type="button" onClick={handleCancel}>Hủy đơn</button>}
       </div>
     </article>}

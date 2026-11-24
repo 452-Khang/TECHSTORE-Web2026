@@ -8,9 +8,3 @@ export function discountLabel(originalPrice, price) {
   const percent = (originalPrice - price) / originalPrice * 100;
   return formatDiscountPercent(percent);
 }
-
-export function heroProducts(discountedProducts, newestProducts) {
-  const products = [...discountedProducts, ...newestProducts];
-  const unique = products.filter((product, index) => products.findIndex((item) => String(item.id) === String(product.id)) === index);
-  return [...unique.filter((product) => product.image), ...unique.filter((product) => !product.image)].slice(0, 3);
-}

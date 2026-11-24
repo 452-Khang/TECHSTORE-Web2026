@@ -3,6 +3,7 @@ import { paths } from '../config/storefront.js';
 const categoryIcons = {
   laptop: 'laptop', 'dien-thoai': 'dien-thoai', pc: 'desktop',
   'tai-nghe': 'tai-nghe', 'phu-kien': 'phu-kien', 'luu-tru': 'o-cung', 'o-cung': 'o-cung',
+  chuot: 'chuot', 'ban-phim': 'ban-phim', 'sac-du-phong': 'sac-du-phong',
 };
 
 export function homeCategoryRole(category) {

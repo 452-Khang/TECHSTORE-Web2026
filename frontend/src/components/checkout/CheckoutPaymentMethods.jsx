@@ -19,30 +19,74 @@ export function CheckoutIcon({ name, size = 20 }) {
     card: <><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M2 9h20M6 15h4" /></>,
     error: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 4h.01" /></>,
   };
-  return <svg className="co-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name] ?? shapes.card}</svg>;
+  return <svg className={`
+co-icon
+  override:[.co-page_&]:shrink-[0] override:[.co-page_.checkout-field-error_&]:mt-[2px] override:[.co-page_.co-payment-option_>_&]:mt-[1px]
+  override:[.co-page_.co-payment-option_>_&]:text-[color:var(--co-muted)] override:[.co-page_.co-online-list_&]:h-[20px] override:[.co-page_.co-online-list_&]:w-[20px]
+  override:[.co-page_.co-payment-option.is-disabled_&]:text-[color:var(--co-disabled)]
+`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name] ?? shapes.card}</svg>;
 }
 
 export default function CheckoutPaymentMethods({ pending }) {
   const [selected, setSelected] = useState('COD');
   function option(method) {
     const unavailable = method.status !== 'available';
-    return <label key={method.id} className={`co-payment-option${unavailable ? ' is-disabled' : ''}${selected === method.id ? ' is-selected' : ''}`}>
+    return <label key={method.id} className={(`co-payment-option${unavailable ? ' is-disabled' : ''}${selected === method.id ? ' is-selected' : ''}` || '') + " override:[.co-page_&]:flex override:[.co-page_&]:min-w-0 override:[.co-page_&]:items-start override:[.co-page_&]:[cursor:pointer] override:[.co-page_&]:[padding:16px] override:[.co-page_&]:[border-radius:10px] override:[.co-page_&]:[border:1px_solid_var(--co-border)] override:[.co-page_&]:[gap:12px] override:[.co-page_&]:[background:var(--co-card)] override:[.co-page_&.is-selected]:[border:1.5px_solid_var(--co-brand)] override:[.co-page_&.is-selected]:[background:var(--co-card)] override:[.co-page_&_>_input]:mt-[3px] override:[.co-page_&_>_input]:h-[18px] override:[.co-page_&_>_input]:w-[18px] override:[.co-page_&_>_input]:flex-[0_0_18px] override:[.co-page_&_>_input]:[accent-color:var(--co-brand)] override:[.co-page_.co-online-list_&]:[padding:12px] override:[.co-page_.co-online-list_&]:[gap:8px] override:[.co-page_&.is-disabled]:[cursor:not-allowed] override:[.co-page_&.is-disabled]:text-[color:var(--co-disabled)] override:[.co-page_&.is-disabled]:[border-color:var(--co-unavailable-border)] override:[.co-page_&.is-disabled]:[background:var(--co-unavailable)] override:[.co-page_.co-payment-option&:where(.is-disabled)_input]:[cursor:not-allowed] override:[.co-page_.co-payment-option&:where(.is-disabled)_strong]:text-[color:var(--co-disabled)]"}>
       <input type="radio" name="paymentMethod" value={method.id} disabled={pending || unavailable}
         checked={selected === method.id} onChange={() => setSelected(method.id)} />
       <CheckoutIcon name={method.icon} size={24} />
-      <span className="co-payment-copy"><strong>{method.label}</strong>{method.description && <span>{method.description}</span>}
-        {unavailable && <span className="co-coming-soon">Đang phát triển</span>}
+      <span className={`
+co-payment-copy
+  override:[.co-page_&]:grid override:[.co-page_&]:min-w-0 override:[.co-page_&]:[gap:6px] override:[.co-page_&_>_strong]:text-[length:13px]
+  override:[.co-page_&_>_strong]:text-[color:var(--co-ink)] override:[.co-page_&_>_strong]:[line-height:22px] override:[.co-page_&_>_strong]:[font-weight:600]
+  override:[.co-page_&_>_strong]:[overflow-wrap:anywhere] override:[.co-page_&_>_span]:text-[length:12px] override:[.co-page_&_>_span]:text-[color:var(--co-muted)]
+  override:[.co-page_&_>_span]:[line-height:20px] override:[.co-page_.co-payment-option.is-disabled_&_>_span:not(.co-coming-soon)]:text-[color:var(--co-disabled)]
+`}><strong>{method.label}</strong>{method.description && <span>{method.description}</span>}
+        {unavailable && <span className={`
+co-coming-soon
+  override:[.co-page_.co-payment-copy_&]:[justify-self:start] override:[.co-page_.co-payment-copy_&]:text-[length:10px]
+  override:[.co-page_.co-payment-copy_&]:text-[color:var(--co-muted)] override:[.co-page_.co-payment-copy_&]:[line-height:16px]
+  override:[.co-page_.co-payment-copy_&]:whitespace-nowrap override:[.co-page_.co-payment-copy_&]:[padding:2px_6px_2px_6px]
+  override:[.co-page_.co-payment-copy_&]:[border-radius:6px] override:[.co-page_.co-payment-copy_&]:[border:1px_solid_var(--co-border)]
+  override:[.co-page_.co-payment-copy_&]:[background:var(--co-surface)]
+`}>Đang phát triển</span>}
       </span>
     </label>;
   }
-  return <section className="co-card co-payment-card" aria-labelledby="co-payment-title">
-    <h2 className="co-card-title" id="co-payment-title"><span className="co-step" aria-hidden="true">2</span>Phương thức thanh toán</h2>
-    <fieldset className="co-payment-methods" disabled={pending}>
-      <legend className="co-sr-only">Chọn phương thức thanh toán</legend>
+  return <section className={`
+co-card co-payment-card
+  override:[.co-page_&]:min-w-0 override:[.co-page_&]:[padding:24px] override:[.co-page_&]:[border-radius:12px] override:[.co-page_&]:[border:1px_solid_var(--co-border)]
+  override:[.co-page_&]:[background:var(--co-card)] override:max-767:[.co-page_&]:[padding:20px_16px_20px_16px]
+`} aria-labelledby="co-payment-title">
+    <h2 className={`
+co-card-title
+  override:[.co-page_&]:mb-[24px] override:[.co-page_&]:flex override:[.co-page_&]:items-center override:[.co-page_&]:text-[length:18px]
+  override:[.co-page_&]:text-[color:var(--co-ink)] override:[.co-page_&]:[line-height:28px] override:[.co-page_&]:[font-weight:650] override:[.co-page_&]:[gap:12px]
+`} id="co-payment-title"><span className={`
+co-step
+  override:[.co-page_&]:grid override:[.co-page_&]:h-[28px] override:[.co-page_&]:w-[28px] override:[.co-page_&]:shrink-[0] override:[.co-page_&]:place-items-center
+  override:[.co-page_&]:text-[length:13px] override:[.co-page_&]:text-[color:var(--co-ink)] override:[.co-page_&]:[line-height:20px] override:[.co-page_&]:[font-weight:600]
+  override:[.co-page_&]:[border-radius:50%] override:[.co-page_&]:[background:var(--co-surface)]
+`} aria-hidden="true">2</span>Phương thức thanh toán</h2>
+    <fieldset className="co-payment-methods override:[.co-page_&]:min-w-0 override:[.co-page_&]:[padding:0] override:[.co-page_&]:[margin:0px] override:[.co-page_&]:[border:0_none_currentColor]" disabled={pending}>
+      <legend className={`
+co-sr-only
+  override:[.co-page_&]:absolute override:[.co-page_&]:h-[1px] override:[.co-page_&]:w-[1px] override:[.co-page_&]:[overflow:hidden] override:[.co-page_&]:whitespace-nowrap
+  override:[.co-page_&]:[clip-path:inset(50%)] override:[.co-page_&]:[clip:rect(0,_0,_0,_0)] override:[.co-page_&]:[padding:0]
+`}>Chọn phương thức thanh toán</legend>
       {PAYMENT_METHODS.filter(method => method.group === 'offline').map(option)}
-      <p className="co-payment-group-label">Thanh toán online</p>
-      <div className="co-online-list">{PAYMENT_METHODS.filter(method => method.group === 'online').map(option)}</div>
-      <p className="co-payment-note">Các phương thức thanh toán online đang được phát triển và sẽ sớm ra mắt. Hiện tại vui lòng chọn Thanh toán khi nhận hàng (COD).</p>
+      <p className={`
+co-payment-group-label
+  override:[.co-page_&]:mt-[24px] override:[.co-page_&]:mb-[12px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)]
+  override:[.co-page_&]:[line-height:20px] override:[.co-page_&]:[font-weight:600] override:[.co-page_&]:[--tw-tracking:.6px] override:[.co-page_&]:tracking-[.6px]
+  override:[.co-page_&]:[text-transform:uppercase]
+`}>Thanh toán online</p>
+      <div className={`
+co-online-list
+  override:[.co-page_&]:grid override:[.co-page_&]:grid-cols-[repeat(2,_minmax(0,_1fr))] override:[.co-page_&]:[gap:12px]
+  override:max-767:[.co-page_&]:grid-cols-[minmax(0,_1fr)]
+`}>{PAYMENT_METHODS.filter(method => method.group === 'online').map(option)}</div>
+      <p className="co-payment-note override:[.co-page_&]:mt-[16px] override:[.co-page_&]:text-[length:12px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:22px]">Các phương thức thanh toán online đang được phát triển và sẽ sớm ra mắt. Hiện tại vui lòng chọn Thanh toán khi nhận hàng (COD).</p>
     </fieldset>
   </section>;
 }

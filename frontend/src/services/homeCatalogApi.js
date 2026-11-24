@@ -2,11 +2,6 @@ import { ProductService } from './ProductService.js';
 
 export const loadHomePage = (options = {}) => ProductService.getHome(options);
 
-export async function loadNewestHomeProducts({ signal } = {}) {
-  const result = await ProductService.search('', '', '', '', 'newest', 1, { signal });
-  return result.items;
-}
-
 // Lấy trang đầu của từng danh mục để trang chủ không bỏ sót các nhóm ít sản phẩm.
 // Danh sách đầy đủ và phân trang tiếp tục do trang /san-pham xử lý.
 export async function loadHomeCatalog({ signal } = {}) {

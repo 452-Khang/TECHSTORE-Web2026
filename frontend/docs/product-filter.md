@@ -1,6 +1,6 @@
 # ProductFilter — React + Tailwind CSS
 
-Đã tích hợp tại `/san-pham`. Trang `/mau-bo-loc` dùng cùng component và 12 sản phẩm minh họa, không cần backend.
+Đã tích hợp tại `/san-pham`, dùng dữ liệu và phân trang từ API. Trang thử nghiệm và dữ liệu giả đi kèm đã được loại bỏ.
 
 Thiết kế tham khảo cách chọn tiêu chí và hành động xem kết quả của [CellphoneS](https://cellphones.com.vn/mobile.html), giới hạn panel đúng hai phần theo yêu cầu: thương hiệu và khoảng giá.
 
@@ -9,9 +9,7 @@ Thiết kế tham khảo cách chọn tiêu chí và hành động xem kết qu�
 - `src/components/products/ProductFilter.jsx`: trigger, panel, `FilterChip`, `BrandFilter`, `PriceFilter`.
 - `src/components/products/PriceRangeSlider.jsx`: thanh giá hai đầu Min–Max, hỗ trợ chuột/chạm và bàn phím.
 - `src/components/products/product-filter.css`: vị trí popover/bottom sheet và animation.
-- `src/components/products/productFilterModel.js`: giá trị rỗng, mức giá nhanh, chuẩn hóa và hàm lọc demo.
-- `src/data/filterDemoProducts.js`: 12 sản phẩm giả và 8 thương hiệu để thử.
-- `src/pages/ProductFilterDemoPage.jsx`: trang demo tương tác.
+- `src/components/products/productFilterModel.js`: giá trị rỗng, mức giá nhanh và chuẩn hóa bộ lọc.
 - `src/pages/ProductListPage.jsx`: tích hợp API thật, URL, danh mục và phân trang server.
 
 ## Tái sử dụng
@@ -43,7 +41,7 @@ export default function Example() {
 | `brandsLoading` | Hiển thị trạng thái tải thương hiệu |
 | `brandsError`, `onRetryBrands` | Thông báo lỗi tải và hành động thử lại |
 
-Để thử kết quả ngay trên mảng sản phẩm, dùng `products.filter(product => matchesProductFilter(product, filters))` từ `productFilterModel.js`. Trang thật luôn gửi điều kiện tới server trước khi phân trang.
+Trang danh sách gửi điều kiện tới server trước khi phân trang. Dữ liệu giả lập dành cho kiểm tra tự động nằm trong `tests/`, không được ứng dụng nhập vào.
 
 ## Hành vi
 
@@ -70,9 +68,9 @@ URL frontend dùng cùng tham số `brands` lặp lại. Khi chuyển trang, rel
 
 ## Kiểm chứng
 
-- `npm test`: 40 test đạt.
+- `npm test`: kiểm tra hợp đồng API, bộ lọc URL, giỏ hàng/đặt hàng và dữ liệu trang chủ.
 - `npm run build`: thành công; còn cảnh báo bundle lớn có sẵn.
-- `npm run test:catalog`: 15 nhóm Chrome, gồm popover/bottom sheet, chọn nhiều hãng, thanh trượt giá, bản nháp, áp dụng/xóa, keyboard/focus, lỗi/thử lại, URL, phân trang và demo.
+- `npm run test:catalog`: gồm popover/bottom sheet, chọn nhiều hãng, thanh trượt giá, bản nháp, áp dụng/xóa, keyboard/focus, lỗi/thử lại, URL và phân trang trên trang sản phẩm dùng API.
 - Sau khi đồng bộ `origin/develop` tại `dc23c1e`, `dotnet test BackendApi.Tests/BackendApi.Tests.csproj --configuration GitHubSync`: 89 test đạt.
 - API SQL Server thật trả 28 thương hiệu. Bộ Apple/Samsung và giá tối đa 20 triệu có 13 kết quả; Chrome đối chiếu đúng nội dung cả hai trang, reload giữ lựa chọn. Không tràn ngang ở 320/360/768/1366 px, không có JavaScript exception.
 - Script, ảnh desktop/mobile và kết quả thử nghiệm thật ở `.vite/product-filter-check/`, được Git bỏ qua.

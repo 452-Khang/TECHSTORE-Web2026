@@ -1,0 +1,35 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    {
+      "name": "@custom-variant",
+      "description": "Khai báo biến thể Tailwind cho breakpoint, trạng thái hoặc cascade layer.",
+      "references": [
+        {
+          "name": "Tailwind CSS: @custom-variant",
+          "url": "https://tailwindcss.com/docs/functions-and-directives#custom-variant-directive"
+        }
+      ]
+    },
+    {
+      "name": "@theme",
+      "description": "Khai báo token giao diện của Tailwind CSS v4.",
+      "references": [
+        {
+          "name": "Tailwind CSS: @theme",
+          "url": "https://tailwindcss.com/docs/functions-and-directives#theme-directive"
+        }
+      ]
+    },
+    {
+      "name": "@slot",
+      "description": "Vị trí chèn utility trong định nghĩa biến thể Tailwind.",
+      "references": [
+        {
+          "name": "Tailwind CSS: custom variants",
+          "url": "https://tailwindcss.com/docs/adding-custom-styles#adding-custom-variants"
+        }
+      ]
+    }
+  ]
+}
