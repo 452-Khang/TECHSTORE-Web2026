@@ -70,7 +70,7 @@ public class AdminProductsController : ControllerBase
     [HttpPost("{id:long}/image")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxImageBytes + 128 * 1024)]
-    public async Task<IActionResult> UploadImage(long id, [FromForm] IFormFile? file, CancellationToken ct)
+    public async Task<IActionResult> UploadImage(long id, IFormFile? file, CancellationToken ct)
     {
         if (file == null || file.Length == 0 || file.Length > MaxImageBytes)
             return BadRequest(new { message = "Ảnh phải có dung lượng từ 1 byte đến 2 MB." });
