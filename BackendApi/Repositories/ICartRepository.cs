@@ -4,8 +4,8 @@ namespace BackendApi.Repositories;
 
 public interface ICartRepository
 {
-    Task<List<CartItem>> GetByUserAsync(int userId);
-    Task<CartItem?> GetItemAsync(int userId, long productId);
+    Task<List<CartItem>> GetByUserAsync(long userId);
+    Task<CartItem?> GetItemAsync(long userId, long productId);
     Task<Product?> GetProductAsync(long productId);
     Task AddAsync(CartItem item);
     void Remove(CartItem item);

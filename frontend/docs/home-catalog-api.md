@@ -70,14 +70,23 @@ Phần trăm được hiển thị làm tròn xuống, mức giảm nhỏ hơn 1
 
 ## Banner và thương hiệu
 
-Ảnh/tên sản phẩm trong banner lấy từ sản phẩm giảm giá và sản phẩm mới nhất, loại trùng, tối đa 3 sản phẩm.
+Hero dùng ba ảnh minh họa điện thoại, laptop và tai nghe trong `src/assets/category/`, khai báo tại `HomeHero.jsx`.
 Mức giảm trên banner và quảng cáo lấy từ `maximumDiscountPercent`; nếu không có giảm giá thì dùng lời giới thiệu chung.
-Trạng thái hàng và thương hiệu trong banner lấy từ sản phẩm đang được trình chiếu.
 
 Danh sách thương hiệu xuất phát từ CSDL. Logo tương ứng có thể dùng asset trình bày đã có;
 thương hiệu chưa có logo hiển thị tên thật. Hình minh họa danh mục và nội dung cam kết cửa hàng là nội dung trình bày.
 
 ## Danh mục và xem tất cả
+
+Menu “Danh mục” trước các liên kết điều hướng lấy cột trái từ `GET /api/categories`.
+Khi rê chuột, chọn hoặc dùng bàn phím chuyển danh mục, cột phải hiển thị các thương hiệu
+trong sản phẩm của danh mục đó. Vì `/api/products/brands` trả thương hiệu toàn cửa hàng,
+frontend đọc đủ các trang `/api/products?categoryId=<ID>&sort=newest&page=...&pageSize=12`,
+loại tên rỗng/trùng và lưu kết quả trong thời gian header đang được sử dụng.
+Chuyển danh mục hoặc đóng menu sẽ hủy yêu cầu đang chạy. Lỗi có nút thử lại, không dùng thương hiệu mẫu.
+
+Liên kết thương hiệu dùng `/san-pham?categoryId=<ID>&brands=<tên thương hiệu>`;
+“Xem tất cả” chỉ giữ `categoryId`. Menu không phụ thuộc danh sách slug hoặc ID viết sẵn.
 
 Trang `/?danhMuc=...` tiếp tục dùng `GET /api/categories` và
 `GET /api/products?categoryId=<ID>&sort=newest&page=1&pageSize=12`.
@@ -95,7 +104,7 @@ sort gồm `newest`, `price-asc`, `price-desc`, `name-asc`, `discount-desc`, `be
 ## Lỗi, CSDL trống và ảnh
 
 Các request đọc dữ liệu dùng `cache: no-store`. Nếu API lỗi, trang hiện thông báo và nút thử lại,
-không thay bằng dữ liệu trong `homeProducts.js` hay `mockProducts.js`.
+không thay bằng dữ liệu sản phẩm mẫu.
 CSDL trống trả danh sách rỗng; các mục giảm giá, bán chạy và thương hiệu tự ẩn khi không có dữ liệu.
 
 Ảnh thiếu hoặc lỗi hiển thị “Chưa có ảnh”, không thay bằng ảnh sản phẩm khác.

@@ -21,9 +21,7 @@ Vite mặc định mở tại `http://localhost:5173`. Các request `/api` đư�
 | `/?danhMuc=laptop` | Nhóm laptop từ API |
 | `/?danhMuc=tat-ca` | Các danh mục và sản phẩm từ API |
 | `/?danhMuc=san-pham-khac` | Các danh mục ngoài Laptop và Điện thoại |
-| `/mau-layout` | Trang mẫu tái sử dụng layout và thẻ sản phẩm |
 | `/san-pham` | Tìm kiếm, lọc và phân trang sản phẩm |
-| `/mau-bo-loc` | Thử ProductFilter với 12 sản phẩm giả, không cần backend |
 | `/gio-hang` | Giỏ hàng theo tài khoản: cập nhật số lượng, xóa và tổng tiền từ server |
 | `/dat-hang` | Nhập thông tin giao hàng và xác nhận đặt hàng COD |
 | `/dang-nhap` | Đăng nhập |
@@ -46,14 +44,13 @@ src/
     StoreIcon.jsx
   config/
     storefront.js          # Đường dẫn và danh mục
-    categoryNavigation.js  # Hãng, dòng/loại sản phẩm và khoảng giá trong menu
-  data/           # Dữ liệu trang chủ và đơn hàng thử nghiệm
+  data/           # Cấu hình banner và cách trình bày danh mục
   pages/
   services/       # Gọi API, xử lý phiên và bộ lọc URL
   styles.css
 ```
 
-`StoreLayout` dùng `Outlet` cho các trang cửa hàng. `AdminLayout` dùng riêng cho quản trị. Xem ví dụ chạy được tại `/mau-layout`; khi thêm trang, đặt route bên trong StoreLayout để dùng chung header/menu/footer:
+`StoreLayout` dùng `Outlet` cho các trang cửa hàng. `AdminLayout` dùng riêng cho quản trị. Khi thêm trang, đặt route bên trong StoreLayout để dùng chung header/menu/footer:
 
 ```jsx
 <Route element={<StoreLayout />}>
@@ -61,17 +58,23 @@ src/
 </Route>
 ```
 
-Trang chủ `/` gọi `GET /api/home` để lấy danh mục, các nhóm sản phẩm, giá, ảnh, thương hiệu, sao đánh giá và lượng bán từ CSDL. Banner dùng sản phẩm và mức giảm giá hiện có. `HomeCategoryView` gọi API danh mục/sản phẩm để xem theo nhóm. Khi API lỗi, giao diện hiển thị lỗi và nút thử lại. Các nhóm trên trang chủ hiển thị tối đa một hàng, riêng Sản phẩm khác tối đa hai hàng, tự điều chỉnh theo kích thước màn hình. Xem [hợp đồng API trang chủ](docs/home-catalog-api.md). Dropdown trên thanh điều hướng tiếp tục dẫn tới danh sách dùng API.
+Trang chủ `/` gọi `GET /api/home` để lấy danh mục, các nhóm sản phẩm, giá, ảnh, thương hiệu, sao đánh giá và lượng bán từ CSDL. Hero dùng ảnh minh họa và mức giảm giá tối đa từ API. `HomeCategoryView` gọi API danh mục/sản phẩm để xem theo nhóm. Khi API lỗi, giao diện hiển thị lỗi và nút thử lại. Các nhóm trên trang chủ hiển thị tối đa một hàng, riêng Sản phẩm khác tối đa hai hàng, tự điều chỉnh theo kích thước màn hình. Xem [hợp đồng API trang chủ](docs/home-catalog-api.md). Dropdown trên thanh điều hướng tiếp tục dẫn tới danh sách dùng API.
 
-Menu danh mục mở bằng rê chuột trên desktop, chạm trên mobile. Hỗ trợ Tab, phím mũi tên và Escape. Chỉnh các nhóm con tại `src/config/categoryNavigation.js`. Liên kết được tạo bằng `categoryPath(slug, filters)`; hãng/dòng/loại/dung lượng dùng tìm kiếm theo từ khóa trong danh mục, chưa có bộ lọc thuộc tính riêng từ backend.
+Menu danh mục mở bằng rê chuột trên desktop, chạm trên mobile. Hỗ trợ Tab, phím mũi tên và Escape. Danh mục và thương hiệu lấy từ API qua `categoryNavigationApi.js`; liên kết thương hiệu dùng đúng `categoryId` và `brands`.
 
 Khung quảng cáo dưới danh mục Điện thoại dùng `AdvertisementBanners`: hai carousel độc lập với sáu ảnh `src/assets/abs/`, tự chuyển 4/5 giây, fade, điều hướng trước/sau và tạm dừng. Tablet/mobile dưới 1024 px xếp một cột. Cấu hình ảnh và liên kết tại `src/data/advertisementSlides.js`.
 
 Giỏ hàng và đặt hàng đã dùng API/CSDL thật; không áp dụng mã giảm giá demo vào đơn hàng. Nút Mua ngay đưa sản phẩm vào giỏ rồi mở `/dat-hang`. Xem [luồng giỏ hàng → đặt hàng COD và cách kiểm tra](docs/cart-checkout.md).
 
+## Giao diện Tailwind CSS
+
+Các component của cửa hàng và quản trị dùng utility Tailwind v4 trực tiếp trong
+`className` của JSX. Chỉ còn `src/styles.css` cho theme, style nền và animation.
+Xem [cấu trúc style và kiểm tra giao diện trước/sau](docs/tailwind-migration.md).
+
 ## Dữ liệu và API
 
-Trang chủ, các nhóm danh mục và danh sách sản phẩm gọi API. `homeProducts.js` còn được dùng trong trang chi tiết minh họa; `/mau-layout` dùng dữ liệu thử nghiệm. Bảng quản trị đơn hàng dùng `src/data/adminPreviewOrders.js`, hiện chỉ cho xem, tìm theo mã và lọc trạng thái; chưa lưu thay đổi lên server.
+Trang chủ, các nhóm danh mục, danh sách/chi tiết sản phẩm, giỏ hàng, đặt hàng và quản trị gọi API. Các trang mẫu cùng dữ liệu sản phẩm/đơn hàng giả cũ đã được loại bỏ. Dữ liệu giả lập và ảnh minh họa chỉ phục vụ kiểm tra tự động được đặt trong `tests/`.
 
 Danh sách sản phẩm dùng:
 
@@ -79,7 +82,7 @@ Danh sách sản phẩm dùng:
 - `GET /api/products/brands`: các thương hiệu của sản phẩm đang hiển thị.
 - `GET /api/products`: nhận `keyword`, `categoryId`, `brands` (có thể lặp nhiều lần), `minPrice`, `maxPrice`, `sort`, `page`, `pageSize`.
 
-`ProductFilter` thay cột lọc cũ bằng nút Bộ lọc. Desktop mở popover, mobile mở bottom sheet. Panel chỉ có thương hiệu và khoảng giá; danh mục/sắp xếp nằm trên thanh công cụ. Chọn nhiều thương hiệu theo điều kiện OR, kết hợp giá theo AND; chỉ áp dụng khi bấm “Xem kết quả”. Xem [API component, mock data và cách tái sử dụng](docs/product-filter.md).
+`ProductFilter` thay cột lọc cũ bằng nút Bộ lọc. Desktop mở popover, mobile mở bottom sheet. Panel chỉ có thương hiệu và khoảng giá; danh mục/sắp xếp nằm trên thanh công cụ. Chọn nhiều thương hiệu theo điều kiện OR, kết hợp giá theo AND; chỉ áp dụng khi bấm “Xem kết quả”. Xem [API component và cách tái sử dụng](docs/product-filter.md).
 
 `pageSize` luôn là `12`. Response sản phẩm:
 

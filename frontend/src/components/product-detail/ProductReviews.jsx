@@ -98,34 +98,117 @@ export default function ProductReviews({ model, productName }) {
     catch (error) { setActionError(error instanceof Error ? error.message : 'Chưa thể lưu lượt hữu ích.'); }
   }
 
-  return <section id="danh-gia" className="detail-section pd-reviews" aria-labelledby="pd-reviews-title" aria-busy={model.loading}>
+  return <section id="danh-gia" className={`
+detail-section pd-reviews
+  component:[.product-detail-page_&]:min-w-0 component:[.product-detail-page_&]:[scroll-margin-top:100px]
+  component:[.product-detail-page_&]:[padding:clamp(18px,_2.5vw,_28px)] component:[.product-detail-page_&]:[border-radius:12px]
+  component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)] component:[.product-detail-page_&]:[background:var(--pd-card)]
+  component:[.product-detail-page_&_h2]:relative component:[.product-detail-page_&_h2]:pl-[16px] component:[.product-detail-page_&_h2]:text-[length:clamp(19px,_2vw,_23px)]
+  component:[.product-detail-page_&_h2]:text-[color:var(--pd-ink)] component:[.product-detail-page_&_h2]:[line-height:1.4]
+  component:[.product-detail-page_&_h2]:[font-weight:700] component:[.product-detail-page_&_h2]:[--tw-tracking:-.4px] component:[.product-detail-page_&_h2]:tracking-[-.4px]
+  component:[.product-detail-page_&_h2]:[margin:0_0_20px_0] component:[.product-detail-page_&_h2::before]:absolute component:[.product-detail-page_&_h2::before]:top-[3px]
+  component:[.product-detail-page_&_h2::before]:bottom-[3px] component:[.product-detail-page_&_h2::before]:left-0 component:[.product-detail-page_&_h2::before]:w-[4px]
+  component:[.product-detail-page_&_h2::before]:[content:''] component:[.product-detail-page_&_h2::before]:[border-radius:4px]
+  component:[.product-detail-page_&_h2::before]:[background:var(--pd-yellow)] component:max-479:[.product-detail-page_&]:[padding:18px_14px_18px_14px]
+  component:max-479:[.product-detail-page_&]:[border-radius:12px]
+`} aria-labelledby="pd-reviews-title" aria-busy={model.loading}>
     <h2 id="pd-reviews-title">Đánh giá sản phẩm</h2>
-    <p className="pd-review-local-note">Đánh giá được lưu trên trình duyệt này.</p>
-    <p className="pd-review-notice" role="status" aria-live="polite">{notice}</p>
-    {model.error && <div className="pd-review-alert" role="alert">{model.error}
+    <p className={`
+pd-review-local-note
+  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&]:[line-height:20px]
+  component:[.product-detail-page_&]:[margin:-8px_0_24px_0]
+`}>Đánh giá được lưu trên trình duyệt này.</p>
+    <p className={`
+pd-review-notice
+  component:[.product-detail-page_&:empty]:hidden component:[.product-detail-page_&]:mt-[14px] component:[.product-detail-page_&]:mb-[14px]
+  component:[.product-detail-page_&]:[border-top-width:1px] component:[.product-detail-page_&]:[border-top-color:var(--pd-border)]
+  component:[.product-detail-page_&]:[border-right-width:1px] component:[.product-detail-page_&]:[border-right-color:var(--pd-border)]
+  component:[.product-detail-page_&]:[border-bottom-width:1px] component:[.product-detail-page_&]:[border-bottom-color:var(--pd-border)]
+  component:[.product-detail-page_&]:[border-left-width:3px] component:[.product-detail-page_&]:[border-left-color:var(--pd-green)]
+  component:[.product-detail-page_&]:text-[length:13px] component:[.product-detail-page_&]:text-[color:var(--pd-ink)] component:[.product-detail-page_&]:[line-height:22px]
+  component:[.product-detail-page_&]:[padding:12px] component:[.product-detail-page_&]:[border-radius:10px] component:[.product-detail-page_&]:[border-style:solid]
+  component:[.product-detail-page_&]:[background:var(--pd-card)]
+`} role="status" aria-live="polite">{notice}</p>
+    {model.error && <div className={`
+pd-review-alert
+  component:[.product-detail-page_&]:mb-[20px] component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:flex-wrap
+  component:[.product-detail-page_&]:items-center component:[.product-detail-page_&]:text-[length:13px] component:[.product-detail-page_&]:text-[color:var(--pd-amber)]
+  component:[.product-detail-page_&]:[line-height:22px] component:[.product-detail-page_&]:[padding:14px] component:[.product-detail-page_&]:[border-radius:10px]
+  component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)] component:[.product-detail-page_&]:[gap:12px]
+  component:[.product-detail-page_&]:[background:var(--pd-card)] component:[.product-detail-page_&_button]:min-h-[36px]
+  component:[.product-detail-page_&_button]:[padding:6px_12px_6px_12px] component:[.product-detail-page_&_button]:[border-radius:8px]
+  component:[.product-detail-page_&_button]:[border:1px_solid_currentColor]
+`} role="alert">{model.error}
       <button type="button" onClick={() => { void model.reload(); }}>Thử lại</button>
     </div>}
-    {model.loading ? <p role="status">Đang tải đánh giá…</p> : <div className="pd-review-top">
-      <div className="pd-review-overview">
+    {model.loading ? <p role="status">Đang tải đánh giá…</p> : <div className="pd-review-top component:[.product-detail-page_&]:block component:max-767:[.product-detail-page_&]:grid-cols-[minmax(0,_1fr)] component:max-767:[.product-detail-page_&]:[gap:24px]">
+      <div className={`
+pd-review-overview
+  component:[.product-detail-page_&]:[align-self:start] component:[.product-detail-page_&]:text-center component:[.product-detail-page_&]:[padding:24px]
+  component:[.product-detail-page_&]:[border-radius:12px] component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)]
+  component:[.product-detail-page_&]:[background:var(--pd-surface)]
+`}>
         {total > 0 ? <>
-          <div className="pd-review-score"><strong>{average.toFixed(1)}</strong><span>/5</span></div>
+          <div className={`
+pd-review-score
+  component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:items-baseline component:[.product-detail-page_&]:justify-center
+  component:[.product-detail-page_&]:[gap:6px] component:[.product-detail-page_&_strong]:text-[length:52px] component:[.product-detail-page_&_strong]:[line-height:1.2]
+  component:[.product-detail-page_&_strong]:[font-weight:750] component:[.product-detail-page_&_strong]:[--tw-tracking:-2px]
+  component:[.product-detail-page_&_strong]:tracking-[-2px] component:[.product-detail-page_&_>_span]:text-[length:13px]
+  component:[.product-detail-page_&_>_span]:text-[color:var(--pd-muted)]
+`}><strong>{average.toFixed(1)}</strong><span>/5</span></div>
           <ReviewStars value={average} />
-          <p className="pd-review-count">Từ {total} đánh giá</p>
-          <div className="pd-review-distribution" role="group" aria-label="Lọc đánh giá theo số sao">
+          <p className="pd-review-count component:[.product-detail-page_&]:text-[length:13px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&]:mt-[8px]">Từ {total} đánh giá</p>
+          <div className={`
+pd-review-distribution
+  component:[.product-detail-page_&]:mt-[24px] component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:[gap:5px]
+  component:[.product-detail-page_&_button]:grid component:[.product-detail-page_&_button]:min-h-[40px]
+  component:[.product-detail-page_&_button]:grid-cols-[40px_minmax(0,_1fr)_32px] component:[.product-detail-page_&_button]:items-center
+  component:[.product-detail-page_&_button]:text-[length:13px] component:[.product-detail-page_&_button]:[padding:6px_10px_6px_10px]
+  component:[.product-detail-page_&_button]:[border-radius:8px] component:[.product-detail-page_&_button]:[border:1px_solid_transparent]
+  component:[.product-detail-page_&_button]:[gap:12px] component:[.product-detail-page_&_button:hover]:[border-color:var(--pd-brand)]
+  component:[.product-detail-page_&_button:hover]:[background:var(--pd-surface)] component:[.product-detail-page_&_button[aria-pressed=true]]:[border-color:var(--pd-brand)]
+  component:[.product-detail-page_&_button[aria-pressed=true]]:[background:var(--pd-surface)]
+`} role="group" aria-label="Lọc đánh giá theo số sao">
             {counts.map(({ stars, count }) => <button type="button" key={stars} aria-pressed={filter === stars}
               aria-label={`${stars} sao: ${count} đánh giá${filter === stars ? ', bấm để bỏ lọc' : ''}`}
               onClick={() => { setFilter(filter === stars ? null : stars); setLimit(5); }}>
               <span>{stars} <ReviewStarIcon /></span>
-              <span className="pd-review-bar" aria-hidden="true"><span style={{ width: `${count / total * 100}%` }} /></span>
+              <span className={`
+pd-review-bar
+  component:[.product-detail-page_&]:block component:[.product-detail-page_&]:h-[8px] component:[.product-detail-page_&]:[overflow:hidden]
+  component:[.product-detail-page_&]:[border-radius:12px] component:[.product-detail-page_&]:[background:var(--pd-track)] component:[.product-detail-page_&_>_span]:block
+  component:[.product-detail-page_&_>_span]:h-full component:[.product-detail-page_&_>_span]:[transition:width_180ms]
+  component:[.product-detail-page_&_>_span]:[border-radius:inherit] component:[.product-detail-page_&_>_span]:[background:var(--pd-star)]
+`} aria-hidden="true"><span style={{ width: `${count / total * 100}%` }} /></span>
               <span>{count}</span>
             </button>)}
           </div>
-        </> : <div className="pd-review-empty">
-          <ReviewStarIcon className="pd-review-empty-symbol" />
+        </> : <div className={`
+pd-review-empty
+  component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:[justify-items:center] component:[.product-detail-page_&]:text-center
+  component:[.product-detail-page_&]:[padding:20px_8px_20px_8px] component:[.product-detail-page_&]:[gap:12px] component:[.product-detail-page_&_h3]:text-[length:18px]
+  component:[.product-detail-page_&_h3]:[line-height:26px] component:[.product-detail-page_&_h3]:[font-weight:700] component:[.product-detail-page_&_p]:text-[length:13px]
+  component:[.product-detail-page_&_p]:text-[color:var(--pd-muted)] component:[.product-detail-page_&_p]:[line-height:22px]
+`}>
+          <ReviewStarIcon className={`
+pd-review-empty-symbol
+  component:[.product-detail-page_&]:text-[length:52px] component:[.product-detail-page_&]:text-[color:var(--pd-star-empty)]
+  component:[.product-detail-page_&]:[line-height:1]
+`} />
           <h3>Chưa có đánh giá nào</h3>
           <p>Hãy là người đầu tiên đánh giá sản phẩm này!</p>
         </div>}
-        <button type="button" className="pd-review-write pd-review-secondary" disabled={model.submitted || model.loading}
+        <button type="button" className={`
+pd-review-write pd-review-secondary
+  component:[.product-detail-page_&]:min-h-[44px] component:[.product-detail-page_&]:text-[length:13px] component:[.product-detail-page_&]:text-[color:var(--pd-brand)]
+  component:[.product-detail-page_&]:[font-weight:600] component:[.product-detail-page_&]:inline-flex component:[.product-detail-page_&]:items-center
+  component:[.product-detail-page_&]:mt-[20px] component:[.product-detail-page_&]:justify-center component:[.product-detail-page_&]:[padding:10px_18px_10px_18px]
+  component:[.product-detail-page_&]:[border-radius:10px] component:[.product-detail-page_&]:[border:1.5px_solid_var(--pd-brand)]
+  component:[.product-detail-page_&]:[gap:8px] component:[.product-detail-page_&]:[background:var(--pd-card)]
+  component:[.product-detail-page_&:hover:enabled]:[background:var(--pd-surface)] component:[.product-detail-page_&:disabled]:[cursor:not-allowed]
+  component:[.product-detail-page_&:disabled]:opacity-[.55] component:max-639:[.product-detail-page_&]:w-full
+`} disabled={model.submitted || model.loading}
           aria-haspopup="dialog" aria-expanded={formOpen} aria-controls="pd-review-dialog"
           onClick={() => { setSubmitError(''); setFormOpen(true); }}>
           <ReviewWriteIcon />{model.submitted ? 'Bạn đã đánh giá sản phẩm này' : 'Viết đánh giá'}
@@ -133,10 +216,31 @@ export default function ProductReviews({ model, productName }) {
       </div>
 
     </div>}
-    <p className="pd-review-field-error" role="alert">{actionError}</p>
+    <p className={`
+pd-review-field-error
+  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
+  component:[.product-detail-page_&:empty]:hidden
+`} role="alert">{actionError}</p>
 
-    {total > 0 && <div className="pd-review-list-section">
-      <div className="pd-review-list-heading">
+    {total > 0 && <div className={`
+pd-review-list-section
+  component:[.product-detail-page_&]:mt-[32px] component:[.product-detail-page_&]:pt-[24px] component:[.product-detail-page_&]:[border-top-width:1px]
+  component:[.product-detail-page_&]:[border-top-style:solid] component:[.product-detail-page_&]:[border-top-color:var(--pd-border)]
+`}>
+      <div className={`
+pd-review-list-heading
+  component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:flex-wrap component:[.product-detail-page_&]:items-center
+  component:[.product-detail-page_&]:mb-[18px] component:[.product-detail-page_&]:justify-between component:[.product-detail-page_&]:[gap:16px]
+  component:[.product-detail-page_&_h3]:text-[length:16px] component:[.product-detail-page_&_h3]:[font-weight:650]
+  component:[.product-detail-page_&_h3_>_span]:text-[length:13px] component:[.product-detail-page_&_h3_>_span]:text-[color:var(--pd-muted)]
+  component:[.product-detail-page_&_h3_>_span]:[font-weight:400] component:[.product-detail-page_&_label]:flex component:[.product-detail-page_&_label]:flex-wrap
+  component:[.product-detail-page_&_label]:items-center component:[.product-detail-page_&_label]:text-[length:12px]
+  component:[.product-detail-page_&_label]:text-[color:var(--pd-muted)] component:[.product-detail-page_&_label]:[gap:10px]
+  component:[.product-detail-page_&_select]:min-h-[42px] component:[.product-detail-page_&_select]:max-w-full
+  component:[.product-detail-page_&_select]:text-[color:var(--pd-ink)] component:[.product-detail-page_&_select]:[padding:8px_12px_8px_12px]
+  component:[.product-detail-page_&_select]:[border-radius:8px] component:[.product-detail-page_&_select]:[border:1px_solid_var(--pd-border)]
+  component:[.product-detail-page_&_select]:[background:var(--pd-card)]
+`}>
         <h3>{filter ? `Đánh giá ${filter} sao` : 'Tất cả đánh giá'} <span>({list.length})</span></h3>
         <label>Sắp xếp
           <select value={sort} onChange={(event) => { setSort(event.target.value); setLimit(5); }}>
@@ -145,57 +249,194 @@ export default function ProductReviews({ model, productName }) {
           </select>
         </label>
       </div>
-      {filter !== null && <button type="button" className="pd-review-clear" onClick={() => { setFilter(null); setLimit(5); }}>Xóa bộ lọc</button>}
-      {list.length ? <ul className="pd-review-list">{list.slice(0, limit).map((review) => <li key={review.id} id={`pd-review-${review.id}`} tabIndex={-1} className={`pd-review-card${highlightId === review.id ? ' pd-review-card-new' : ''}`}>
-        <div className="pd-review-author">
-          <span className="pd-review-avatar" aria-hidden="true">{Array.from(review.name.trim())[0]?.toLocaleUpperCase('vi-VN')}</span>
+      {filter !== null && <button type="button" className={`
+pd-review-clear
+  component:[.product-detail-page_&]:mb-[14px] component:[.product-detail-page_&]:min-h-[36px] component:[.product-detail-page_&]:text-[length:12px]
+  component:[.product-detail-page_&]:text-[color:var(--pd-brand)] component:[.product-detail-page_&]:underline-offset-[3px]
+  component:[.product-detail-page_&]:[text-decoration-line:underline] component:[.product-detail-page_&]:[text-decoration-style:solid]
+  component:[.product-detail-page_&]:[text-decoration-color:currentColor] component:[.product-detail-page_&]:[text-decoration-thickness:auto]
+`} onClick={() => { setFilter(null); setLimit(5); }}>Xóa bộ lọc</button>}
+      {list.length ? <ul className="pd-review-list component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:[gap:14px]">{list.slice(0, limit).map((review) => <li key={review.id} id={`pd-review-${review.id}`} tabIndex={-1} className={(`pd-review-card${highlightId === review.id ? ' pd-review-card-new' : ''}` || '') + " component:[.product-detail-page_&]:min-w-0 component:[.product-detail-page_&]:[scroll-margin-block:100px_140px] component:[.product-detail-page_&]:[transition:background-color_300ms_ease] component:[.product-detail-page_&]:[padding:20px] component:[.product-detail-page_&]:[border-radius:12px] component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)] component:[.product-detail-page_&]:[background:var(--pd-card)] component:[.product-detail-page_&_h5]:mt-[14px] component:[.product-detail-page_&_h5]:text-[length:14px] component:[.product-detail-page_&_h5]:[line-height:24px] component:[.product-detail-page_&_h5]:[font-weight:650] component:[.product-detail-page_&_h5]:[overflow-wrap:anywhere] component:[.product-detail-page_&:where(.pd-review-card-new)]:[background:var(--pd-zebra)] component:max-767:[.product-detail-page_&]:[padding:16px]"}>
+        <div className={`
+pd-review-author
+  component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:flex-wrap component:[.product-detail-page_&]:items-center
+  component:[.product-detail-page_&]:[gap:12px] component:[.product-detail-page_&_>_div]:min-w-0 component:[.product-detail-page_&_>_div]:flex-[1]
+  component:[.product-detail-page_&_h4]:text-[length:14px] component:[.product-detail-page_&_h4]:[line-height:22px] component:[.product-detail-page_&_h4]:[font-weight:650]
+  component:[.product-detail-page_&_h4]:[overflow-wrap:anywhere] component:[.product-detail-page_&_time]:text-[length:11px]
+  component:[.product-detail-page_&_time]:text-[color:var(--pd-muted)]
+`}>
+          <span className={`
+pd-review-avatar
+  component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:h-[42px] component:[.product-detail-page_&]:w-[42px]
+  component:[.product-detail-page_&]:shrink-[0] component:[.product-detail-page_&]:place-items-center component:[.product-detail-page_&]:text-[length:17px]
+  component:[.product-detail-page_&]:text-[color:var(--pd-ink)] component:[.product-detail-page_&]:[font-weight:700] component:[.product-detail-page_&]:[border-radius:50%]
+  component:[.product-detail-page_&]:[background:var(--pd-yellow)]
+`} aria-hidden="true">{Array.from(review.name.trim())[0]?.toLocaleUpperCase('vi-VN')}</span>
           <div><h4>{review.name}</h4><ReviewStars value={review.rating} /></div>
           <time dateTime={review.createdAt}>{dateFormatter.format(new Date(review.createdAt))}</time>
         </div>
         {review.title && <h5>{review.title}</h5>}
-        <p className="pd-review-body">{review.content}</p>
-        <button type="button" className="pd-review-helpful" aria-pressed={model.helpfulIds.includes(review.id)}
+        <p className={`
+pd-review-body
+  component:[.product-detail-page_&]:mt-[10px] component:[.product-detail-page_&]:text-[length:14px] component:[.product-detail-page_&]:text-[color:var(--pd-ink)]
+  component:[.product-detail-page_&]:[line-height:1.7] component:[.product-detail-page_&]:[overflow-wrap:anywhere] component:[.product-detail-page_&]:[white-space:pre-line]
+`}>{review.content}</p>
+        <button type="button" className={`
+pd-review-helpful
+  component:[.product-detail-page_&:disabled]:[cursor:not-allowed] component:[.product-detail-page_&]:mt-[14px] component:[.product-detail-page_&]:min-h-[36px]
+  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)]
+  component:[.product-detail-page_&]:[transition:background_180ms] component:[.product-detail-page_&]:[padding:6px_12px_6px_12px]
+  component:[.product-detail-page_&]:[border-radius:8px] component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)]
+  component:[.product-detail-page_&]:[background:var(--pd-surface)] component:[.product-detail-page_&[aria-pressed=true]]:text-[color:var(--pd-brand)]
+  component:[.product-detail-page_&[aria-pressed=true]]:[border-color:var(--pd-brand)] component:[.product-detail-page_&[aria-pressed=true]]:[background:var(--pd-surface)]
+`} aria-pressed={model.helpfulIds.includes(review.id)}
           disabled={model.pending || Boolean(model.error)} onClick={() => { void helpful(review.id); }}>Hữu ích ({review.helpfulCount})</button>
-      </li>)}</ul> : <div className="pd-review-empty"><p>Chưa có đánh giá phù hợp với bộ lọc này.</p>
-        <button type="button" className="pd-review-secondary" onClick={() => { setFilter(null); setLimit(5); }}>Xóa bộ lọc</button>
+      </li>)}</ul> : <div className={`
+pd-review-empty
+  component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:[justify-items:center] component:[.product-detail-page_&]:text-center
+  component:[.product-detail-page_&]:[padding:20px_8px_20px_8px] component:[.product-detail-page_&]:[gap:12px] component:[.product-detail-page_&_h3]:text-[length:18px]
+  component:[.product-detail-page_&_h3]:[line-height:26px] component:[.product-detail-page_&_h3]:[font-weight:700] component:[.product-detail-page_&_p]:text-[length:13px]
+  component:[.product-detail-page_&_p]:text-[color:var(--pd-muted)] component:[.product-detail-page_&_p]:[line-height:22px]
+`}><p>Chưa có đánh giá phù hợp với bộ lọc này.</p>
+        <button type="button" className={`
+pd-review-secondary
+  component:[.product-detail-page_&]:min-h-[44px] component:[.product-detail-page_&]:text-[length:13px] component:[.product-detail-page_&]:text-[color:var(--pd-brand)]
+  component:[.product-detail-page_&]:[font-weight:600] component:[.product-detail-page_&]:[padding:10px_18px_10px_18px]
+  component:[.product-detail-page_&]:[border-radius:10px] component:[.product-detail-page_&]:[border:1px_solid_var(--pd-brand)]
+  component:[.product-detail-page_&]:[background:var(--pd-card)] component:[.product-detail-page_&:hover:enabled]:[background:var(--pd-surface)]
+  component:[.product-detail-page_&:disabled]:[cursor:not-allowed] component:[.product-detail-page_&:disabled]:opacity-[.55]
+`} onClick={() => { setFilter(null); setLimit(5); }}>Xóa bộ lọc</button>
       </div>}
-      {list.length > limit && <button type="button" className="pd-review-load-more" onClick={() => setLimit((value) => value + 5)}>Xem thêm đánh giá ({list.length - limit})</button>}
+      {list.length > limit && <button type="button" className={`
+pd-review-load-more
+  component:[.product-detail-page_&]:min-h-[44px] component:[.product-detail-page_&]:text-[length:13px] component:[.product-detail-page_&]:text-[color:var(--pd-brand)]
+  component:[.product-detail-page_&]:[font-weight:600] component:[.product-detail-page_&]:block component:[.product-detail-page_&]:[padding:10px_18px_10px_18px]
+  component:[.product-detail-page_&]:[margin:20px_auto_0_auto] component:[.product-detail-page_&]:[border-radius:10px]
+  component:[.product-detail-page_&]:[border:1px_solid_var(--pd-brand)] component:[.product-detail-page_&]:[background:var(--pd-card)]
+`} onClick={() => setLimit((value) => value + 5)}>Xem thêm đánh giá ({list.length - limit})</button>}
     </div>}
     <ReviewModal open={formOpen} productName={productName} dirty={dirty} pending={model.pending}
       onClose={() => setFormOpen(false)} onDiscard={() => {
         setName(accountName); setRating(0); setTitle(''); setContent(''); setErrors({}); setSubmitError(''); setFormOpen(false);
       }}>
       {(requestClose) => (
-        <form id="pd-review-form" className="pd-review-form" noValidate onSubmit={(event) => { void send(event); }}>
+        <form id="pd-review-form" className={`
+pd-review-form
+  component:[.product-detail-page_&_>_h3]:text-[length:18px] component:[.product-detail-page_&_>_h3]:[line-height:26px]
+  component:[.product-detail-page_&_>_h3]:[font-weight:700] component:[.product-detail-page_&_>_p]:text-[length:13px]
+  component:[.product-detail-page_&_>_p]:text-[color:var(--pd-muted)] component:[.product-detail-page_&_>_p]:[line-height:22px]
+  component:[.product-detail-page_&_>_p]:mt-[6px] component:[.product-detail-page_&]:min-w-0 component:[.product-detail-page_.pd-review-modal_&]:flex
+  component:[.product-detail-page_.pd-review-modal_&]:min-h-0 component:[.product-detail-page_.pd-review-modal_&]:flex-col
+  component:[.product-detail-page_.pd-review-modal_&]:[overflow:hidden] component:[.product-detail-page_.pd-review-modal_&]:[padding:16px_24px_0_24px]
+  component:[.product-detail-page_.pd-review-modal_&_>_p]:shrink-[0] component:max-639:[.product-detail-page_.pd-review-modal_&]:pl-[12px]
+  component:max-639:[.product-detail-page_.pd-review-modal_&]:pr-[12px]
+`} noValidate onSubmit={(event) => { void send(event); }}>
 
         <p>Cảm nhận của bạn giúp mọi người lựa chọn tốt hơn.</p>
-        <fieldset className="pd-review-fields" disabled={model.pending || model.submitted || Boolean(model.error)}>
-          <legend className="detail-visually-hidden">Nội dung đánh giá</legend>
+        <fieldset className={`
+pd-review-fields
+  component:[.product-detail-page_&]:mt-[20px] component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:min-w-0
+  component:[.product-detail-page_&]:[gap:10px] component:[.product-detail-page_&_>_label]:text-[length:13px] component:[.product-detail-page_&_>_label]:[line-height:22px]
+  component:[.product-detail-page_&_>_label]:[font-weight:600] component:[.product-detail-page_&_>_label]:mt-[6px] component:[.product-detail-page_&_>_input]:min-h-[44px]
+  component:[.product-detail-page_&_>_input]:w-full component:[.product-detail-page_&_>_input]:min-w-0 component:[.product-detail-page_&_>_input]:text-[length:14px]
+  component:[.product-detail-page_&_>_input]:text-[color:var(--pd-ink)] component:[.product-detail-page_&_>_input]:[line-height:22px]
+  component:[.product-detail-page_&_>_input]:[padding:11px_12px_11px_12px] component:[.product-detail-page_&_>_input]:[border-radius:10px]
+  component:[.product-detail-page_&_>_input]:[border:1px_solid_var(--pd-border)] component:[.product-detail-page_&_>_input]:[background:var(--pd-card)]
+  component:[.product-detail-page_&_>_textarea]:min-h-[120px] component:[.product-detail-page_&_>_textarea]:w-full component:[.product-detail-page_&_>_textarea]:min-w-0
+  component:[.product-detail-page_&_>_textarea]:text-[length:14px] component:[.product-detail-page_&_>_textarea]:text-[color:var(--pd-ink)]
+  component:[.product-detail-page_&_>_textarea]:[line-height:22px] component:[.product-detail-page_&_>_textarea]:[resize:vertical]
+  component:[.product-detail-page_&_>_textarea]:[padding:11px_12px_11px_12px] component:[.product-detail-page_&_>_textarea]:[border-radius:10px]
+  component:[.product-detail-page_&_>_textarea]:[border:1px_solid_var(--pd-border)] component:[.product-detail-page_&_>_textarea]:[background:var(--pd-card)]
+  component:[.product-detail-page_&_>_input[readonly]]:text-[color:var(--pd-muted)] component:[.product-detail-page_&_>_input[readonly]]:[background:var(--pd-surface)]
+  component:[.product-detail-page_&_[aria-invalid=true]]:[border-color:var(--pd-red)] component:[.product-detail-page_&:disabled]:opacity-[.65]
+  component:[.product-detail-page_&:disabled_button]:[cursor:not-allowed] component:[.product-detail-page_.pd-review-modal_&]:min-h-0
+  component:[.product-detail-page_.pd-review-modal_&]:[scrollbar-width:thin] component:[.product-detail-page_.pd-review-modal_&]:[overflow-y:auto]
+  component:[.product-detail-page_.pd-review-modal_&]:[overscroll-behavior:contain] component:[.product-detail-page_.pd-review-modal_&]:[padding:4px_4px_8px_4px]
+  component:max-767:[.product-detail-page_&_>_input]:text-[length:16px] component:max-767:[.product-detail-page_&_>_textarea]:text-[length:16px]
+`} disabled={model.pending || model.submitted || Boolean(model.error)}>
+          <legend className={`
+detail-visually-hidden
+  component:[.product-detail-page_&]:absolute component:[.product-detail-page_&]:h-[1px] component:[.product-detail-page_&]:w-[1px]
+  component:[.product-detail-page_&]:[overflow:hidden] component:[.product-detail-page_&]:whitespace-nowrap component:[.product-detail-page_&]:[clip-path:inset(50%)]
+  component:[.product-detail-page_&]:[clip:rect(0,_0,_0,_0)] component:[.product-detail-page_.pd-review-modal_.pd-review-fields_&]:absolute
+  component:[.product-detail-page_.pd-review-modal_.pd-review-fields_&]:h-[1px] component:[.product-detail-page_.pd-review-modal_.pd-review-fields_&]:w-[1px]
+  component:[.product-detail-page_.pd-review-modal_.pd-review-fields_&]:[overflow:hidden]
+  component:[.product-detail-page_.pd-review-modal_.pd-review-fields_&]:[clip-path:inset(50%)]
+`}>Nội dung đánh giá</legend>
           <ReviewStars value={rating} invalid={Boolean(errors.rating)} onChange={(value) => { setRating(value); setErrors((current) => ({ ...current, rating: undefined })); }} />
-          {errors.rating && <p className="pd-review-field-error" id="pd-review-rating-error">{errors.rating}</p>}
+          {errors.rating && <p className={`
+pd-review-field-error
+  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
+  component:[.product-detail-page_&:empty]:hidden
+`} id="pd-review-rating-error">{errors.rating}</p>}
           <label htmlFor="pd-review-name">Họ tên <span aria-hidden="true">*</span></label>
           <input id="pd-review-name" autoComplete="name" required maxLength={80} value={accountName || name}
             readOnly={Boolean(accountName)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'pd-review-name-error' : undefined}
             onChange={(event) => setName(event.target.value)} onBlur={() => validateField('name')} />
-          {errors.name && <p className="pd-review-field-error" id="pd-review-name-error">{errors.name}</p>}
-          <label htmlFor="pd-review-title">Tiêu đề <span className="pd-review-optional">(không bắt buộc)</span></label>
+          {errors.name && <p className={`
+pd-review-field-error
+  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
+  component:[.product-detail-page_&:empty]:hidden
+`} id="pd-review-name-error">{errors.name}</p>}
+          <label htmlFor="pd-review-title">Tiêu đề <span className="pd-review-optional component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&]:[font-weight:400]">(không bắt buộc)</span></label>
           <input id="pd-review-title" maxLength={120} value={title} aria-invalid={Boolean(errors.title)}
             aria-describedby={errors.title ? 'pd-review-title-error' : undefined}
             onChange={(event) => setTitle(event.target.value)} onBlur={() => validateField('title')} />
-          {errors.title && <p className="pd-review-field-error" id="pd-review-title-error">{errors.title}</p>}
+          {errors.title && <p className={`
+pd-review-field-error
+  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
+  component:[.product-detail-page_&:empty]:hidden
+`} id="pd-review-title-error">{errors.title}</p>}
           <label htmlFor="pd-review-content">Nội dung đánh giá <span aria-hidden="true">*</span></label>
           <textarea id="pd-review-content" required minLength={10} maxLength={500} rows={4} value={content}
             placeholder="Bạn thích điều gì ở sản phẩm? Hãy chia sẻ trải nghiệm sử dụng…"
             aria-invalid={Boolean(errors.content)} aria-describedby={`pd-review-counter${errors.content ? ' pd-review-content-error' : ''}`}
             onChange={(event) => setContent(event.target.value)} onBlur={() => validateField('content')} />
-          <div className="pd-review-counter" id="pd-review-counter">Tối thiểu 10 ký tự <span>{content.length}/500</span></div>
-          {errors.content && <p className="pd-review-field-error" id="pd-review-content-error">{errors.content}</p>}
+          <div className={`
+pd-review-counter
+  component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:flex-wrap component:[.product-detail-page_&]:justify-between
+  component:[.product-detail-page_&]:text-[length:11px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&]:[line-height:18px]
+  component:[.product-detail-page_&]:[gap:8px]
+`} id="pd-review-counter">Tối thiểu 10 ký tự <span>{content.length}/500</span></div>
+          {errors.content && <p className={`
+pd-review-field-error
+  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
+  component:[.product-detail-page_&:empty]:hidden
+`} id="pd-review-content-error">{errors.content}</p>}
 
         </fieldset>
-        <p className="pd-review-field-error pd-review-submit-error" role="alert">{submitError || model.error || ''}</p>
-        <div className="pd-review-modal-actions">
-          <button type="button" className="pd-review-secondary" disabled={model.pending} onClick={requestClose}>Hủy</button>
-          <button className="pd-review-submit" type="submit" disabled={model.pending || model.submitted || Boolean(model.error)}>{model.pending ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
+        <p className={`
+pd-review-field-error pd-review-submit-error
+  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
+  component:[.product-detail-page_&]:pt-[8px] component:[.product-detail-page_&]:pb-[8px] component:[.product-detail-page_&:empty]:hidden
+`} role="alert">{submitError || model.error || ''}</p>
+        <div className={`
+pd-review-modal-actions
+  component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:shrink-[0] component:[.product-detail-page_&]:justify-end
+  component:[.product-detail-page_&]:pt-[16px] component:[.product-detail-page_&]:pb-[16px] component:[.product-detail-page_&]:[border-top-width:1px]
+  component:[.product-detail-page_&]:[border-top-style:solid] component:[.product-detail-page_&]:[border-top-color:var(--pd-border)]
+  component:[.product-detail-page_&]:[gap:12px] component:[.product-detail-page_&]:[background:var(--pd-card)]
+  component:max-639:[.product-detail-page_&]:pb-[max(16px,_env(safe-area-inset-bottom))] component:max-639:[.product-detail-page_&_>_button]:flex-[1]
+`}>
+          <button type="button" className={`
+pd-review-secondary
+  component:[.product-detail-page_&]:min-h-[44px] component:[.product-detail-page_&]:text-[length:13px] component:[.product-detail-page_&]:text-[color:var(--pd-brand)]
+  component:[.product-detail-page_&]:[font-weight:600] component:[.product-detail-page_&]:[padding:10px_18px_10px_18px]
+  component:[.product-detail-page_&]:[border-radius:10px] component:[.product-detail-page_&]:[border:1px_solid_var(--pd-brand)]
+  component:[.product-detail-page_&]:[background:var(--pd-card)] component:[.product-detail-page_&:hover:enabled]:[background:var(--pd-surface)]
+  component:[.product-detail-page_&:disabled]:[cursor:not-allowed] component:[.product-detail-page_&:disabled]:opacity-[.55]
+`} disabled={model.pending} onClick={requestClose}>Hủy</button>
+          <button className={`
+pd-review-submit
+  component:[.product-detail-page_&]:mt-[8px] component:[.product-detail-page_&]:min-h-[46px] component:[.product-detail-page_&]:text-[length:14px]
+  component:[.product-detail-page_&]:text-[color:var(--pd-card)] component:[.product-detail-page_&]:[line-height:20px] component:[.product-detail-page_&]:[font-weight:650]
+  component:[.product-detail-page_&]:[transition:background_180ms,_transform_180ms] component:[.product-detail-page_&]:[padding:12px_20px_12px_20px]
+  component:[.product-detail-page_&]:[border-radius:10px] component:[.product-detail-page_&]:[border:2px_solid_var(--pd-brand)]
+  component:[.product-detail-page_&]:[background:var(--pd-brand)] component:[.product-detail-page_&:hover:enabled]:[transform:translateY(-1px)]
+  component:[.product-detail-page_&:hover:enabled]:[border-color:var(--pd-brand)] component:[.product-detail-page_&:hover:enabled]:[background:var(--pd-brand-hover)]
+  component:[.product-detail-page_&:disabled]:[cursor:not-allowed] component:[.product-detail-page_&:disabled]:opacity-[.55]
+  component:[.product-detail-page_.pd-review-modal-actions_&]:mt-0
+`} type="submit" disabled={model.pending || model.submitted || Boolean(model.error)}>{model.pending ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
         </div>
         </form>
       )}

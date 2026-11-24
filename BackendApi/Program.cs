@@ -74,7 +74,7 @@ builder.Services.AddAuthentication(options =>
             }
 
             var userIdClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(userIdClaim, out var userId))
+            if (!long.TryParse(userIdClaim, out var userId))
             {
                 context.Fail("Phiên đăng nhập không hợp lệ.");
                 return;
@@ -131,17 +131,5 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
-using (var scope = app.Services.CreateScope())
-{
-    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (args.Contains("--seed"))
-    {
-        await DbSeeder.SeedAsync(dbContext);
-        Console.WriteLine("Seed du lieu mau thanh cong!");
-        return;
-    }
-    await DbSeeder.SeedAsync(dbContext);
-}
 
 app.Run();

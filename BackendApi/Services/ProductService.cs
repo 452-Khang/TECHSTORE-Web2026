@@ -9,8 +9,6 @@ namespace BackendApi.Services;
 
 public class ProductService(AppDbContext db)
 {
-    private const decimal MaxPrice = 9999999999.99m;
-
     private static IQueryable<AdminProductDto> ProjectProducts(IQueryable<Product> products) => products
         .AsNoTracking()
         .Select(p => new AdminProductDto(
@@ -23,7 +21,7 @@ public class ProductService(AppDbContext db)
     {
         // Lọc, sắp xếp và phân trang trên entity trước khi chiếu DTO.
         // Admin xem cả sản phẩm đang hiển thị và đã ẩn.
-        var products = db.Products.AsNoTracking();
+        var products = db.Products.AsNoTracking().Where(p => !p.IsDeleted);
         var keyword = query.Keyword?.Trim();
         if (!string.IsNullOrEmpty(keyword))
             products = products.Where(p => p.Name.Contains(keyword));
@@ -41,7 +39,7 @@ public class ProductService(AppDbContext db)
     }
 
     public Task<AdminProductDto?> GetByIdAsync(long id) =>
-        ProjectProducts(db.Products.Where(p => p.Id == id)).FirstOrDefaultAsync();
+        ProjectProducts(db.Products.Where(p => p.Id == id && !p.IsDeleted)).FirstOrDefaultAsync();
 
     public async Task<ProductOperationResult> CreateAsync(ProductUpsertRequest request)
     {
@@ -50,6 +48,7 @@ public class ProductService(AppDbContext db)
 
         var product = new Product();
         Apply(product, request, slug);
+        product.Sku = $"TS-{request.CategoryId}-{Guid.NewGuid():N}"[..30];
         db.Products.Add(product);
         try
         {
@@ -66,7 +65,7 @@ public class ProductService(AppDbContext db)
     public async Task<ProductOperationResult> UpdateAsync(long id, ProductUpsertRequest request)
     {
         var product = await db.Products.FindAsync(id);
-        if (product == null) return new(null, "not_found");
+        if (product == null || product.IsDeleted) return new(null, "not_found");
 
         // Existing URLs remain stable when the admin only changes the product name.
         var (slug, error) = await ValidateAsync(request, id, product.Slug);
@@ -97,7 +96,7 @@ public class ProductService(AppDbContext db)
     public async Task<string?> DeleteAsync(long id)
     {
         var product = await db.Products.FindAsync(id);
-        if (product == null) return "not_found";
+        if (product == null || product.IsDeleted) return "not_found";
         if (await db.OrderItems.AnyAsync(x => x.ProductId == id)) return "has_orders";
         if (await db.CartItems.AnyAsync(x => x.ProductId == id)) return "has_cart";
 
@@ -118,7 +117,7 @@ public class ProductService(AppDbContext db)
     {
         if (!ValidImagePath(imagePath)) return new(null, "invalid_image_path");
         var product = await db.Products.FindAsync(id);
-        if (product == null) return new(null, "not_found");
+        if (product == null || product.IsDeleted) return new(null, "not_found");
         product.ImagePath = imagePath.Trim();
         await db.SaveChangesAsync();
         return new(await GetByIdAsync(id), null);
@@ -150,7 +149,8 @@ public class ProductService(AppDbContext db)
         if (!ValidPrice(request.Price) || request.Price <= 0) return ("", "invalid_price");
         if (request.SalePrice is decimal sale && (!ValidPrice(sale) || sale < 0 || sale >= request.Price))
             return ("", "invalid_sale_price");
-        if (request.StockQuantity is < 0 or > uint.MaxValue) return ("", "invalid_stock_quantity");
+        var maximumStock = db.Database.IsSqlServer() ? int.MaxValue : uint.MaxValue;
+        if (request.StockQuantity < 0 || request.StockQuantity > maximumStock) return ("", "invalid_stock_quantity");
         if (request.Specifications is { ValueKind: not (JsonValueKind.Object or JsonValueKind.Null) })
             return ("", "invalid_specifications");
         if (request.ImagePath != null && !ValidImagePath(request.ImagePath)) return ("", "invalid_image_path");
@@ -166,7 +166,9 @@ public class ProductService(AppDbContext db)
     }
 
     private static string? TrimOrNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    private static bool ValidPrice(decimal value) => value <= MaxPrice && decimal.Round(value, 2) == value;
+    private bool ValidPrice(decimal value) => db.Database.IsSqlServer()
+        ? value <= long.MaxValue && decimal.Truncate(value) == value
+        : value <= 9999999999.99m && decimal.Round(value, 2) == value;
     private static bool ValidImagePath(string value) => value.Trim().Length <= 500;
     private static bool IsUniqueViolation(DbUpdateException exception) =>
         exception.InnerException is SqlException sql && sql.Number is 2601 or 2627;

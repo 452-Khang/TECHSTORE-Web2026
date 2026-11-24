@@ -26,7 +26,7 @@ namespace BackendApi.Controllers
                     return Ok(new
                     {
                         status = "Connected",
-                        database = "TechStoreDb",
+                        database = _context.Database.GetDbConnection().Database,
                         timestamp = DateTime.UtcNow
                     });
                 }

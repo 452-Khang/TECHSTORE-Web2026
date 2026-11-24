@@ -13,10 +13,23 @@ public sealed class CatalogQuery : IValidatableObject
 
     public string[] Brands { get; set; } = [];
 
-    [Range(typeof(decimal), "0", "9999999999.99")]
+
+    [Range(
+        typeof(decimal),
+        "0",
+        "9999999999.99",
+        ParseLimitsInInvariantCulture = true,
+        ErrorMessage = "Giá tối thiểu phải từ 0 đến 9.999.999.999,99."
+    )]
     public decimal? MinPrice { get; set; }
 
-    [Range(typeof(decimal), "0", "9999999999.99")]
+    [Range(
+        typeof(decimal),
+        "0",
+        "9999999999.99",
+        ParseLimitsInInvariantCulture = true,
+        ErrorMessage = "Giá tối đa phải từ 0 đến 9.999.999.999,99."
+    )]
     public decimal? MaxPrice { get; set; }
 
     [Required, RegularExpression("^(newest|price-asc|price-desc|name-asc|discount-desc|best-selling)$")]

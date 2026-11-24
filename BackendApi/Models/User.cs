@@ -8,7 +8,7 @@ namespace BackendApi.Models
     {
         [Key]
         [Column("id")]
-        public int Id { get; set; }
+        public long Id { get; set; }
 
         [Required]
         [MaxLength(100)]
@@ -16,7 +16,7 @@ namespace BackendApi.Models
         public string FullName { get; set; } = string.Empty;
 
         [Required]
-        [MaxLength(150)]
+        [MaxLength(255)]
         [Column("email")]
         public string Email { get; set; } = string.Empty;
 
@@ -29,7 +29,7 @@ namespace BackendApi.Models
         [Column("phone")]
         public string? Phone { get; set; }
 
-        [MaxLength(255)]
+        [MaxLength(500)]
         [Column("address")]
         public string? Address { get; set; }
 
@@ -38,11 +38,25 @@ namespace BackendApi.Models
         [Column("role")]
         public string Role { get; set; } = "Customer"; // "Customer" (8 ký tự) hoặc "Admin" (5 ký tự)
 
-        [Column("is_active")]
-        public bool IsActive { get; set; } = true;
+        [Column("is_locked")]
+        public bool IsLocked { get; set; }
+
+        [Column("is_deleted")]
+        public bool IsDeleted { get; set; }
+
+        [NotMapped]
+        public bool IsActive
+        {
+            get => !IsLocked && !IsDeleted;
+            set => IsLocked = !value;
+        }
 
         [Required]
         [Column("created_at", TypeName = "datetime2")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [Required]
+        [Column("updated_at", TypeName = "datetime2")]
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 }

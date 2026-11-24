@@ -18,16 +18,23 @@ namespace BackendApi.DTOs
         public string ShippingAddress { get; set; } = string.Empty;
 
         [Required]
-        [RegularExpression("^(COD|BANKING|MOMO|VNPAY)$", ErrorMessage = "Phương thức thanh toán không hợp lệ.")]
+        [RegularExpression("^(COD|MOMO|VNPAY)$", ErrorMessage = "Phương thức thanh toán không hợp lệ.")]
         public string PaymentMethod { get; set; } = "COD";
 
-        [Range(typeof(decimal), "0", "99999999999999.99")]
+
+        [Range(
+            typeof(decimal),
+            "0",
+            "99999999999999.99",
+            ParseLimitsInInvariantCulture = true,
+            ErrorMessage = "Tổng tiền dự kiến không hợp lệ."
+        )]
         public decimal? ExpectedTotal { get; set; }
     }
 
     public class OrderResponseDto
     {
-        public int Id { get; set; }
+        public long Id { get; set; }
         public string ReceiverName { get; set; } = string.Empty;
         public string ReceiverPhone { get; set; } = string.Empty;
         public string ShippingAddress { get; set; } = string.Empty;

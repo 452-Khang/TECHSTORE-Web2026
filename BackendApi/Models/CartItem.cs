@@ -8,10 +8,10 @@ public class CartItem
 {
     [Key]
     [Column("id")]
-    public int Id { get; set; }
+    public long Id { get; set; }
 
     [Column("user_id")]
-    public int UserId { get; set; }
+    public long UserId { get; set; }
 
     [ForeignKey(nameof(UserId))]
     public User? User { get; set; }
@@ -24,4 +24,10 @@ public class CartItem
 
     [Column("quantity")]
     public int Quantity { get; set; }
+
+    [Column("created_at", TypeName = "datetime2")]
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    [Column("updated_at", TypeName = "datetime2")]
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

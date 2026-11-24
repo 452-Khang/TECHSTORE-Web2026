@@ -11,7 +11,7 @@ public class MyOrderService : IMyOrderService
 
     public MyOrderService(AppDbContext context) => _context = context;
 
-    public async Task<List<OrderResponseDto>> GetMyOrdersAsync(int userId)
+    public async Task<List<OrderResponseDto>> GetMyOrdersAsync(long userId)
     {
         var orders = await _context.Orders.AsNoTracking()
             .Include(o => o.OrderItems).ThenInclude(i => i.Product)
@@ -22,7 +22,7 @@ public class MyOrderService : IMyOrderService
     }
 
     // TM-NFR4: điều kiện UserId nằm ngay trong truy vấn; đơn của người khác trả null (404).
-    public async Task<OrderResponseDto?> GetMyOrderAsync(int userId, int orderId)
+    public async Task<OrderResponseDto?> GetMyOrderAsync(long userId, long orderId)
     {
         var order = await _context.Orders.AsNoTracking()
             .Include(o => o.OrderItems).ThenInclude(i => i.Product)
@@ -30,7 +30,7 @@ public class MyOrderService : IMyOrderService
         return order == null ? null : ToDto(order);
     }
 
-    public async Task<OrderResponseDto?> CancelAsync(int userId, int orderId)
+    public async Task<OrderResponseDto?> CancelAsync(long userId, long orderId)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -41,7 +41,10 @@ public class MyOrderService : IMyOrderService
         var updated = await _context.Orders
             .Where(o => o.Id == orderId && o.UserId == userId
                         && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.LegacyPending))
-            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Cancelled));
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.Status, OrderStatus.Cancelled)
+                .SetProperty(o => o.CanceledAt, DateTime.UtcNow)
+                .SetProperty(o => o.UpdatedAt, DateTime.UtcNow));
         if (updated == 0)
             throw new InvalidOperationException("Chỉ hủy được đơn hàng đang chờ xác nhận.");
 
@@ -54,7 +57,8 @@ public class MyOrderService : IMyOrderService
         foreach (var item in items)
         {
             var restored = await _context.Products
-                .Where(p => p.Id == item.ProductId && p.StockQuantity <= (long)uint.MaxValue - item.Quantity)
+                .Where(p => p.Id == item.ProductId
+                    && p.StockQuantity <= (_context.Database.IsSqlServer() ? int.MaxValue : uint.MaxValue) - item.Quantity)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(p => p.StockQuantity, p => p.StockQuantity + item.Quantity)
                     .SetProperty(p => p.UpdatedAt, DateTime.UtcNow));
@@ -66,7 +70,7 @@ public class MyOrderService : IMyOrderService
         return await GetMyOrderAsync(userId, orderId);
     }
 
-    private static OrderResponseDto ToDto(Order o) => new()
+    private OrderResponseDto ToDto(Order o) => new()
     {
         Id = o.Id,
         ReceiverName = o.ReceiverName,
@@ -74,7 +78,9 @@ public class MyOrderService : IMyOrderService
         ShippingAddress = o.ShippingAddress,
         Status = OrderStatus.Normalize(o.Status),
         PaymentMethod = o.PaymentMethod,
-        TotalAmount = o.OrderItems.Sum(i => i.Quantity * i.UnitPrice),
+        TotalAmount = _context.Database.IsSqlServer()
+            ? o.TotalAmount
+            : o.OrderItems.Sum(i => i.Quantity * i.UnitPrice),
         CreatedAt = o.CreatedAt,
         Items = o.OrderItems.Select(i => new OrderItemResponseDto
         {

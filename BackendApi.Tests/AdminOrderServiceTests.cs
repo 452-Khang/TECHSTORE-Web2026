@@ -47,7 +47,15 @@ public class AdminOrderServiceTests : IDisposable
         {
             UserId = user.Id, ReceiverName = "Người nhận", ReceiverPhone = "0900000000",
             ShippingAddress = "1 Đường Test", Status = status, PaymentMethod = "COD",
-            OrderItems = new List<OrderItem> { new() { ProductId = product.Id, Quantity = quantity, UnitPrice = product.Price } }
+            OrderItems = new List<OrderItem>
+            {
+                new()
+                {
+                    ProductId = product.Id, ProductName = product.Name, SkuSnapshot = product.Sku,
+                    Quantity = quantity, OriginalUnitPrice = product.Price,
+                    UnitPrice = product.Price, LineTotal = product.Price * quantity
+                }
+            }
         };
         _context.Orders.Add(order);
         await _context.SaveChangesAsync();

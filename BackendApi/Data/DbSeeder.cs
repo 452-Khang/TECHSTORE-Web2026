@@ -130,13 +130,14 @@ public static class DbSeeder
             var paymentMethods = new[] { "COD", "BANKING", "MOMO", "VNPAY" };
 
             var orders = new List<Order>();
+            var orderItems = new List<OrderItem>();
             for (int i = 0; i < 10; i++)
             {
                 var customer = customers[i % customers.Count];
                 var prod1 = products[(i * 2) % products.Count];
                 var prod2 = products[(i * 2 + 1) % products.Count];
 
-                orders.Add(new Order
+                var order = new Order
                 {
                     UserId = customer.Id,
                     ReceiverName = customer.FullName,
@@ -144,17 +145,28 @@ public static class DbSeeder
                     ShippingAddress = $"{10 + i} Đường Nguyễn Văn Cừ, Quận 5, TP.HCM",
                     Status = statuses[i],
                     PaymentMethod = paymentMethods[i % paymentMethods.Length],
-                    CreatedAt = DateTime.UtcNow.AddDays(-(10 - i)),
-                    OrderItems = new List<OrderItem>
-                    {
-                        new() { ProductId = prod1.Id, Quantity = 1, UnitPrice = prod1.EffectivePrice },
-                        new() { ProductId = prod2.Id, Quantity = 2, UnitPrice = prod2.EffectivePrice }
-                    }
-                });
+                    CreatedAt = DateTime.UtcNow.AddDays(-(10 - i))
+                };
+                orders.Add(order);
+                orderItems.Add(CreateOrderItem(order, prod1, 1));
+                orderItems.Add(CreateOrderItem(order, prod2, 2));
             }
 
             await context.Orders.AddRangeAsync(orders);
+            await context.OrderItems.AddRangeAsync(orderItems);
             await context.SaveChangesAsync();
         }
     }
+
+    private static OrderItem CreateOrderItem(Order order, Product product, int quantity) => new()
+    {
+        Order = order,
+        ProductId = product.Id,
+        ProductName = product.Name,
+        SkuSnapshot = product.Sku,
+        Quantity = quantity,
+        OriginalUnitPrice = product.Price,
+        UnitPrice = product.EffectivePrice,
+        LineTotal = product.EffectivePrice * quantity
+    };
 }

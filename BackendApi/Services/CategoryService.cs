@@ -20,14 +20,14 @@ public class CategoryService
     public CategoryService(AppDbContext db) => _db = db;
 
     public Task<List<CategoryDto>> GetAllAsync() => _db.Categories
-        .AsNoTracking()
+        .AsNoTracking().Where(c => c.IsActive && !c.IsDeleted)
         .OrderBy(c => c.Id)
         .Select(c => new CategoryDto(c.Id, c.Name, c.Slug))
         .ToListAsync();
 
     public Task<CategoryDto?> GetByIdAsync(long id) => _db.Categories
         .AsNoTracking()
-        .Where(c => c.Id == id)
+        .Where(c => c.Id == id && !c.IsDeleted)
         .Select(c => new CategoryDto(c.Id, c.Name, c.Slug))
         .FirstOrDefaultAsync();
 

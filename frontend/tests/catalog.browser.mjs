@@ -5,9 +5,14 @@ import { createServer } from 'node:http';
 import { access, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { visualResponse } from './visualFixtures.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const catalogOnly = process.argv.includes('--catalog-only');
+const visualOnly = process.argv.includes('--visual-only');
+const catalogOnly = visualOnly || process.argv.includes('--catalog-only');
+const menuOnly = visualOnly || process.argv.includes('--menu-only');
+const distRoot = resolve(root, visualOnly && process.env.VISUAL_DIST_DIR ? process.env.VISUAL_DIST_DIR : 'dist');
+assert.ok(distRoot.startsWith(root + sep), 'Build under test must stay inside frontend');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const requests = [];
 const authRequests = [];
@@ -25,17 +30,17 @@ const categories = [
   { id: 11, name: 'Điện thoại', slug: 'dien-thoai' }, { id: 20, name: 'Phụ kiện', slug: 'phu-kien' },
   { id: 30, name: 'Lưu trữ', slug: 'o-cung' },
 ];
-const fixtureImage = async (name) => 'data:image/svg+xml;base64,' + (await readFile(join(root, 'src/assets/products', name + '.svg'))).toString('base64');
+const fixtureImage = async (name) => 'data:image/svg+xml;base64,' + (await readFile(join(root, 'tests/fixtures/products', name + '.svg'))).toString('base64');
 const fixtureImages = Object.fromEntries(await Promise.all(['laptop', 'headphones', 'mouse', 'storage', 'phone'].map(async (name) => [name, await fixtureImage(name)])));
 const navigationProducts = [
-  { id: 101, name: 'Laptop ASUS Vivobook 15', price: 17490000, categoryId: 42 },
-  { id: 102, name: 'Laptop ASUS TUF Gaming', price: 24990000, categoryId: 42 },
-  { id: 103, name: 'Laptop Lenovo IdeaPad Slim 3', price: 15990000, categoryId: 42 },
-  { id: 104, name: 'Chuột Logitech MX Master 3S', price: 1690000, categoryId: 20 },
-  { id: 105, name: 'Chuột Razer DeathAdder', price: 1490000, categoryId: 20 },
-  { id: 106, name: 'SSD Samsung 990 EVO 1TB', price: 2090000, categoryId: 30 },
-  { id: 107, name: 'Tai nghe Sony WH-CH720N', price: 2490000, categoryId: 7 },
-  { id: 108, name: 'Samsung Galaxy A55', price: 8990000, categoryId: 11 },
+  { id: 101, name: 'Laptop ASUS Vivobook 15', brand: 'ASUS', price: 17490000, categoryId: 42 },
+  { id: 102, name: 'Laptop ASUS TUF Gaming', brand: 'ASUS', price: 24990000, categoryId: 42 },
+  { id: 103, name: 'Laptop Lenovo IdeaPad Slim 3', brand: 'Lenovo', price: 15990000, categoryId: 42 },
+  { id: 104, name: 'Chuột Logitech MX Master 3S', brand: 'Logitech', price: 1690000, categoryId: 20 },
+  { id: 105, name: 'Chuột Razer DeathAdder', brand: 'Razer', price: 1490000, categoryId: 20 },
+  { id: 106, name: 'SSD Samsung 990 EVO 1TB', brand: 'Samsung', price: 2090000, categoryId: 30 },
+  { id: 107, name: 'Tai nghe Sony WH-CH720N', brand: 'Sony', price: 2490000, categoryId: 7 },
+  { id: 108, name: 'Samsung Galaxy A55', brand: 'Samsung', price: 8990000, categoryId: 11 },
 ].map((product) => ({ ...product, imageUrl: fixtureImages[({ 42: 'laptop', 7: 'headphones', 20: 'mouse', 30: 'storage', 11: 'phone' })[product.categoryId]] }));
 const products = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, slug: `tai-nghe-${i + 1}`, name: `Tai nghe ${i + 1}`, brand: i % 2 ? 'JBL' : 'Sony', price: (i + 1) * 100000, categoryId: 7, imageUrl: '/missing-image.png' }));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -44,6 +49,10 @@ const server = createServer(async (request, response) => {
   if (url.pathname.startsWith('/api/')) {
     requests.push(url);
     response.setHeader('Content-Type', 'application/json');
+    if (visualOnly) {
+      const fixture = visualResponse(url.pathname, { categories, products: navigationProducts, image: fixtureImages.laptop });
+      if (fixture !== undefined) { response.end(JSON.stringify(fixture)); return; }
+    }
     if (url.pathname.startsWith('/api/auth/')) {
       let body = '';
       for await (const chunk of request) body += chunk;
@@ -189,8 +198,8 @@ const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(url.pathname);
     const file = pathname.startsWith('/assets/') || pathname === '/favicon.svg'
-      ? resolve(root, 'dist', `.${pathname}`) : join(root, 'dist/index.html');
-    if (!file.startsWith(join(root, 'dist/'))) throw new Error('Path outside dist');
+      ? resolve(distRoot, `.${pathname}`) : join(distRoot, 'index.html');
+    if (!file.startsWith(distRoot + sep)) throw new Error('Path outside dist');
     response.setHeader('Content-Type', mime[extname(file)] || 'application/octet-stream');
     response.end(await readFile(file));
   } catch {
@@ -305,13 +314,20 @@ try {
   await call('Page.enable');
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
 
+  if (visualOnly) {
+    useNavigationProducts = true;
+    const { runVisualComparison } = await import('./visualComparison.mjs');
+    await runVisualComparison({ root, call, evaluate, navigatePage, waitFor, click, setInput, pause, cartItems, navigationProducts, runtimeErrors });
+  }
+
+  if (!menuOnly) {
   if (!catalogOnly) {
   // The consolidated header keeps its color and remains one row on all screens.
   for (const width of [1366, 1024, 768, 360, 320]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
     await navigatePage('/', "document.querySelector('.featured-category-grid')");
     await evaluate("document.querySelector('.home-hero-image').decode()");
-    assert.equal(await evaluate("document.querySelectorAll('.hero-floating-badge').length"), 2);
+    assert.equal(await evaluate("document.querySelectorAll('.hero-floating-badge').length"), 0);
     assert.equal(await evaluate("document.querySelectorAll('[data-marquee-track]').length"), 2);
     assert.equal(await evaluate("document.querySelector('.hero-marquee-background').getAttribute('aria-hidden')"), 'true');
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.hero-marquee-background')).pointerEvents"), 'none');
@@ -674,18 +690,7 @@ try {
   await waitFor('!' + panelOpen);
   console.log('PASS brands API error: retry restores choices; outside click closes the panel');
 
-  const requestsBeforeDemo = requests.filter(url => url.pathname === '/api/products').length;
-  await navigatePage('/mau-bo-loc', "document.querySelectorAll('.demo-filter-product').length === 12");
-  await click('.product-filter-trigger');
-  await waitFor(panelOpen);
-  await chooseFilter('Samsung');
-  await chooseFilter('Dưới 5 triệu');
-  await chooseFilter('Xem kết quả');
-  await waitFor(`!${panelOpen} && document.querySelectorAll('.demo-filter-product').length === 1`);
-  assert.equal(await evaluate("document.querySelector('.demo-filter-product h2').innerText"), 'Samsung Galaxy A16');
-  await call('Page.reload');
-  await waitFor("document.querySelectorAll('.demo-filter-product').length === 1");
-  assert.equal(requests.filter(url => url.pathname === '/api/products').length, requestsBeforeDemo);
+  await navigate('/san-pham');
   for (const width of [320, 360, 768, 1366]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width < 768 });
     await assertNoOverflow();
@@ -705,9 +710,9 @@ try {
   await waitFor('!' + panelOpen);
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   assert.deepEqual(runtimeErrors, []);
-  console.log('PASS mock demo: brand and price results, URL reload, no product API, 320–1366px responsive and reduced motion');
+  console.log('PASS catalog filter: 320–1366px responsive and reduced motion');
 
-  await navigatePage('/mau-bo-loc', "document.querySelectorAll('.demo-filter-product').length === 12");
+  await navigate('/san-pham');
   await click('.product-filter-trigger');
   await waitFor(panelOpen);
   await pause(220);
@@ -749,7 +754,7 @@ try {
   await waitFor('!' + panelOpen);
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
-  await navigatePage('/mau-bo-loc?maxPrice=75000000', "document.querySelectorAll('.demo-filter-product').length === 12");
+  await navigate('/san-pham?maxPrice=75000000');
   await click('.product-filter-trigger');
   await waitFor(panelOpen);
   assert.equal(await evaluate("document.querySelector('.product-filter-dialog [name=maxPrice]').value"), '75000000');
@@ -758,11 +763,14 @@ try {
   await waitFor('!' + panelOpen);
   console.log('PASS price slider: mouse/touch dragging, arrow/Home/End keys, unlimited maximum and large URL prices without clipping');
 
+  for (const removedPath of ['/mau-layout', '/mau-bo-loc']) {
+    await navigatePage(removedPath, "document.querySelector('#integration-title')");
+    assert.equal(await evaluate("document.querySelector('#integration-title').textContent"), 'Không tìm thấy trang');
+    assert.equal(await evaluate("document.querySelectorAll('.product-card, .demo-filter-product').length"), 0);
+  }
+  console.log('PASS removed sample routes: 404 and no sample products');
+
   if (!catalogOnly) {
-  await navigatePage('/mau-layout', "document.querySelector('#layout-example-title')");
-  assert.equal(await evaluate("Boolean(document.querySelector('.site-header') && document.querySelector('.category-nav') && document.querySelector('.site-footer'))"), true);
-  assert.equal(await evaluate("document.querySelectorAll('.product-card').length"), 4);
-  await assertNoOverflow();
   const categoryRequestsBefore = requests.length;
   useNavigationProducts = true;
   await navigatePage('/?danhMuc=laptop', "document.querySelector('#danh-muc-laptop-title')");
@@ -822,18 +830,26 @@ try {
   }
 
 
+  }
+  }
+
+  if (!catalogOnly) {
+  useNavigationProducts = true;
+  await navigatePage('/', "document.querySelector('#home-hero-title') && document.querySelectorAll('.category-row-button').length === 5");
   await pointAt('.category-toggle');
   await waitFor("document.querySelector('.category-toggle').getAttribute('aria-expanded') === 'true'");
-  await pointAt('#category-trigger-laptop');
-  await waitFor("!document.querySelector('#category-panel-laptop').hidden");
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.category-row-button span')].map(item => item.textContent)"), categories.map((category) => category.name));
+  await pointAt('#category-trigger-42');
+  await waitFor("document.querySelector('#category-panel-42 .category-filter-group-brands a')");
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('#category-panel-42 .category-filter-group-brands a')].map(item => item.textContent)"), ['ASUS', 'Lenovo']);
   assert.equal(await evaluate("document.activeElement.closest('.category-menu') === null"), true, 'Hover must not steal keyboard focus');
-  await pointAt('#category-panel-laptop .category-filter-group-brands a');
+  await pointAt('#category-panel-42 .category-filter-group-brands a');
   assert.equal(await evaluate("document.querySelector('.category-toggle').getAttribute('aria-expanded')"), 'true', 'Moving into the second level must keep the menu open');
   await assertNoOverflow();
   await screenshot('category-dropdown-desktop');
-  for (const slug of ['dien-thoai', 'laptop', 'tai-nghe', 'phu-kien', 'o-cung']) {
-    await pointAt('#category-trigger-' + slug);
-    await waitFor(`!document.querySelector('#category-panel-${slug}').hidden`);
+  for (const { id } of categories) {
+    await pointAt('#category-trigger-' + id);
+    await waitFor(`!document.querySelector('#category-panel-${id}').hidden && document.querySelector('#category-panel-${id} .category-filter-group-brands')?.getAttribute('aria-busy') === 'false'`);
     await assertNoOverflow();
   }
   await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1350, y: 890 });
@@ -841,68 +857,59 @@ try {
 
   await evaluate("document.querySelector('.category-toggle').focus()");
   await pressKey('ArrowDown');
-  await waitFor("document.activeElement.id === 'category-trigger-dien-thoai'");
+  await waitFor("document.activeElement.id === 'category-trigger-7'");
   await pressKey('ArrowDown');
-  await waitFor("document.activeElement.id === 'category-trigger-laptop' && !document.querySelector('#category-panel-laptop').hidden");
+  await waitFor("document.activeElement.id === 'category-trigger-42' && !document.querySelector('#category-panel-42').hidden");
   await pressKey('ArrowRight');
-  await waitFor("document.activeElement.matches('#category-panel-laptop .category-mega-heading a')");
+  await waitFor("document.activeElement.matches('#category-panel-42 .category-mega-heading a')");
   await pressKey('Escape');
   await waitFor("document.querySelector('.category-toggle').getAttribute('aria-expanded') === 'false'");
-  assert.equal(await evaluate('document.activeElement.className'), 'category-toggle');
+  assert.equal(await evaluate("document.activeElement.classList.contains('category-toggle')"), true);
   console.log('PASS mega menu: hover opens, all five submenus, stable second-level navigation, mouse leave, keyboard arrows and Escape');
 
   useNavigationProducts = true;
   await pointAt('.category-toggle');
   await waitFor("!document.querySelector('.category-dropdown').hidden");
-  await pointAt('#category-trigger-laptop');
-  await pointAt('#category-panel-laptop .category-filter-group-brands a[href*=ASUS]', 'click');
+  await pointAt('#category-trigger-42');
+  await waitFor("document.querySelector('#category-panel-42 .category-filter-group-brands a[href*=ASUS]')");
+  await pointAt('#category-panel-42 .category-filter-group-brands a[href*=ASUS]', 'click');
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 2`);
   assert.equal(await evaluate("document.querySelectorAll('.product-card')[0].innerText.includes('ASUS')"), true);
   let menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
   assert.equal(menuRequest.get('categoryId'), '42');
-  assert.equal(menuRequest.get('keyword'), 'ASUS');
+  assert.deepEqual(menuRequest.getAll('brands'), ['ASUS']);
+  assert.equal(menuRequest.has('keyword'), false);
   assert.equal(menuRequest.get('page'), '1');
   assert.equal(menuRequest.has('maxPrice'), false);
   assert.equal(await evaluate("document.querySelector('.category-toggle').getAttribute('aria-expanded')"), 'false');
 
   await pointAt('.category-toggle');
   await waitFor("!document.querySelector('.category-dropdown').hidden");
-  await pointAt('#category-trigger-laptop');
-  await pointAt('#category-panel-laptop .category-filter-group-price a[href*="minPrice=15000000"]', 'click');
-  await waitFor(`${ready} && new URL(location.href).searchParams.get('minPrice') === '15000000' && document.querySelector('.catalog-results').innerText.includes('Lenovo')`);
-  menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
-  assert.equal(menuRequest.get('minPrice'), '15000000');
-  assert.equal(menuRequest.get('maxPrice'), '19999999');
-  assert.equal(menuRequest.has('keyword'), false);
-  assert.equal(await evaluate("document.querySelector('.catalog-results').innerText.includes('Lenovo')"), true, 'Choosing a price must clear the preceding brand keyword');
+  await pointAt('#category-trigger-42');
+  await pointAt('#category-panel-42 .category-mega-heading a', 'click');
+  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 3`);
+  assert.equal(await evaluate("new URL(location.href).searchParams.has('brands')"), false);
 
   await pointAt('.category-toggle');
   await waitFor("!document.querySelector('.category-dropdown').hidden");
-  await pointAt('#category-trigger-laptop');
-  await pointAt('#category-panel-laptop .category-filter-group-price a[href*="maxPrice=14999999"]', 'click');
-  await waitFor(`${ready} && document.querySelector('.catalog-empty')`);
-  menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
-  assert.equal(menuRequest.get('minPrice'), '0');
-  assert.equal(menuRequest.get('maxPrice'), '14999999');
-
-  await pointAt('.category-toggle');
-  await waitFor("!document.querySelector('.category-dropdown').hidden");
-  await pointAt('#category-trigger-phu-kien');
-  await pointAt('#category-panel-phu-kien .category-filter-group-types a', 'click');
-  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 2`);
-  menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
-  assert.equal(menuRequest.get('categoryId'), '20');
-  assert.equal(menuRequest.get('keyword'), 'Chuột');
-
-  await pointAt('.category-toggle');
-  await waitFor("!document.querySelector('.category-dropdown').hidden");
-  await pointAt('#category-trigger-o-cung');
-  await pointAt('#category-panel-o-cung .category-filter-group-capacity a[href*="1TB"]', 'click');
+  await pointAt('#category-trigger-20');
+  await waitFor("document.querySelector('#category-panel-20 .category-filter-group-brands a[href*=Logitech]')");
+  await pointAt('#category-panel-20 .category-filter-group-brands a[href*=Logitech]', 'click');
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 1`);
   menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
+  assert.equal(menuRequest.get('categoryId'), '20');
+  assert.deepEqual(menuRequest.getAll('brands'), ['Logitech']);
+
+  await pointAt('.category-toggle');
+  await waitFor("!document.querySelector('.category-dropdown').hidden");
+  await pointAt('#category-trigger-30');
+  await waitFor("document.querySelector('#category-panel-30 .category-filter-group-brands a[href*=Samsung]')");
+  await pointAt('#category-panel-30 .category-filter-group-brands a[href*=Samsung]', 'click');
+  await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 1 && document.querySelector('.product-card h3')?.textContent.includes('SSD')`);
+  menuRequest = requests.filter((url) => url.pathname === '/api/products').at(-1).searchParams;
   assert.equal(menuRequest.get('categoryId'), '30');
-  assert.equal(menuRequest.get('keyword'), '1TB');
-  console.log('PASS submenu filters: brand, type, storage capacity and price reach the existing API, clear old filters and return matching products');
+  assert.deepEqual(menuRequest.getAll('brands'), ['Samsung']);
+  console.log('PASS database category menu: category-specific brands and exact category + brand filters, view all clears old filters');
 
   await pointAt('.category-toggle');
   await waitFor("!document.querySelector('.category-dropdown').hidden");
@@ -918,12 +925,13 @@ try {
   await pointAt('.mobile-menu-toggle', 'tap');
   await pointAt('.category-toggle', 'tap');
   await waitFor("!document.querySelector('.category-dropdown').hidden");
-  await pointAt('#category-trigger-laptop', 'tap');
-  await waitFor("!document.querySelector('#category-panel-laptop').hidden");
+  await waitFor("document.querySelector('#category-trigger-42')");
+  await pointAt('#category-trigger-42', 'tap');
+  await waitFor("document.querySelector('#category-panel-42 .category-filter-group-brands a[href*=ASUS]')");
   await assertNoOverflow();
   assert.equal(await evaluate("document.querySelector('.category-dropdown').getBoundingClientRect().bottom <= innerHeight"), true);
   await screenshot('category-dropdown-mobile');
-  await pointAt('#category-panel-laptop .category-filter-group-brands a[href*=ASUS]', 'tap');
+  await pointAt('#category-panel-42 .category-filter-group-brands a[href*=ASUS]', 'tap');
   await waitFor(`${ready} && document.querySelectorAll('.product-card').length === 2`);
   assert.equal(await evaluate("document.querySelector('.category-toggle').getAttribute('aria-expanded')"), 'false');
   await pointAt('.mobile-menu-toggle', 'tap');
@@ -934,6 +942,41 @@ try {
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   console.log('PASS mega menu mobile: tap open/close, select category and brand, bounded height, no horizontal overflow and close after navigation');
 
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  categories.push({ id: 91, name: 'Màn hình từ CSDL' });
+  await navigatePage('/', "document.querySelector('#category-trigger-91')");
+  await pointAt('.category-toggle');
+  await pointAt('#category-trigger-91');
+  await waitFor("document.querySelector('#category-panel-91 .category-menu-status')?.textContent === 'Danh mục này chưa có thương hiệu.'");
+  assert.equal(await evaluate("document.querySelector('#category-panel-91 h2').textContent"), 'Màn hình từ CSDL');
+  assert.equal(await evaluate("document.querySelector('#category-panel-91 .category-mega-heading a').getAttribute('href')"), '/san-pham?categoryId=91');
+  assert.equal(await evaluate("document.querySelectorAll('#category-panel-91 .category-filter-group-brands a').length"), 0);
+  await assertNoOverflow();
+  categories.pop();
+
+  failProducts = true;
+  await navigatePage('/', "document.querySelector('#category-trigger-42')");
+  await pointAt('.category-toggle');
+  await pointAt('#category-trigger-42');
+  await waitFor("document.querySelector('#category-panel-42 [role=alert]')");
+  assert.equal(await evaluate("document.querySelectorAll('#category-panel-42 .category-filter-group-brands a').length"), 0);
+  failProducts = false;
+  await click('#category-panel-42 .category-retry');
+  await waitFor("document.querySelector('#category-panel-42 .category-filter-group-brands a[href*=ASUS]')");
+
+  failCategories = true;
+  await navigatePage('/', "document.querySelector('.category-list-panel [role=alert]')");
+  await pointAt('.category-toggle');
+  assert.equal(await evaluate("document.querySelectorAll('.category-row-button').length"), 0);
+  failCategories = false;
+  await click('.category-list-panel .category-retry');
+  await waitFor("document.querySelectorAll('.category-row-button').length === 5");
+  console.log('PASS menu data states: new database category without a slug, no brands, category/brand API failures and retry');
+
+  assert.deepEqual(runtimeErrors, []);
+  }
+
+  if (!menuOnly && !catalogOnly) {
   useNavigationProducts = false;
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
   await navigate('/san-pham?danhMuc=tai-nghe');
@@ -1086,7 +1129,7 @@ try {
 
   for (const width of [320, 360, 768, 1366]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
-    for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/101', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
+    for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/san-pham/101', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
       await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
       if (path === '/san-pham') await waitFor(ready);
       if (path === '/') {
@@ -1147,7 +1190,7 @@ try {
     for (const width of [1366, 360]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
       const suffix = width === 1366 ? 'desktop' : 'mobile';
-      for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/mau-layout', '#layout-example-title', 'layout-example'], ['/san-pham/101', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
+      for (const [path, selector, name] of [['/', '#home-hero-title', 'home'], ['/san-pham', '.catalog-results', 'catalog'], ['/dang-nhap', '#auth-email', 'login'], ['/dang-ky', '#auth-fullName', 'register'], ['/?danhMuc=laptop', '#danh-muc-laptop-title', 'home-category'], ['/san-pham/101', '#product-detail-title', 'product-detail'], ['/gio-hang', '#cart-title', 'cart-empty']]) {
         await navigatePage(path, `document.querySelector(${JSON.stringify(selector)})`);
         if (path === '/san-pham') await waitFor(ready);
         await assertNoOverflow();

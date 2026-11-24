@@ -15,15 +15,15 @@ public class CartController : ControllerBase
 
     public CartController(ICartService cartService) => _cartService = cartService;
 
-    private int? CurrentUserId()
+    private long? CurrentUserId()
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        return int.TryParse(claim, out var id) ? id : null;
+        return long.TryParse(claim, out var id) ? id : null;
     }
 
-    private async Task<IActionResult> RunAsync(Func<int, Task<CartResponseDto>> action)
+    private async Task<IActionResult> RunAsync(Func<long, Task<CartResponseDto>> action)
     {
-        if (CurrentUserId() is not int userId)
+        if (CurrentUserId() is not long userId)
             return Unauthorized(new { success = false, message = "Token không hợp lệ hoặc thiếu thông tin người dùng." });
         try
         {

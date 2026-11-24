@@ -25,7 +25,15 @@ public partial class ProductServiceTests
         {
             UserId = user.Id, ReceiverName = user.FullName, ReceiverPhone = "0901234567",
             ShippingAddress = "Test", Status = status, PaymentMethod = "COD",
-            OrderItems = [new OrderItem { ProductId = product.Id, Quantity = 2, UnitPrice = 850.50m }]
+            OrderItems =
+            [
+                new OrderItem
+                {
+                    ProductId = product.Id, ProductName = product.Name, SkuSnapshot = product.Sku,
+                    Quantity = 2, OriginalUnitPrice = product.Price,
+                    UnitPrice = 850.50m, LineTotal = 1701m
+                }
+            ]
         };
         _db.Orders.Add(order);
         await _db.SaveChangesAsync();

@@ -1,7 +1,6 @@
 export const paths = {
   home: '/',
   products: '/san-pham',
-  layoutExample: '/mau-layout',
   login: '/dang-nhap',
   register: '/dang-ky',
   admin: '/admin',
