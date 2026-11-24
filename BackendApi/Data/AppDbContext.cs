@@ -18,6 +18,7 @@ namespace BackendApi.Data
         public DbSet<OrderItem> OrderItems { get; set; }
         public DbSet<Review> Reviews { get; set; }
         public DbSet<Coupon> Coupons { get; set; }
+        public DbSet<Payment> Payments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -145,7 +146,9 @@ namespace BackendApi.Data
                 table.HasCheckConstraint("CK_reviews_rating", "[rating] >= 1 AND [rating] <= 5");
             });
 
-            modelBuilder.Entity<Coupon>().HasIndex(c => c.Code).IsUnique();
+            modelBuilder.Entity<Coupon>()
+                .HasIndex(c => c.Code)
+                .IsUnique();
             if (Database.IsSqlServer())
             {
                 modelBuilder.Entity<Coupon>().ToTable("coupons", table =>
@@ -154,6 +157,12 @@ namespace BackendApi.Data
                     table.HasCheckConstraint("CK_coupons_value", "[discount_value] > 0");
                 });
             }
+
+            modelBuilder.Entity<Payment>()
+                .HasOne(p => p.Order)
+                .WithMany()
+                .HasForeignKey(p => p.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
 
         public override int SaveChanges(bool acceptAllChangesOnSuccess)

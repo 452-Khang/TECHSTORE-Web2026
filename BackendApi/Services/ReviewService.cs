@@ -10,7 +10,7 @@ public sealed class ReviewService(AppDbContext db)
 {
     private static IQueryable<ReviewDto> Project(IQueryable<Review> reviews) => reviews.AsNoTracking()
         .Select(r => new ReviewDto(r.Id, r.OrderItemId, r.OrderItem!.ProductId,
-            r.Rating, r.Comment, r.CreatedAt, r.UpdatedAt));
+            r.User!.FullName, r.Rating, r.Comment, r.CreatedAt, r.UpdatedAt));
 
     public async Task<ProductReviewsDto?> GetProductReviewsAsync(long productId, ReviewQuery query,
         CancellationToken cancellationToken = default)
