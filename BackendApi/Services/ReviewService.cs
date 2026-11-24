@@ -16,7 +16,7 @@ public sealed class ReviewService(AppDbContext db)
         CancellationToken cancellationToken = default)
     {
         if (!await db.Products.AnyAsync(p => p.Id == productId && p.IsVisible, cancellationToken)) return null;
-        var reviews = db.Reviews.Where(r => r.OrderItem!.ProductId == productId);
+        var reviews = db.Reviews.Where(r => r.ProductId == productId && r.IsVisible && !r.IsDeleted);
         var count = await reviews.CountAsync(cancellationToken);
         var average = await reviews.AverageAsync(r => (double?)r.Rating, cancellationToken);
         var offset = ((long)query.Page - 1) * query.PageSize;
@@ -28,33 +28,40 @@ public sealed class ReviewService(AppDbContext db)
             query.Page, query.PageSize);
     }
 
-    public Task<List<ReviewDto>> GetMineAsync(int userId, CancellationToken cancellationToken = default) =>
-        Project(db.Reviews.Where(r => r.OrderItem!.Order!.UserId == userId)
+    public Task<List<ReviewDto>> GetMineAsync(long userId, CancellationToken cancellationToken = default) =>
+        Project(db.Reviews.Where(r => r.UserId == userId && !r.IsDeleted && r.IsVisible)
                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id))
             .ToListAsync(cancellationToken);
 
-    public Task<ReviewDto?> GetByIdAsync(int userId, long id, CancellationToken cancellationToken = default) =>
-        Project(db.Reviews.Where(r => r.Id == id && r.OrderItem!.Order!.UserId == userId))
+    public Task<ReviewDto?> GetByIdAsync(long userId, long id, CancellationToken cancellationToken = default) =>
+        Project(db.Reviews.Where(r => r.Id == id && r.UserId == userId && !r.IsDeleted))
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<ReviewOperationResult> CreateAsync(int userId, CreateReviewRequest request,
+    public async Task<ReviewOperationResult> CreateAsync(long userId, CreateReviewRequest request,
         CancellationToken cancellationToken = default)
     {
         if (request.Rating is < 1 or > 5) return new(null, "invalid_rating");
         if (request.OrderItemId <= 0) return new(null, "invalid_order_item");
         var orderItem = await db.OrderItems.AsNoTracking()
             .Where(i => i.Id == request.OrderItemId && i.Order!.UserId == userId)
-            .Select(i => new { i.Order!.Status })
+            .Select(i => new { i.Order!.Status, i.ProductId })
             .SingleOrDefaultAsync(cancellationToken);
         if (orderItem == null) return new(null, "not_found");
         if (OrderStatus.Normalize(orderItem.Status) != OrderStatus.Completed)
             return new(null, "order_not_completed");
-        if (await db.Reviews.AnyAsync(r => r.OrderItemId == request.OrderItemId, cancellationToken))
+        var duplicate = db.Database.IsSqlServer()
+            ? await db.Reviews.AnyAsync(r => r.UserId == userId && r.ProductId == orderItem.ProductId, cancellationToken)
+            : await db.Reviews.AnyAsync(r => r.OrderItemId == request.OrderItemId, cancellationToken);
+        if (duplicate)
             return new(null, "duplicate_review");
 
         var review = new Review
         {
-            OrderItemId = request.OrderItemId, Rating = (byte)request.Rating, Comment = NormalizeComment(request.Comment)
+            OrderItemId = request.OrderItemId,
+            UserId = userId,
+            ProductId = orderItem.ProductId,
+            Rating = (byte)request.Rating,
+            Comment = NormalizeComment(request.Comment)
         };
         db.Reviews.Add(review);
         try
@@ -69,7 +76,7 @@ public sealed class ReviewService(AppDbContext db)
         return new(await GetByIdAsync(userId, review.Id, cancellationToken), null);
     }
 
-    public async Task<ReviewOperationResult> UpdateAsync(int userId, long id, UpdateReviewRequest request,
+    public async Task<ReviewOperationResult> UpdateAsync(long userId, long id, UpdateReviewRequest request,
         CancellationToken cancellationToken = default)
     {
         var review = await OwnedReviews(userId).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
@@ -83,7 +90,7 @@ public sealed class ReviewService(AppDbContext db)
         return new(await GetByIdAsync(userId, id, cancellationToken), null);
     }
 
-    public async Task<string?> DeleteAsync(int userId, long id, CancellationToken cancellationToken = default)
+    public async Task<string?> DeleteAsync(long userId, long id, CancellationToken cancellationToken = default)
     {
         var review = await OwnedReviews(userId).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
         if (review == null) return "not_found";
@@ -92,9 +99,9 @@ public sealed class ReviewService(AppDbContext db)
         return null;
     }
 
-    private IQueryable<Review> OwnedReviews(int userId) => db.Reviews
+    private IQueryable<Review> OwnedReviews(long userId) => db.Reviews
         .Include(r => r.OrderItem).ThenInclude(i => i!.Order)
-        .Where(r => r.OrderItem!.Order!.UserId == userId);
+        .Where(r => r.UserId == userId && !r.IsDeleted);
 
     private static string? NormalizeComment(string? comment) =>
         string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();

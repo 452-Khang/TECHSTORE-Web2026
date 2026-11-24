@@ -15,7 +15,7 @@ public class AdminUserService(IUserRepository userRepository)
             Math.Max(1, (int)Math.Ceiling(totalCount / (double)query.PageSize)));
     }
 
-    public async Task<AdminUserResult> SetActiveAsync(int id, bool isActive, int currentAdminId)
+    public async Task<AdminUserResult> SetActiveAsync(long id, bool isActive, long currentAdminId)
     {
         if (id == currentAdminId && !isActive) return new(null, "self_lock");
 

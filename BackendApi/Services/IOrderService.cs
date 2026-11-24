@@ -4,6 +4,6 @@ namespace BackendApi.Services
 {
     public interface IOrderService
     {
-        Task<OrderResponseDto> PlaceOrderAsync(int userId, PlaceOrderRequestDto request);
+        Task<OrderResponseDto> PlaceOrderAsync(long userId, PlaceOrderRequestDto request);
     }
 }

@@ -9,6 +9,12 @@ public class Review
     [Key, Column("id")]
     public long Id { get; set; }
 
+    [Column("user_id")]
+    public long UserId { get; set; }
+
+    [Column("product_id")]
+    public long ProductId { get; set; }
+
     [Column("order_item_id")]
     public long OrderItemId { get; set; }
 
@@ -20,6 +26,12 @@ public class Review
 
     [Column("comment", TypeName = "nvarchar(max)")]
     public string? Comment { get; set; }
+
+    [Column("is_visible")]
+    public bool IsVisible { get; set; } = true;
+
+    [Column("is_deleted")]
+    public bool IsDeleted { get; set; }
 
     [Column("created_at", TypeName = "datetime2")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

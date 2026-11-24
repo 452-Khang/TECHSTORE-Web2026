@@ -14,7 +14,7 @@ namespace BackendApi.Services
             _context = context;
         }
 
-        public async Task<OrderResponseDto> PlaceOrderAsync(int userId, PlaceOrderRequestDto request)
+        public async Task<OrderResponseDto> PlaceOrderAsync(long userId, PlaceOrderRequestDto request)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -34,7 +34,7 @@ namespace BackendApi.Services
                 // 2. Kiểm tra trạng thái bán & tồn kho sơ bộ
                 foreach (var item in cartItems)
                 {
-                    if (item.Product == null || !item.Product.IsVisible)
+                    if (item.Product == null || !item.Product.IsVisible || item.Product.IsDeleted)
                     {
                         throw new InvalidOperationException(
                             $"Sản phẩm '{item.Product?.Name ?? "Không xác định"}' đã ngừng kinh doanh.");
@@ -56,12 +56,15 @@ namespace BackendApi.Services
                 // 3. Tạo đơn hàng với trạng thái "Chờ xác nhận"
                 var order = new Order
                 {
+                    OrderCode = $"ORD{DateTime.UtcNow:yyMMddHHmmssfff}{Guid.NewGuid():N}"[..28],
                     UserId = userId,
                     ReceiverName = request.ReceiverName.Trim(),
                     ReceiverPhone = request.ReceiverPhone.Trim(),
                     ShippingAddress = request.ShippingAddress.Trim(),
-                    Status = "Chờ xác nhận",
+                    Status = _context.Database.IsSqlServer() ? OrderStatus.Pending : OrderStatus.LegacyPending,
                     PaymentMethod = request.PaymentMethod,
+                    Subtotal = cartItems.Sum(item => item.Quantity * item.Product!.EffectivePrice),
+                    TotalAmount = cartItems.Sum(item => item.Quantity * item.Product!.EffectivePrice),
                     CreatedAt = DateTime.UtcNow
                 };
 
@@ -79,7 +82,7 @@ namespace BackendApi.Services
 
                     // SQL Server tự đặt khóa độc quyền trên dòng sản phẩm khi chạy UPDATE có điều kiện StockQuantity >= Quantity
                     int affectedRows = await _context.Products
-                        .Where(p => p.Id == product.Id && p.IsVisible && p.StockQuantity >= item.Quantity)
+                        .Where(p => p.Id == product.Id && p.IsVisible && !p.IsDeleted && p.StockQuantity >= item.Quantity)
                         .ExecuteUpdateAsync(setters => setters
                             .SetProperty(p => p.StockQuantity, p => p.StockQuantity - item.Quantity)
                             .SetProperty(p => p.UpdatedAt, DateTime.UtcNow));
@@ -98,8 +101,12 @@ namespace BackendApi.Services
                     {
                         OrderId = order.Id,
                         ProductId = product.Id,
+                        ProductName = product.Name,
+                        SkuSnapshot = product.Sku,
                         Quantity = item.Quantity,
-                        UnitPrice = product.EffectivePrice
+                        OriginalUnitPrice = product.Price,
+                        UnitPrice = product.EffectivePrice,
+                        LineTotal = item.Quantity * product.EffectivePrice
                     });
 
                     totalAmount += item.Quantity * product.EffectivePrice;

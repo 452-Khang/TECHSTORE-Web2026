@@ -15,14 +15,20 @@ public class Product
     [ForeignKey(nameof(CategoryId))]
     public Category? Category { get; set; }
 
-    [Required, MaxLength(200), Column("name", TypeName = "nvarchar(200)")]
+    [Required, MaxLength(255), Column("name", TypeName = "nvarchar(255)")]
     public string Name { get; set; } = string.Empty;
 
-    [Required, MaxLength(220), Column("slug", TypeName = "nvarchar(220)")]
+    [Required, MaxLength(300), Column("slug", TypeName = "nvarchar(300)")]
     public string Slug { get; set; } = string.Empty;
+
+    [Required, MaxLength(50), Column("sku", TypeName = "nvarchar(50)")]
+    public string Sku { get; set; } = string.Empty;
 
     [MaxLength(100), Column("brand", TypeName = "nvarchar(100)")]
     public string? Brand { get; set; }
+
+    [MaxLength(500), Column("short_description", TypeName = "nvarchar(500)")]
+    public string? ShortDescription { get; set; }
 
     [Column("description", TypeName = "nvarchar(max)")]
     public string? Description { get; set; }
@@ -31,21 +37,23 @@ public class Product
     [Column("specifications", TypeName = "nvarchar(max)")]
     public string? Specifications { get; set; }
 
-    [Column("price", TypeName = "decimal(12,2)")]
+    [Column("price")]
     public decimal Price { get; set; }
 
-    [Column("sale_price", TypeName = "decimal(12,2)")]
+    [Column("sale_price")]
     public decimal? SalePrice { get; set; }
 
-    // bigint + CHECK represents the full MySQL INT UNSIGNED range on SQL Server.
-    [Column("stock_quantity")]
+    [Column("stock")]
     public long StockQuantity { get; set; }
 
-    [MaxLength(500), Column("image_path", TypeName = "nvarchar(500)")]
+    [MaxLength(500), Column("thumbnail_url", TypeName = "nvarchar(500)")]
     public string? ImagePath { get; set; }
 
     [Column("is_visible")]
     public bool IsVisible { get; set; } = true;
+
+    [Column("is_deleted")]
+    public bool IsDeleted { get; set; }
 
     [Column("created_at", TypeName = "datetime2")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

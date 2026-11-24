@@ -184,11 +184,11 @@ namespace BackendApi.Controllers
             return Ok(new { success = true, message = result.Message });
         }
 
-        private bool TryGetUserId(out int userId)
+        private bool TryGetUserId(out long userId)
         {
             var value = User.FindFirstValue(ClaimTypes.NameIdentifier)
                 ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-            return int.TryParse(value, out userId);
+            return long.TryParse(value, out userId);
         }
     }
 }

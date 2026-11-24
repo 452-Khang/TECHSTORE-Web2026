@@ -14,10 +14,10 @@ public class MyOrdersController : ControllerBase
 
     public MyOrdersController(IMyOrderService service) => _service = service;
 
-    private int? CurrentUserId()
+    private long? CurrentUserId()
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        return int.TryParse(claim, out var id) ? id : null;
+        return long.TryParse(claim, out var id) ? id : null;
     }
 
     private static object NotFoundBody => new { success = false, message = "Không tìm thấy đơn hàng." };
@@ -25,22 +25,22 @@ public class MyOrdersController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> List()
     {
-        if (CurrentUserId() is not int userId) return Unauthorized();
+        if (CurrentUserId() is not long userId) return Unauthorized();
         return Ok(new { success = true, data = await _service.GetMyOrdersAsync(userId) });
     }
 
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> Detail(int id)
+    [HttpGet("{id:long}")]
+    public async Task<IActionResult> Detail(long id)
     {
-        if (CurrentUserId() is not int userId) return Unauthorized();
+        if (CurrentUserId() is not long userId) return Unauthorized();
         var order = await _service.GetMyOrderAsync(userId, id);
         return order == null ? NotFound(NotFoundBody) : Ok(new { success = true, data = order });
     }
 
-    [HttpPost("{id:int}/cancel")]
-    public async Task<IActionResult> Cancel(int id)
+    [HttpPost("{id:long}/cancel")]
+    public async Task<IActionResult> Cancel(long id)
     {
-        if (CurrentUserId() is not int userId) return Unauthorized();
+        if (CurrentUserId() is not long userId) return Unauthorized();
         try
         {
             var order = await _service.CancelAsync(userId, id);

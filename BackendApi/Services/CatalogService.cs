@@ -8,18 +8,19 @@ namespace BackendApi.Services;
 public sealed class CatalogService(AppDbContext db)
 {
     public Task<List<string>> GetBrandsAsync(CancellationToken cancellationToken = default) => db.Products
-        .AsNoTracking().Where(product => product.IsVisible && product.Brand != null && product.Brand.Trim() != "")
+        .AsNoTracking().Where(product => product.IsVisible && !product.IsDeleted && product.Brand != null && product.Brand.Trim() != "")
         .Select(product => product.Brand!.Trim()).Distinct().OrderBy(brand => brand).ToListAsync(cancellationToken);
 
     public Task<List<CategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default) => db.Categories
         .AsNoTracking()
+        .Where(category => category.IsActive && !category.IsDeleted)
         .OrderBy(category => category.Id)
         .Select(category => new CategoryDto(category.Id, category.Name, category.Slug))
         .ToListAsync(cancellationToken);
 
     public async Task<CatalogPageDto> SearchAsync(CatalogQuery query, CancellationToken cancellationToken = default)
     {
-        var products = db.Products.AsNoTracking().Where(product => product.IsVisible);
+        var products = db.Products.AsNoTracking().Where(product => product.IsVisible && !product.IsDeleted);
         var keyword = query.Keyword?.Trim();
         if (!string.IsNullOrEmpty(keyword))
             products = products.Where(product => product.Name.Contains(keyword)
@@ -61,11 +62,11 @@ public sealed class CatalogService(AppDbContext db)
     }
 
     public Task<CatalogProductDto?> GetProductAsync(long id, CancellationToken cancellationToken = default) =>
-        Project(db.Products.AsNoTracking().Where(product => product.IsVisible && product.Id == id))
+        Project(db.Products.AsNoTracking().Where(product => product.IsVisible && !product.IsDeleted && product.Id == id))
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<CatalogProductDto?> GetProductBySlugAsync(string slug, CancellationToken cancellationToken = default) =>
-        Project(db.Products.AsNoTracking().Where(product => product.IsVisible && product.Slug == slug))
+        Project(db.Products.AsNoTracking().Where(product => product.IsVisible && !product.IsDeleted && product.Slug == slug))
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<HomeCatalogDto> GetHomeAsync(CancellationToken cancellationToken = default)

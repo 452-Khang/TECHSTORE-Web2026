@@ -34,116 +34,42 @@ cd TECHSTORE-Web2026
 git checkout develop
 ```
 
-### 5.2. Cấu hình cơ sở dữ liệu (TV4 – Tạ Nguyên Đăng Khoa)
+### 5.2. Cấu hình cơ sở dữ liệu TECHSTORE V2
 
-**Công nghệ sử dụng:**
+Ứng dụng sử dụng schema SQL Server V2 (`TechStore_10Bang_7TrangThai_V2`), không phải schema của các EF Core migrations cũ. Lấy file cài đặt SQL từ TV4 (file SQL không nằm trong repository), mở bằng SSMS, kết nối đúng SQL Server trên máy và chạy toàn bộ file theo hướng dẫn kèm theo. Script tạo database và dữ liệu demo; không chạy `dotnet ef database update` trên database này.
 
-- SQL Server LocalDB hoặc SQL Server Express
-- Entity Framework Core 10.0.0
-- ASP.NET Core Web API (.NET 10)
-- Phương pháp Code First Migration
+Mặc định ứng dụng kết nối LocalDB:
 
-**Bước 1: Cấu hình kết nối SQL Server**
-
-Tạo file `.env` từ `.env.example` tại thư mục gốc của dự án.
-
-Ví dụ sử dụng SQL Server LocalDB:
-
-```dotenv
-DB_CONNECTION_STRING="Server=(localdb)\MSSQLLocalDB;Database=TechStoreDb;Trusted_Connection=True;TrustServerCertificate=True;"
+```text
+Server=(localdb)\MSSQLLocalDB;Database=TechStore_10Bang_7TrangThai_V2;Trusted_Connection=True;TrustServerCertificate=True;
 ```
 
-Nếu sử dụng SQL Server Express, thay tên máy chủ cho phù hợp.
+Nếu dùng SQL Server Express hoặc server khác, tạo `.env` từ `.env.example` tại thư mục gốc, sửa `DB_CONNECTION_STRING` theo instance của bạn. Không đưa `.env` lên GitHub. Không cần chạy lệnh seed hoặc migration khi khởi động; API đọc và ghi trực tiếp schema V2.
 
-Không đưa file `.env` chứa thông tin bảo mật lên GitHub.
+Trong SSMS, kiểm tra đã có database `TechStore_10Bang_7TrangThai_V2` cùng dữ liệu demo trước khi chạy backend:
 
-**Bước 2: Di chuyển vào thư mục BackendApi**
+```sql
+USE [TechStore_10Bang_7TrangThai_V2];
+SELECT COUNT(*) AS SoSanPham FROM dbo.products;
+SELECT COUNT(*) AS SoDonHang FROM dbo.orders;
+```
 
-Mở Terminal và chạy:
+Khởi chạy backend:
 
 ```powershell
 cd BackendApi
-```
-
-**Bước 3: Khôi phục các thư viện**
-
-```powershell
 dotnet restore
+dotnet run --launch-profile http
 ```
 
-**Bước 4: Kiểm tra dự án**
+### 5.3. Dữ liệu mẫu
 
-```powershell
-dotnet build
-```
-
-**Bước 5: Tạo CSDL bằng Entity Framework Core Migration**
-
-Dự án đã có Migration `InitialCreate`. Chạy:
-
-```powershell
-dotnet ef database update
-```
-
-Lệnh trên tự động áp dụng Migration để tạo CSDL `TechStoreDb` và sáu bảng nghiệp vụ:
-
-1. `users` – Quản lý tài khoản người dùng.
-2. `categories` – Quản lý danh mục sản phẩm.
-3. `products` – Quản lý sản phẩm.
-4. `cart_items` – Quản lý giỏ hàng.
-5. `orders` – Quản lý đơn hàng.
-6. `order_items` – Quản lý chi tiết đơn hàng.
-
-Ngoài ra, EF Core tạo bảng `__EFMigrationsHistory` để quản lý lịch sử Migration.
-
-**Bước 6: Kiểm tra CSDL**
-
-Mở SQL Server Management Studio (SSMS), kết nối tới:
-
-```text
-(localdb)\MSSQLLocalDB
-```
-
-Chọn Windows Authentication, sau đó kiểm tra:
-
-```text
-Databases → TechStoreDb → Tables
-```
-
-Có thể chạy câu lệnh:
-
-```sql
-USE TechStoreDb;
-SELECT name FROM sys.tables;
-```
-
-**Bước 7: Khởi chạy Backend**
-
-```powershell
-dotnet run
-```
-
-Kiểm tra API theo địa chỉ và cổng được hiển thị trong Terminal.
-
-### 5.3. Dữ liệu mẫu (Seed Data)
-
-Dữ liệu mẫu dự kiến theo yêu cầu đề tài:
-
-| Dữ liệu       | Số lượng |
-| ------------- | -------: |
-| Danh mục      |        5 |
-| Sản phẩm      |       30 |
-| Khách hàng    |       10 |
-| Quản trị viên |        1 |
-| Đơn hàng      |       10 |
-
-**Trạng thái:** Cần hoàn thiện và kiểm thử `DbSeeder.cs` trước khi bổ sung hướng dẫn chạy seed chính thức.
+Script SQL V2 nạp sẵn danh mục, 30 sản phẩm, tài khoản demo, giỏ hàng, 21 đơn hàng, đánh giá và thanh toán. Backend không tự chạy `DbSeeder` hoặc tự tạo/cập nhật schema khi khởi động.
 
 ### 5.4. Lưu ý
 
-- Sử dụng .NET 11 SDK và EF Core 11.0.0.
-- Không cần chạy lại `dotnet ef migrations add InitialCreate` khi thiết lập dự án trên máy khác.
-- Sau khi pull mã nguồn mới có Migration, chạy `dotnet ef database update`.
+- Backend nhắm tới .NET 10 và EF Core 10; cài .NET 10 SDK trở lên.
+- Không chạy `dotnet ef database update` trên database V2 vì migrations cũ dùng schema khác.
 - Khi gặp lỗi kết nối SQL Server, kiểm tra tên instance trong `.env`.
 - Không commit mật khẩu hoặc chuỗi kết nối chứa thông tin bí mật.
 

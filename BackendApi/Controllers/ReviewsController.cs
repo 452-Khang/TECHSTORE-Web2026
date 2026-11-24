@@ -11,7 +11,7 @@ namespace BackendApi.Controllers;
 [Route("api/reviews")]
 public sealed class ReviewsController(ReviewService service) : ControllerBase
 {
-    private int? CurrentUserId() => int.TryParse(
+    private long? CurrentUserId() => long.TryParse(
         User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out var id) ? id : null;
 
     [AllowAnonymous]
@@ -26,14 +26,14 @@ public sealed class ReviewsController(ReviewService service) : ControllerBase
     [HttpGet("mine")]
     public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
     {
-        if (CurrentUserId() is not int userId) return Unauthorized();
+        if (CurrentUserId() is not long userId) return Unauthorized();
         return Ok(await service.GetMineAsync(userId, cancellationToken));
     }
 
     [HttpGet("{id:long:min(1)}")]
     public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
-        if (CurrentUserId() is not int userId) return Unauthorized();
+        if (CurrentUserId() is not long userId) return Unauthorized();
         var review = await service.GetByIdAsync(userId, id, cancellationToken);
         return review == null ? ReviewError("not_found") : Ok(review);
     }
@@ -41,7 +41,7 @@ public sealed class ReviewsController(ReviewService service) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateReviewRequest request, CancellationToken cancellationToken)
     {
-        if (CurrentUserId() is not int userId) return Unauthorized();
+        if (CurrentUserId() is not long userId) return Unauthorized();
         var result = await service.CreateAsync(userId, request, cancellationToken);
         return result.Error == null
             ? CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data)
@@ -52,7 +52,7 @@ public sealed class ReviewsController(ReviewService service) : ControllerBase
     public async Task<IActionResult> Update(long id, [FromBody] UpdateReviewRequest request,
         CancellationToken cancellationToken)
     {
-        if (CurrentUserId() is not int userId) return Unauthorized();
+        if (CurrentUserId() is not long userId) return Unauthorized();
         var result = await service.UpdateAsync(userId, id, request, cancellationToken);
         return result.Error == null ? Ok(result.Data) : ReviewError(result.Error);
     }
@@ -60,7 +60,7 @@ public sealed class ReviewsController(ReviewService service) : ControllerBase
     [HttpDelete("{id:long:min(1)}")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
-        if (CurrentUserId() is not int userId) return Unauthorized();
+        if (CurrentUserId() is not long userId) return Unauthorized();
         var error = await service.DeleteAsync(userId, id, cancellationToken);
         return error == null ? NoContent() : ReviewError(error);
     }

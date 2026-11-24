@@ -16,10 +16,10 @@ public class AdminUsersController(AdminUserService service) : ControllerBase
         [FromQuery] AdminUserQueryDto query, CancellationToken cancellationToken) =>
         Ok(await service.GetUsersAsync(query, cancellationToken));
 
-    [HttpPatch("{id:int:min(1)}/status")]
-    public async Task<IActionResult> SetStatus(int id, [FromBody] UpdateUserStatusDto request)
+    [HttpPatch("{id:long:min(1)}/status")]
+    public async Task<IActionResult> SetStatus(long id, [FromBody] UpdateUserStatusDto request)
     {
-        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentAdminId))
+        if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentAdminId))
             return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
 
         var result = await service.SetActiveAsync(id, request.IsActive!.Value, currentAdminId);

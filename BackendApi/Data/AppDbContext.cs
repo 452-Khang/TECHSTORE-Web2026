@@ -1,5 +1,6 @@
 using BackendApi.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace BackendApi.Data
 {
@@ -26,8 +27,6 @@ namespace BackendApi.Data
                 .HasIndex(u => u.Email)
                 .IsUnique();
 
-            modelBuilder.Entity<User>().Property(u => u.IsActive).HasDefaultValue(true);
-
             modelBuilder.Entity<Category>()
                 .HasIndex(c => c.Name)
                 .IsUnique();
@@ -37,26 +36,46 @@ namespace BackendApi.Data
                 .IsUnique();
 
             modelBuilder.Entity<Product>().HasIndex(p => p.Slug).IsUnique();
-            modelBuilder.Entity<Product>().HasIndex(p => p.Name);
-            modelBuilder.Entity<Product>().HasIndex(p => p.Brand);
+            modelBuilder.Entity<Product>().HasIndex(p => p.Sku).IsUnique();
             modelBuilder.Entity<Product>().Property(p => p.IsVisible).HasDefaultValue(true);
             modelBuilder.Entity<Product>().ToTable("products", table =>
             {
-                table.HasCheckConstraint("CK_products_id", "[id] > 0");
-                table.HasCheckConstraint("CK_products_category_id", "[category_id] > 0");
-                table.HasCheckConstraint("CK_products_price", "[price] > 0");
-                table.HasCheckConstraint("CK_products_sale_price",
-                    "[sale_price] IS NULL OR ([sale_price] >= 0 AND [sale_price] < [price])");
-                table.HasCheckConstraint("CK_products_stock_quantity",
-                    "[stock_quantity] >= 0 AND [stock_quantity] <= 4294967295");
-                table.HasCheckConstraint("CK_products_slug", "[slug] <> ''");
                 if (Database.IsSqlServer())
                     table.HasCheckConstraint("CK_products_specifications",
                         "[specifications] IS NULL OR ISJSON([specifications]) = 1");
             });
 
-            modelBuilder.Entity<Category>().ToTable("categories", table =>
-                table.HasCheckConstraint("CK_categories_id", "[id] > 0"));
+            if (Database.IsSqlServer())
+            {
+                modelBuilder.Entity<Product>().Property(p => p.Price).HasConversion<long>();
+                modelBuilder.Entity<Product>().Property(p => p.SalePrice).HasConversion<long?>();
+                modelBuilder.Entity<Product>().Property(p => p.StockQuantity).HasConversion<int>();
+
+                var orderStatusConverter = new ValueConverter<string, byte>(
+                    status => status == "pending" || status == "Chờ xác nhận" ? (byte)1
+                        : status == "confirmed" || status == "Đã xác nhận" ? (byte)2
+                        : status == "shipping" || status == "Đang giao" || status == "Đang giao hàng" ? (byte)3
+                        : status == "delivered" || status == "Đã giao hàng" ? (byte)4
+                        : status == "completed" || status == "Hoàn thành" || status == "Hoàn tất" ? (byte)5
+                        : status == "cancelled" || status == "Đã hủy" ? (byte)6
+                        : status == "returned" || status == "Trả hàng" ? (byte)7
+                        : (byte)0,
+                    status => status == 1 ? "pending"
+                        : status == 2 ? "confirmed"
+                        : status == 3 ? "shipping"
+                        : status == 4 ? "delivered"
+                        : status == 5 ? "completed"
+                        : status == 6 ? "cancelled"
+                        : "returned");
+                modelBuilder.Entity<Order>().Property(o => o.Status).HasConversion(orderStatusConverter);
+                modelBuilder.Entity<Order>().Property(o => o.Subtotal).HasConversion<long>();
+                modelBuilder.Entity<Order>().Property(o => o.DiscountAmount).HasConversion<long>();
+                modelBuilder.Entity<Order>().Property(o => o.ShippingFee).HasConversion<long>();
+                modelBuilder.Entity<Order>().Property(o => o.TotalAmount).HasConversion<long>();
+                modelBuilder.Entity<OrderItem>().Property(i => i.OriginalUnitPrice).HasConversion<long>();
+                modelBuilder.Entity<OrderItem>().Property(i => i.UnitPrice).HasConversion<long>();
+                modelBuilder.Entity<OrderItem>().Property(i => i.LineTotal).HasConversion<long>();
+            }
 
             modelBuilder.Entity<CartItem>()
                 .HasIndex(c => new { c.UserId, c.ProductId })
@@ -101,14 +120,27 @@ namespace BackendApi.Data
 
             modelBuilder.Entity<Review>()
                 .HasOne(r => r.OrderItem)
-                .WithOne(oi => oi.Review)
-                .HasForeignKey<Review>(r => r.OrderItemId)
+                .WithMany()
+                .HasForeignKey(r => r.OrderItemId)
                 .OnDelete(DeleteBehavior.Restrict);
-            modelBuilder.Entity<Review>().HasIndex(r => r.OrderItemId).IsUnique();
+            if (Database.IsSqlServer())
+            {
+                modelBuilder.Entity<Review>().HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(r => r.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                modelBuilder.Entity<Review>().HasOne<Product>()
+                    .WithMany()
+                    .HasForeignKey(r => r.ProductId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                modelBuilder.Entity<Review>().HasIndex(r => new { r.UserId, r.ProductId }).IsUnique();
+            }
+            else
+            {
+                modelBuilder.Entity<Review>().HasIndex(r => r.OrderItemId).IsUnique();
+            }
             modelBuilder.Entity<Review>().ToTable("reviews", table =>
             {
-                table.HasCheckConstraint("CK_reviews_id", "[id] > 0");
-                table.HasCheckConstraint("CK_reviews_order_item_id", "[order_item_id] > 0");
                 table.HasCheckConstraint("CK_reviews_rating", "[rating] >= 1 AND [rating] <= 5");
             });
         }
@@ -129,10 +161,26 @@ namespace BackendApi.Data
         private void UpdateTimestamps()
         {
             var now = DateTime.UtcNow;
+            foreach (var entry in ChangeTracker.Entries<User>())
+                SetTimestamps(entry, now, (user, value) => user.CreatedAt = value,
+                    (user, value) => user.UpdatedAt = value);
+            foreach (var entry in ChangeTracker.Entries<Category>())
+                SetTimestamps(entry, now, (category, value) => category.CreatedAt = value,
+                    (category, value) => category.UpdatedAt = value);
+            foreach (var entry in ChangeTracker.Entries<CartItem>())
+                SetTimestamps(entry, now, (item, value) => item.CreatedAt = value,
+                    (item, value) => item.UpdatedAt = value);
+            foreach (var entry in ChangeTracker.Entries<Order>())
+                SetTimestamps(entry, now, (order, value) => order.CreatedAt = value,
+                    (order, value) => order.UpdatedAt = value);
             foreach (var entry in ChangeTracker.Entries<Product>())
             {
                 if (entry.State == EntityState.Added)
+                {
+                    if (string.IsNullOrWhiteSpace(entry.Entity.Sku))
+                        entry.Entity.Sku = $"TS-{Guid.NewGuid():N}"[..20];
                     entry.Entity.CreatedAt = entry.Entity.UpdatedAt = now;
+                }
                 else if (entry.State == EntityState.Modified)
                 {
                     entry.Property(p => p.CreatedAt).IsModified = false;
@@ -148,6 +196,26 @@ namespace BackendApi.Data
                     entry.Property(r => r.CreatedAt).IsModified = false;
                     entry.Entity.UpdatedAt = now;
                 }
+            }
+
+        }
+
+        private static void SetTimestamps<TEntity>(
+            Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TEntity> entry,
+            DateTime now,
+            Action<TEntity, DateTime> setCreated,
+            Action<TEntity, DateTime> setUpdated)
+            where TEntity : class
+        {
+            if (entry.State == EntityState.Added)
+            {
+                setCreated(entry.Entity, now);
+                setUpdated(entry.Entity, now);
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Property("CreatedAt").IsModified = false;
+                setUpdated(entry.Entity, now);
             }
         }
     }

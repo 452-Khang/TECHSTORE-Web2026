@@ -41,7 +41,7 @@ public class AdminOrderService : IAdminOrderService
 
         var keyword = q?.Trim().TrimStart('#');
         if (!string.IsNullOrEmpty(keyword))
-            query = query.Where(o => o.Id.ToString().Contains(keyword));
+            query = query.Where(o => o.Id.ToString().Contains(keyword) || o.OrderCode.Contains(keyword));
 
         var total = await query.CountAsync();
         var orders = await query
@@ -64,10 +64,12 @@ public class AdminOrderService : IAdminOrderService
     public async Task<AdminOrderSummaryDto> GetSummaryAsync()
     {
         var orders = _context.Orders.AsNoTracking();
-        var revenue = await orders
-            .Where(o => o.Status == OrderStatus.Completed)
-            .SelectMany(o => o.OrderItems)
-            .SumAsync(i => (decimal?)(i.Quantity * i.UnitPrice)) ?? 0;
+        var revenue = _context.Database.IsSqlServer()
+            ? await orders.Where(o => o.Status == OrderStatus.Completed)
+                .SumAsync(o => (decimal?)o.TotalAmount) ?? 0
+            : await orders.Where(o => o.Status == OrderStatus.Completed)
+                .SelectMany(o => o.OrderItems)
+                .SumAsync(i => (decimal?)(i.Quantity * i.UnitPrice)) ?? 0;
 
         return new AdminOrderSummaryDto
         {
@@ -78,7 +80,7 @@ public class AdminOrderService : IAdminOrderService
         };
     }
 
-    public async Task<AdminOrderDto?> UpdateStatusAsync(int orderId, string newStatus)
+    public async Task<AdminOrderDto?> UpdateStatusAsync(long orderId, string newStatus)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -94,9 +96,14 @@ public class AdminOrderService : IAdminOrderService
                 $"Không thể chuyển đơn hàng từ '{LabelOf(from)}' sang '{LabelOf(newStatus)}'.");
 
         // Đổi trạng thái nguyên tử theo đúng giá trị vừa đọc: hai admin bấm cùng lúc thì chỉ một lần thành công.
+        var now = DateTime.UtcNow;
         var updated = await _context.Orders
             .Where(o => o.Id == orderId && o.Status == current.Status)
-            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, newStatus));
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.Status, newStatus)
+                .SetProperty(o => o.UpdatedAt, now)
+                .SetProperty(o => o.CompletedAt, newStatus == OrderStatus.Completed ? now : (DateTime?)null)
+                .SetProperty(o => o.CanceledAt, newStatus == OrderStatus.Cancelled ? now : (DateTime?)null));
         if (updated == 0)
             throw new InvalidOperationException("Đơn hàng vừa được cập nhật bởi người khác. Vui lòng tải lại trang.");
 
@@ -110,9 +117,14 @@ public class AdminOrderService : IAdminOrderService
 
             foreach (var item in items)
             {
-                await _context.Products
-                    .Where(p => p.Id == item.ProductId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity + item.Quantity));   // hoàn tồn kho
+                var restored = await _context.Products
+                    .Where(p => p.Id == item.ProductId
+                        && p.StockQuantity <= (_context.Database.IsSqlServer() ? int.MaxValue : uint.MaxValue) - item.Quantity)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(p => p.StockQuantity, p => p.StockQuantity + item.Quantity)
+                        .SetProperty(p => p.UpdatedAt, DateTime.UtcNow));
+                if (restored == 0)
+                    throw new InvalidOperationException("Không thể hoàn kho vì số lượng tồn kho vượt giới hạn cho phép.");
             }
         }
 
@@ -133,7 +145,7 @@ public class AdminOrderService : IAdminOrderService
 
     private static string LabelOf(string status) => Labels.TryGetValue(status, out var label) ? label : status;
 
-    private static AdminOrderDto ToDto(Order o) => new()
+    private AdminOrderDto ToDto(Order o) => new()
     {
         Id = o.Id,
         CustomerName = o.User?.FullName ?? string.Empty,
@@ -143,7 +155,9 @@ public class AdminOrderService : IAdminOrderService
         ShippingAddress = o.ShippingAddress,
         Status = OrderStatus.Normalize(o.Status),
         PaymentMethod = o.PaymentMethod,
-        TotalAmount = o.OrderItems.Sum(i => i.Quantity * i.UnitPrice),
+        TotalAmount = _context.Database.IsSqlServer()
+            ? o.TotalAmount
+            : o.OrderItems.Sum(i => i.Quantity * i.UnitPrice),
         CreatedAt = o.CreatedAt,
         Items = o.OrderItems.Select(i => new OrderItemResponseDto
         {
