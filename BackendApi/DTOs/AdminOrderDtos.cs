@@ -4,7 +4,7 @@ namespace BackendApi.DTOs;
 
 public class AdminOrderDto
 {
-    public int Id { get; set; }
+    public long Id { get; set; }
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerEmail { get; set; } = string.Empty;
     public string ReceiverName { get; set; } = string.Empty;

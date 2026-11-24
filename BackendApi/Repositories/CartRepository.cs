@@ -10,13 +10,13 @@ public class CartRepository : ICartRepository
 
     public CartRepository(AppDbContext db) => _db = db;
 
-    public Task<List<CartItem>> GetByUserAsync(int userId) =>
+    public Task<List<CartItem>> GetByUserAsync(long userId) =>
         _db.CartItems.Include(c => c.Product)
             .Where(c => c.UserId == userId)
             .OrderBy(c => c.Id)
             .ToListAsync();
 
-    public Task<CartItem?> GetItemAsync(int userId, long productId) =>
+    public Task<CartItem?> GetItemAsync(long userId, long productId) =>
         _db.CartItems.FirstOrDefaultAsync(c => c.UserId == userId && c.ProductId == productId);
 
     public Task<Product?> GetProductAsync(long productId) =>

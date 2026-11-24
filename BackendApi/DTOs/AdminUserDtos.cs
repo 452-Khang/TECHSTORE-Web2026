@@ -15,7 +15,7 @@ public class AdminUserQueryDto
 }
 
 public sealed record AdminUserDto(
-    int Id, string FullName, string Email, string? Phone,
+    long Id, string FullName, string Email, string? Phone,
     string Role, bool IsActive, DateTime CreatedAt);
 
 public sealed record AdminUserListDto(

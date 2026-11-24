@@ -4,7 +4,7 @@ namespace BackendApi.DTOs
 {
     public class ProfileDto
     {
-        public int Id { get; set; }
+        public long Id { get; set; }
         public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string? Phone { get; set; }
@@ -22,7 +22,7 @@ namespace BackendApi.DTOs
         [RegularExpression(@"^0[35789]\d{8}$", ErrorMessage = "Số điện thoại Việt Nam không hợp lệ (gồm 10 chữ số).")]
         public string? Phone { get; set; }
 
-        [MaxLength(255, ErrorMessage = "Địa chỉ không được vượt quá 255 ký tự.")]
+        [MaxLength(500, ErrorMessage = "Địa chỉ không được vượt quá 500 ký tự.")]
         public string? Address { get; set; }
     }
 

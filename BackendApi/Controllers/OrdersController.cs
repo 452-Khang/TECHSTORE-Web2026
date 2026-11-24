@@ -25,7 +25,7 @@ namespace BackendApi.Controllers
                 return BadRequest(ModelState);
 
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(userIdClaim, out int userId))
+            if (!long.TryParse(userIdClaim, out long userId))
                 return Unauthorized(new { message = "Vui lòng đăng nhập để đặt hàng." });
 
             try

@@ -23,8 +23,8 @@ public class AdminOrdersController : ControllerBase
     public async Task<IActionResult> Summary()
         => Ok(new { success = true, data = await _service.GetSummaryAsync() });
 
-    [HttpPut("{id:int}/status")]
-    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateOrderStatusRequestDto request)
+    [HttpPut("{id:long}/status")]
+    public async Task<IActionResult> UpdateStatus(long id, [FromBody] UpdateOrderStatusRequestDto request)
     {
         try
         {

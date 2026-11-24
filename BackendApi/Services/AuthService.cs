@@ -129,7 +129,7 @@ namespace BackendApi.Services
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        public async Task<(bool Success, string Message, ProfileDto? Data)> GetProfileAsync(int userId)
+        public async Task<(bool Success, string Message, ProfileDto? Data)> GetProfileAsync(long userId)
         {
             var user = await _userRepository.GetByIdAsync(userId);
             if (user == null)
@@ -140,7 +140,7 @@ namespace BackendApi.Services
             return (true, "", ToProfileDto(user));
         }
 
-        public async Task<(bool Success, string Message, ProfileDto? Data)> UpdateProfileAsync(int userId, UpdateProfileDto dto)
+        public async Task<(bool Success, string Message, ProfileDto? Data)> UpdateProfileAsync(long userId, UpdateProfileDto dto)
         {
             var user = await _userRepository.GetByIdAsync(userId);
             if (user == null)
@@ -157,7 +157,7 @@ namespace BackendApi.Services
             return (true, "Cập nhật hồ sơ thành công!", ToProfileDto(user));
         }
 
-        public async Task<(bool Success, string Message)> ChangePasswordAsync(int userId, ChangePasswordDto dto)
+        public async Task<(bool Success, string Message)> ChangePasswordAsync(long userId, ChangePasswordDto dto)
         {
             var user = await _userRepository.GetByIdAsync(userId);
             if (user == null)

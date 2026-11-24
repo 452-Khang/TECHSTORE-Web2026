@@ -10,7 +10,7 @@ public class CartService : ICartService
 
     public CartService(ICartRepository repo) => _repo = repo;
 
-    public async Task<CartResponseDto> GetCartAsync(int userId)
+    public async Task<CartResponseDto> GetCartAsync(long userId)
     {
         var items = await _repo.GetByUserAsync(userId);
         return new CartResponseDto
@@ -29,7 +29,7 @@ public class CartService : ICartService
         };
     }
 
-    public async Task<CartResponseDto> AddAsync(int userId, long productId, int quantity)
+    public async Task<CartResponseDto> AddAsync(long userId, long productId, int quantity)
     {
         if (quantity <= 0)
             throw new InvalidOperationException("Số lượng phải lớn hơn 0.");
@@ -54,7 +54,7 @@ public class CartService : ICartService
         return await GetCartAsync(userId);
     }
 
-    public async Task<CartResponseDto> UpdateQuantityAsync(int userId, long productId, int quantity)
+    public async Task<CartResponseDto> UpdateQuantityAsync(long userId, long productId, int quantity)
     {
         if (quantity > 99)
             throw new InvalidOperationException("Mỗi sản phẩm được mua tối đa 99 đơn vị.");
@@ -74,7 +74,7 @@ public class CartService : ICartService
         return await GetCartAsync(userId);
     }
 
-    public async Task<CartResponseDto> RemoveAsync(int userId, long productId)
+    public async Task<CartResponseDto> RemoveAsync(long userId, long productId)
     {
         var item = await _repo.GetItemAsync(userId, productId)
             ?? throw new InvalidOperationException("Sản phẩm không có trong giỏ hàng.");
@@ -86,7 +86,7 @@ public class CartService : ICartService
     private async Task<Product> GetSellableProductAsync(long productId)
     {
         var product = await _repo.GetProductAsync(productId);
-        if (product == null || !product.IsVisible)
+        if (product == null || !product.IsVisible || product.IsDeleted)
             throw new InvalidOperationException("Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.");
         return product;
     }
