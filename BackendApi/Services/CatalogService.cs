@@ -71,7 +71,7 @@ public sealed class CatalogService(AppDbContext db)
 
     public async Task<HomeCatalogDto> GetHomeAsync(CancellationToken cancellationToken = default)
     {
-        var visible = db.Products.AsNoTracking().Where(p => p.IsVisible);
+        var visible = db.Products.AsNoTracking().Where(p => p.IsVisible && !p.IsDeleted);
         var categoryCounts = await visible.GroupBy(p => p.CategoryId)
             .Select(group => new { Id = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.Id, group => group.Count, cancellationToken);
@@ -101,7 +101,8 @@ public sealed class CatalogService(AppDbContext db)
     }
 
     private IQueryable<OrderItem> CompletedOrderItems() => db.OrderItems.Where(item =>
-        item.Order!.Status == OrderStatus.Completed || item.Order.Status == "Hoàn thành");
+        item.Order!.Status == OrderStatus.Completed || item.Order.Status == "Hoàn thành"
+            || item.Order.Status == "Hoàn tất");
 
     private IOrderedQueryable<Product> OrderByDiscount(IQueryable<Product> products) => products
         .OrderByDescending(p => ((double)p.Price - (double)p.SalePrice!.Value) / (double)p.Price)
@@ -125,7 +126,11 @@ public sealed class CatalogService(AppDbContext db)
             product.Category!.Slug, product.Category.Name, product.Brand, product.Description,
             ProductJson.Parse(product.Specifications), product.IsVisible, product.CreatedAt, product.UpdatedAt,
             completedItems.Where(i => i.ProductId == product.Id).Sum(i => (long?)i.Quantity) ?? 0,
-            db.Reviews.Count(r => r.OrderItem!.ProductId == product.Id),
-            db.Reviews.Where(r => r.OrderItem!.ProductId == product.Id).Average(r => (double?)r.Rating)));
+            db.Reviews.Count(r => r.ProductId == product.Id && r.IsVisible && !r.IsDeleted),
+            db.Reviews.Where(r => r.ProductId == product.Id && r.IsVisible && !r.IsDeleted)
+                .Average(r => (double?)r.Rating))
+        {
+            ImagesUrl = ProductImagePaths.Parse(product.ImageGallery == null ? null : product.ImageGallery.ImagesUrl)
+        });
     }
 }

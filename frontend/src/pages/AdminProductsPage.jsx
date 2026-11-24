@@ -9,7 +9,7 @@ import {
 
 const emptyProduct = {
   name: '', brand: '', description: '', price: '', stockQuantity: '0',
-  categoryId: '', isVisible: true, salePrice: '', specifications: '',
+  categoryId: '', isVisible: true, salePrice: '', specifications: '', imagesUrl: '',
 };
 const formatMoney = (number) => new Intl.NumberFormat('vi-VN', {
   style: 'currency', currency: 'VND', maximumFractionDigits: 2,
@@ -88,6 +88,7 @@ export default function AdminProductsPage() {
       price: String(product.price),
       salePrice: product.salePrice == null ? '' : String(product.salePrice),
       specifications: product.specifications == null ? '' : JSON.stringify(product.specifications, null, 2),
+      imagesUrl: (product.imagesUrl ?? []).join('\n'),
       stockQuantity: String(product.stockQuantity),
       isVisible: product.isVisible,
     });
@@ -134,13 +135,17 @@ export default function AdminProductsPage() {
         setError('Thông số kỹ thuật phải là một đối tượng JSON hợp lệ.'); return;
       }
     }
+    const imagesUrl = [...new Set(form.imagesUrl.split(/\r?\n/).map((path) => path.trim()).filter(Boolean))];
+    if (imagesUrl.length > 3 || imagesUrl.some((path) => path.length > 500)) {
+      setError('Nhập tối đa 3 đường dẫn ảnh phụ, mỗi đường dẫn tối đa 500 ký tự.'); return;
+    }
     const imageError = checkFile(image);
     if (imageError) { setError(imageError); return; }
     setBusy(true); setError(''); setNotice('');
     try {
       const payload = {
         name: form.name.trim(), brand: form.brand.trim() || null, description: form.description.trim() || null,
-        categoryId, price, salePrice, specifications, stockQuantity: stock, isVisible: form.isVisible,
+        categoryId, price, salePrice, specifications, imagesUrl, stockQuantity: stock, isVisible: form.isVisible,
       };
       const saved = editingId === null
         ? await createAdminProduct(token, payload)
@@ -307,6 +312,12 @@ product-form
             </label>
             <label>Mô tả
               <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            </label>
+            <label>Đường dẫn ảnh phụ (tối đa 3 ảnh)
+              <textarea rows={3} value={form.imagesUrl}
+                placeholder={'/images/products/anh-truoc.jpg\n/images/products/anh-sau.jpg'}
+                onChange={(e) => setForm({ ...form, imagesUrl: e.target.value })} />
+              <small>Mỗi dòng một đường dẫn ảnh phụ. Ảnh đại diện được lưu riêng.</small>
             </label>
             <label>Ảnh đại diện (JPG/PNG, ≤ 2 MB)
               <input ref={fileRef} type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"

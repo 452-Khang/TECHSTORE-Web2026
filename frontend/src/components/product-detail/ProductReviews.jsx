@@ -13,11 +13,9 @@ export default function ProductReviews({ model, productName }) {
   const accountName = session?.user?.fullName?.trim() ?? '';
   const [name, setName] = useState(accountName);
   const [rating, setRating] = useState(0);
-  const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState('');
-  const [actionError, setActionError] = useState('');
   const [filter, setFilter] = useState(null);
   const [sort, setSort] = useState('newest');
   const [limit, setLimit] = useState(5);
@@ -25,7 +23,7 @@ export default function ProductReviews({ model, productName }) {
   const [highlightId, setHighlightId] = useState(null);
   const [highlightNewest, setHighlightNewest] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const dirty = rating > 0 || Boolean(title.trim() || content.trim() || (!accountName && name.trim()));
+  const dirty = rating > 0 || Boolean(content.trim());
   useEffect(() => {
     if (!highlightNewest) return;
     setHighlightId(model.reviews[0]?.id ?? null);
@@ -40,8 +38,9 @@ export default function ProductReviews({ model, productName }) {
     return () => window.clearTimeout(timer);
   }, [highlightId, formOpen]);
   useEffect(() => { setName(accountName); setErrors({}); }, [accountName]);
-  const total = model.reviews.length;
-  const average = total ? model.reviews.reduce((sum, item) => sum + item.rating, 0) / total : 0;
+  useEffect(() => { if (!model.canReview) setFormOpen(false); }, [model.canReview]);
+  const total = model.totalCount;
+  const average = model.averageRating ?? 0;
   const counts = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: model.reviews.filter((item) => item.rating === stars).length }));
   const list = useMemo(() => {
     const items = model.reviews.filter((item) => filter === null || item.rating === filter);
@@ -51,7 +50,6 @@ export default function ProductReviews({ model, productName }) {
         case 'oldest': return -newest(a, b);
         case 'highest': return b.rating - a.rating || newest(a, b);
         case 'lowest': return a.rating - b.rating || newest(a, b);
-        case 'helpful': return b.helpfulCount - a.helpfulCount || newest(a, b);
         default: return newest(a, b);
       }
     });
@@ -63,8 +61,7 @@ export default function ProductReviews({ model, productName }) {
     const body = cleanReviewText(content);
     if (rating < 1 || rating > 5) value.rating = 'Vui lòng chọn số sao từ 1 đến 5.';
     if (!author) value.name = 'Vui lòng nhập họ tên.';
-    else if (author.length > 80) value.name = 'Họ tên tối đa 80 ký tự.';
-    if (cleanReviewText(title).length > 120) value.title = 'Tiêu đề tối đa 120 ký tự.';
+    else if (author.length > 100) value.name = 'Họ tên tối đa 100 ký tự.';
     if (body.length < 10) value.content = 'Vui lòng viết ít nhất 10 ký tự sau khi bỏ khoảng trắng thừa.';
     else if (body.length > 500) value.content = 'Nội dung tối đa 500 ký tự.';
     return value;
@@ -74,7 +71,7 @@ export default function ProductReviews({ model, productName }) {
   }
   async function send(event) {
     event.preventDefault();
-    if (model.pending || model.submitted) return;
+    if (model.pending || !model.canReview) return;
     const nextErrors = validation();
     setErrors(nextErrors); setNotice(''); setSubmitError('');
     if (Object.keys(nextErrors).length) {
@@ -84,18 +81,13 @@ export default function ProductReviews({ model, productName }) {
       return;
     }
     try {
-      await model.submit({ name: accountName || name, rating, title, content });
-      setName(accountName); setRating(0); setTitle(''); setContent(''); setErrors({});
+      await model.submit({ rating, content });
+      setName(accountName); setRating(0); setContent(''); setErrors({});
       setSort('newest'); setFilter(null); setLimit(5);
       setNotice('Cảm ơn bạn! Đánh giá đã được lưu thành công.');
       setHighlightNewest(true);
       setFormOpen(false);
     } catch (error) { setSubmitError(error instanceof Error ? error.message : 'Chưa thể lưu đánh giá. Vui lòng thử lại.'); }
-  }
-  async function helpful(id) {
-    setActionError('');
-    try { await model.helpful(id); }
-    catch (error) { setActionError(error instanceof Error ? error.message : 'Chưa thể lưu lượt hữu ích.'); }
   }
 
   return <section id="danh-gia" className={`
@@ -117,7 +109,7 @@ detail-section pd-reviews
 pd-review-local-note
   component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&]:[line-height:20px]
   component:[.product-detail-page_&]:[margin:-8px_0_24px_0]
-`}>Đánh giá được lưu trên trình duyệt này.</p>
+`}>{model.eligibilityMessage}</p>
     <p className={`
 pd-review-notice
   component:[.product-detail-page_&:empty]:hidden component:[.product-detail-page_&]:mt-[14px] component:[.product-detail-page_&]:mb-[14px]
@@ -141,7 +133,7 @@ pd-review-alert
 `} role="alert">{model.error}
       <button type="button" onClick={() => { void model.reload(); }}>Thử lại</button>
     </div>}
-    {model.loading ? <p role="status">Đang tải đánh giá…</p> : <div className="pd-review-top component:[.product-detail-page_&]:block component:max-767:[.product-detail-page_&]:grid-cols-[minmax(0,_1fr)] component:max-767:[.product-detail-page_&]:[gap:24px]">
+    {model.loading ? <p role="status">Đang tải đánh giá…</p> : !model.error && <div className="pd-review-top component:[.product-detail-page_&]:block component:max-767:[.product-detail-page_&]:grid-cols-[minmax(0,_1fr)] component:max-767:[.product-detail-page_&]:[gap:24px]">
       <div className={`
 pd-review-overview
   component:[.product-detail-page_&]:[align-self:start] component:[.product-detail-page_&]:text-center component:[.product-detail-page_&]:[padding:24px]
@@ -156,7 +148,7 @@ pd-review-score
   component:[.product-detail-page_&_strong]:[font-weight:750] component:[.product-detail-page_&_strong]:[--tw-tracking:-2px]
   component:[.product-detail-page_&_strong]:tracking-[-2px] component:[.product-detail-page_&_>_span]:text-[length:13px]
   component:[.product-detail-page_&_>_span]:text-[color:var(--pd-muted)]
-`}><strong>{average.toFixed(1)}</strong><span>/5</span></div>
+`}><strong>{average.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><span>/5</span></div>
           <ReviewStars value={average} />
           <p className="pd-review-count component:[.product-detail-page_&]:text-[length:13px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&]:mt-[8px]">Từ {total} đánh giá</p>
           <div className={`
@@ -208,7 +200,7 @@ pd-review-write pd-review-secondary
   component:[.product-detail-page_&]:[gap:8px] component:[.product-detail-page_&]:[background:var(--pd-card)]
   component:[.product-detail-page_&:hover:enabled]:[background:var(--pd-surface)] component:[.product-detail-page_&:disabled]:[cursor:not-allowed]
   component:[.product-detail-page_&:disabled]:opacity-[.55] component:max-639:[.product-detail-page_&]:w-full
-`} disabled={model.submitted || model.loading}
+`} disabled={!model.canReview || model.loading || model.pending}
           aria-haspopup="dialog" aria-expanded={formOpen} aria-controls="pd-review-dialog"
           onClick={() => { setSubmitError(''); setFormOpen(true); }}>
           <ReviewWriteIcon />{model.submitted ? 'Bạn đã đánh giá sản phẩm này' : 'Viết đánh giá'}
@@ -216,11 +208,6 @@ pd-review-write pd-review-secondary
       </div>
 
     </div>}
-    <p className={`
-pd-review-field-error
-  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
-  component:[.product-detail-page_&:empty]:hidden
-`} role="alert">{actionError}</p>
 
     {total > 0 && <div className={`
 pd-review-list-section
@@ -245,7 +232,7 @@ pd-review-list-heading
         <label>Sắp xếp
           <select value={sort} onChange={(event) => { setSort(event.target.value); setLimit(5); }}>
             <option value="newest">Mới nhất</option><option value="oldest">Cũ nhất</option>
-            <option value="highest">Sao cao nhất</option><option value="lowest">Sao thấp nhất</option><option value="helpful">Hữu ích nhất</option>
+            <option value="highest">Sao cao nhất</option><option value="lowest">Sao thấp nhất</option>
           </select>
         </label>
       </div>
@@ -275,22 +262,11 @@ pd-review-avatar
           <div><h4>{review.name}</h4><ReviewStars value={review.rating} /></div>
           <time dateTime={review.createdAt}>{dateFormatter.format(new Date(review.createdAt))}</time>
         </div>
-        {review.title && <h5>{review.title}</h5>}
         <p className={`
 pd-review-body
   component:[.product-detail-page_&]:mt-[10px] component:[.product-detail-page_&]:text-[length:14px] component:[.product-detail-page_&]:text-[color:var(--pd-ink)]
   component:[.product-detail-page_&]:[line-height:1.7] component:[.product-detail-page_&]:[overflow-wrap:anywhere] component:[.product-detail-page_&]:[white-space:pre-line]
 `}>{review.content}</p>
-        <button type="button" className={`
-pd-review-helpful
-  component:[.product-detail-page_&:disabled]:[cursor:not-allowed] component:[.product-detail-page_&]:mt-[14px] component:[.product-detail-page_&]:min-h-[36px]
-  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)]
-  component:[.product-detail-page_&]:[transition:background_180ms] component:[.product-detail-page_&]:[padding:6px_12px_6px_12px]
-  component:[.product-detail-page_&]:[border-radius:8px] component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)]
-  component:[.product-detail-page_&]:[background:var(--pd-surface)] component:[.product-detail-page_&[aria-pressed=true]]:text-[color:var(--pd-brand)]
-  component:[.product-detail-page_&[aria-pressed=true]]:[border-color:var(--pd-brand)] component:[.product-detail-page_&[aria-pressed=true]]:[background:var(--pd-surface)]
-`} aria-pressed={model.helpfulIds.includes(review.id)}
-          disabled={model.pending || Boolean(model.error)} onClick={() => { void helpful(review.id); }}>Hữu ích ({review.helpfulCount})</button>
       </li>)}</ul> : <div className={`
 pd-review-empty
   component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:[justify-items:center] component:[.product-detail-page_&]:text-center
@@ -317,7 +293,7 @@ pd-review-load-more
     </div>}
     <ReviewModal open={formOpen} productName={productName} dirty={dirty} pending={model.pending}
       onClose={() => setFormOpen(false)} onDiscard={() => {
-        setName(accountName); setRating(0); setTitle(''); setContent(''); setErrors({}); setSubmitError(''); setFormOpen(false);
+        setName(accountName); setRating(0); setContent(''); setErrors({}); setSubmitError(''); setFormOpen(false);
       }}>
       {(requestClose) => (
         <form id="pd-review-form" className={`
@@ -370,23 +346,14 @@ pd-review-field-error
   component:[.product-detail-page_&:empty]:hidden
 `} id="pd-review-rating-error">{errors.rating}</p>}
           <label htmlFor="pd-review-name">Họ tên <span aria-hidden="true">*</span></label>
-          <input id="pd-review-name" autoComplete="name" required maxLength={80} value={accountName || name}
-            readOnly={Boolean(accountName)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'pd-review-name-error' : undefined}
+          <input id="pd-review-name" autoComplete="name" required maxLength={100} value={accountName || name}
+            readOnly aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'pd-review-name-error' : undefined}
             onChange={(event) => setName(event.target.value)} onBlur={() => validateField('name')} />
           {errors.name && <p className={`
 pd-review-field-error
   component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
   component:[.product-detail-page_&:empty]:hidden
 `} id="pd-review-name-error">{errors.name}</p>}
-          <label htmlFor="pd-review-title">Tiêu đề <span className="pd-review-optional component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&]:[font-weight:400]">(không bắt buộc)</span></label>
-          <input id="pd-review-title" maxLength={120} value={title} aria-invalid={Boolean(errors.title)}
-            aria-describedby={errors.title ? 'pd-review-title-error' : undefined}
-            onChange={(event) => setTitle(event.target.value)} onBlur={() => validateField('title')} />
-          {errors.title && <p className={`
-pd-review-field-error
-  component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-error)] component:[.product-detail-page_&]:[line-height:20px]
-  component:[.product-detail-page_&:empty]:hidden
-`} id="pd-review-title-error">{errors.title}</p>}
           <label htmlFor="pd-review-content">Nội dung đánh giá <span aria-hidden="true">*</span></label>
           <textarea id="pd-review-content" required minLength={10} maxLength={500} rows={4} value={content}
             placeholder="Bạn thích điều gì ở sản phẩm? Hãy chia sẻ trải nghiệm sử dụng…"
@@ -436,7 +403,7 @@ pd-review-submit
   component:[.product-detail-page_&:hover:enabled]:[border-color:var(--pd-brand)] component:[.product-detail-page_&:hover:enabled]:[background:var(--pd-brand-hover)]
   component:[.product-detail-page_&:disabled]:[cursor:not-allowed] component:[.product-detail-page_&:disabled]:opacity-[.55]
   component:[.product-detail-page_.pd-review-modal-actions_&]:mt-0
-`} type="submit" disabled={model.pending || model.submitted || Boolean(model.error)}>{model.pending ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
+`} type="submit" disabled={model.pending || !model.canReview || Boolean(model.error)}>{model.pending ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
         </div>
         </form>
       )}

@@ -1,115 +1,88 @@
-// Page-local persistence adapter. Replace these async functions with API calls later;
-// the review UI and its data contract can remain unchanged. No demo reviews are generated.
-/**
- * @typedef {Object} ProductReview
- * @property {string} id
- * @property {string} name
- * @property {number} rating
- * @property {string} title
- * @property {string} content
- * @property {string} createdAt
- * @property {number} helpfulCount
- */
+const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+const invalidResponse = 'Dữ liệu đánh giá chưa đúng định dạng. Vui lòng thử lại.';
 
-/**
- * @typedef {Object} ReviewState
- * @property {ProductReview[]} reviews
- * @property {boolean} submitted
- * @property {string[]} helpfulIds
- * @property {string} [error]
- */
-/** @typedef {Pick<ProductReview, 'name' | 'rating' | 'title' | 'content'>} ReviewDraft */
-const storageError = 'Không thể đọc hoặc lưu đánh giá trên trình duyệt này. Vui lòng kiểm tra quyền lưu trữ và thử lại.';
-/** @param {string} slug */
-export const reviewStorageKey = (slug) => `techstore_reviews_${slug}`;
-/** @returns {ReviewState} */
-const emptyState = () => ({ reviews: [], submitted: false, helpfulIds: [] });
-/** @param {string} value */
 export const cleanReviewText = (value) => value.replace(/\r\n?/g, '\n').trim()
   .replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n');
 
-/**
- * @param {unknown} value
- * @returns {value is ProductReview}
- */
-function isReview(value) {
-  if (!value || typeof value !== 'object') return false;
-  const item = /** @type {Record<string, unknown>} */ (value);
-  return typeof item.id === 'string' && item.id.length > 0
-    && typeof item.name === 'string' && item.name.trim().length > 0 && item.name.length <= 80
-    && Number.isInteger(item.rating) && Number(item.rating) >= 1 && Number(item.rating) <= 5
-    && typeof item.title === 'string' && item.title.length <= 120
-    && typeof item.content === 'string' && item.content.trim().length >= 10 && item.content.length <= 500
-    && typeof item.createdAt === 'string' && Number.isFinite(Date.parse(item.createdAt))
-    && Number.isSafeInteger(item.helpfulCount) && Number(item.helpfulCount) >= 0;
-}
-
-/**
- * @param {string} slug
- * @returns {ReviewState}
- */
-function read(slug) {
+async function request(path, { signal, token, body } = {}) {
+  const requestSignal = signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000);
   try {
-    const raw = window.localStorage.getItem(reviewStorageKey(slug));
-    if (raw === null) return emptyState();
-    const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.reviews) || !data.reviews.every(isReview)
-      || typeof data.submitted !== 'boolean' || !Array.isArray(data.helpfulIds)
-      || !data.helpfulIds.every((id) => typeof id === 'string')
-      || new Set(data.reviews.map((item) => item.id)).size !== data.reviews.length) {
-      throw new Error('Invalid review storage');
-    }
-    return { reviews: data.reviews, submitted: data.submitted,
-      helpfulIds: [...new Set(data.helpfulIds)].filter((id) =>
-        data.reviews.some((item) => item.id === id && item.helpfulCount > 0)) };
-  } catch { return { ...emptyState(), error: storageError }; }
+    const response = await fetch(`${apiBaseUrl}${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: requestSignal, cache: 'no-store',
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(response.status === 401
+      ? 'Vui lòng đăng nhập lại để gửi đánh giá.'
+      : response.status < 500 && data?.message ? data.message : 'Chưa thể tải hoặc lưu đánh giá. Vui lòng thử lại.');
+    return data;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (error instanceof TypeError || error instanceof SyntaxError || requestSignal.aborted)
+      throw new Error('Không thể kết nối hoặc đọc dữ liệu đánh giá. Vui lòng thử lại.');
+    throw error;
+  }
 }
 
-/**
- * @param {string} slug
- * @param {ReviewState} state
- * @returns {ReviewState}
- */
-function write(slug, state) {
-  try { window.localStorage.setItem(reviewStorageKey(slug), JSON.stringify(state)); }
-  catch { throw new Error(storageError); }
-  return state;
+function normalizeReview(item) {
+  if (!item || !Number.isSafeInteger(item.id) || item.id <= 0
+    || typeof item.userName !== 'string' || !item.userName.trim()
+    || !Number.isInteger(item.rating) || item.rating < 1 || item.rating > 5
+    || (item.comment != null && typeof item.comment !== 'string')
+    || !Number.isFinite(Date.parse(item.createdAt))) throw new Error(invalidResponse);
+  const createdAt = /(?:Z|[+-]\d{2}:\d{2})$/i.test(item.createdAt) ? item.createdAt : `${item.createdAt}Z`;
+  return { id: String(item.id), name: item.userName, rating: item.rating,
+    content: item.comment ?? '', createdAt };
 }
 
-/**
- * @param {string} slug
- * @returns {Promise<ReviewState>}
- */
-export async function loadReviews(slug) { return read(slug); }
-
-/**
- * @param {string} slug
- * @param {ReviewDraft} draft
- * @returns {Promise<ReviewState>}
- */
-export async function submitReview(slug, draft) {
-  const state = read(slug);
-  if (state.error) throw new Error(state.error);
-  if (state.submitted) throw new Error('Bạn đã gửi đánh giá cho sản phẩm này trên trình duyệt này.');
-  const review = { ...draft, name: cleanReviewText(draft.name),
-    title: cleanReviewText(draft.title), content: cleanReviewText(draft.content),
-    id: window.crypto.randomUUID(), createdAt: new Date().toISOString(), helpfulCount: 0 };
-  if (!isReview(review)) throw new Error('Thông tin đánh giá chưa hợp lệ. Vui lòng kiểm tra lại.');
-  return write(slug, { ...state, reviews: [review, ...state.reviews], submitted: true });
+export async function loadReviews(productId, { signal } = {}) {
+  const reviews = [];
+  let totalCount;
+  let averageRating;
+  // Load every API page so star filters and distribution cover every review.
+  for (let page = 1; ; page++) {
+    const data = await request(`/products/${encodeURIComponent(productId)}/reviews?page=${page}&pageSize=50`, { signal });
+    if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.totalCount) || data.totalCount < 0
+      || data.page !== page || data.pageSize !== 50
+      || (data.totalCount === 0 ? data.averageRating !== null
+        : !Number.isFinite(data.averageRating) || data.averageRating < 1 || data.averageRating > 5)
+      || data.items.length !== Math.min(50, Math.max(0, data.totalCount - (page - 1) * 50))
+      || (totalCount !== undefined && data.totalCount !== totalCount)) throw new Error(invalidResponse);
+    totalCount = data.totalCount;
+    averageRating = data.averageRating;
+    reviews.push(...data.items.map(normalizeReview));
+    if (reviews.length >= totalCount) break;
+  }
+  if (new Set(reviews.map((review) => review.id)).size !== totalCount) throw new Error(invalidResponse);
+  return { reviews, totalCount, averageRating };
 }
 
-/**
- * @param {string} slug
- * @param {string} id
- * @returns {Promise<ReviewState>}
- */
-export async function toggleHelpful(slug, id) {
-  const state = read(slug);
-  if (state.error) throw new Error(state.error);
-  if (!state.reviews.some((item) => item.id === id)) throw new Error('Đánh giá không còn tồn tại.');
-  const selected = state.helpfulIds.includes(id);
-  return write(slug, { ...state,
-    helpfulIds: selected ? state.helpfulIds.filter((value) => value !== id) : [...state.helpfulIds, id],
-    reviews: state.reviews.map((item) => item.id === id
-      ? { ...item, helpfulCount: Math.max(0, item.helpfulCount + (selected ? -1 : 1)) } : item) });
+export async function loadReviewEligibility(productId, token, { signal } = {}) {
+  if (!token) return { submitted: false, orderItemId: null };
+  const [mine, orders] = await Promise.all([
+    request('/reviews/mine', { token, signal }), request('/my-orders', { token, signal }),
+  ]);
+  if (!Array.isArray(mine) || !Array.isArray(orders?.data)) throw new Error(invalidResponse);
+  const submitted = mine.some((review) => String(review.productId) === String(productId));
+  const orderItem = orders.data
+    .filter((order) => ['completed', 'Hoàn thành', 'Hoàn tất'].includes(order.status))
+    .flatMap((order) => order.items ?? [])
+    .find((item) => String(item.productId) === String(productId) && Number.isSafeInteger(item.orderItemId) && item.orderItemId > 0);
+  return { submitted, orderItemId: submitted ? null : orderItem?.orderItemId ?? null };
+}
+
+export async function submitReview(productId, draft, { token, orderItemId, signal } = {}) {
+  if (!token) throw new Error('Vui lòng đăng nhập để gửi đánh giá.');
+  if (!orderItemId) throw new Error('Bạn chỉ có thể đánh giá sản phẩm trong đơn hàng đã hoàn thành.');
+  if (!Number.isInteger(draft.rating) || draft.rating < 1 || draft.rating > 5)
+    throw new Error('Vui lòng chọn số sao từ 1 đến 5.');
+  const data = await request('/reviews', { token, signal,
+    body: { orderItemId, rating: draft.rating, comment: cleanReviewText(draft.content) || null } });
+  if (String(data.productId) !== String(productId)) throw new Error(invalidResponse);
+  return normalizeReview(data);
 }

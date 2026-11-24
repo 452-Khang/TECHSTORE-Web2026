@@ -147,6 +147,7 @@ public class AdminProductsController : ControllerBase
         "invalid_stock_quantity" => BadRequest(new { message = "Tồn kho phải từ 0 đến 2.147.483.647." }),
         "invalid_specifications" => BadRequest(new { message = "Thông số kỹ thuật phải là một đối tượng JSON." }),
         "invalid_image_path" => BadRequest(new { message = "Đường dẫn ảnh tối đa 500 ký tự." }),
+        "invalid_images" => BadRequest(new { message = "Danh sách imagesUrl có tối đa 3 ảnh phụ, mỗi đường dẫn phải khác nhau, không rỗng và tối đa 500 ký tự." }),
         "has_orders" => Conflict(new { message = "Sản phẩm đã có đơn hàng; hãy ẩn thay vì xóa." }),
         "has_cart" => Conflict(new { message = "Sản phẩm đang nằm trong giỏ hàng; hãy ẩn thay vì xóa." }),
         "has_references" => Conflict(new { message = "Sản phẩm đang được sử dụng, không thể xóa." }),
