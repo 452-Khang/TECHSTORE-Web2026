@@ -3,7 +3,6 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import StoreLayout from './components/layout/StoreLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ProductListPage from './pages/ProductListPage.jsx';
-import ProductFilterDemoPage from './pages/ProductFilterDemoPage.jsx';
 import ProductDetailPage from './pages/ProductDetailPage.jsx';
 import CartPage from './pages/CartPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
@@ -15,7 +14,6 @@ import AdminOrdersPage from './pages/AdminOrdersPage.jsx';
 import AdminCategoriesPage from './pages/AdminCategoriesPage.jsx';
 import AdminProductsPage from './pages/AdminProductsPage.jsx';
 import AdminUsersPage from './pages/AdminUsersPage.jsx';
-import LayoutExamplePage from './pages/LayoutExamplePage.jsx';
 import MyOrdersPage from './pages/MyOrdersPage.jsx';
 import MyOrderDetailPage from './pages/MyOrderDetailPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
@@ -44,12 +42,10 @@ export default function App() {
         <Route element={<StoreLayout />}>
           <Route index element={<HomePage />} />
           <Route path="san-pham" element={<ProductListPage />} />
-          <Route path="mau-bo-loc" element={<ProductFilterDemoPage />} />
           <Route path="san-pham/:slug" element={<ProductDetailPage />} />
           <Route path="gio-hang" element={<CartPage />} />
           <Route path="dat-hang" element={<CheckoutPage />} />
           <Route path="ho-so" element={<ProfilePage />} />
-          <Route path="mau-layout" element={<LayoutExamplePage />} />
           <Route path="dang-nhap" element={<AuthPage key="login" mode="login" />} />
           <Route path="dang-ky" element={<AuthPage key="register" mode="register" />} />
           <Route path="*" element={<IntegrationPreviewPage />} />

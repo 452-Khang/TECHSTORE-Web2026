@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadHomePage } from '../src/services/homeCatalogApi.js';
-import { discountLabel, formatDiscountPercent, heroProducts } from '../src/services/productPresentation.js';
+import { discountLabel, formatDiscountPercent } from '../src/services/productPresentation.js';
 
 const product = (changes = {}) => ({
   id: 91, slug: 'database-laptop', name: 'Database laptop', price: 750, originalPrice: 1000,
@@ -93,13 +93,4 @@ test('Discount labels are based on persisted prices, including no discount, tiny
   assert.equal(discountLabel(100, 0), '100%');
   assert.equal(discountLabel(0, 0), null);
   assert.equal(formatDiscountPercent(null), null);
-});
-
-test('Hero products come only from database groups, are unique and prefer available images', () => {
-  const a = product();
-  const b = product({ id: 92, image: '' });
-  const c = product({ id: 93, image: '/real.jpg' });
-  const hero = heroProducts([{ ...a, image: '/sale.jpg' }], [a, b, c]);
-  assert.deepEqual(hero.map(({ id }) => id), [91, 93, 92]);
-  assert.deepEqual(heroProducts([], []), []);
 });

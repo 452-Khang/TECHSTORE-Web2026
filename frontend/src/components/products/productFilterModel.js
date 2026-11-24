@@ -24,11 +24,3 @@ export function productFilterCount(value) {
   const filter = normalizeProductFilter(value);
   return filter.brands.length + Number(filter.minPrice !== '' || filter.maxPrice !== '');
 }
-
-/** Dùng cho demo; trang thật gửi điều kiện tới server trước khi phân trang. */
-export function matchesProductFilter(product, value) {
-  const filter = normalizeProductFilter(value);
-  return (!filter.brands.length || filter.brands.includes(product.brand))
-    && (filter.minPrice === '' || product.price >= Number(filter.minPrice))
-    && (filter.maxPrice === '' || product.price <= Number(filter.maxPrice));
-}

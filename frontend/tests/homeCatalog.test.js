@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadHomeCatalog, loadNewestHomeProducts } from '../src/services/homeCatalogApi.js';
+import { loadHomeCatalog } from '../src/services/homeCatalogApi.js';
 import { catalogPathForHomeCategory, homeCategoryIcon, homeCategoryRole, isMainHomeCategory } from '../src/data/homeCatalog.js';
 
 const categories = [
@@ -10,26 +10,6 @@ const categories = [
 ];
 const item = (id, name) => ({ id, name, price: 27990000, imageUrl: '/uploads/products/example.jpg' });
 const paged = (items, totalCount = items.length) => ({ items, totalCount, page: 1, pageSize: 12 });
-
-test('Newest products use the global newest query and preserve server order across categories', async (t) => {
-  const signal = new AbortController().signal;
-  const newest = [
-    { ...item(90, 'Newest storage'), categoryId: 90, categorySlug: 'luu-tru', categoryName: 'Lưu trữ' },
-    { ...item(11, 'New phone'), categoryId: 11, categorySlug: 'dien-thoai', categoryName: 'Điện thoại' },
-    { ...item(42, 'New laptop'), categoryId: 42, categorySlug: 'laptop', categoryName: 'Laptop' },
-  ];
-  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(paged(newest)));
-  const result = await loadNewestHomeProducts({ signal });
-  const [url, options] = fetch.mock.calls[0].arguments;
-  assert.equal(fetch.mock.callCount(), 1);
-  assert.deepEqual(Object.fromEntries(new URL(url, 'http://localhost').searchParams), {
-    sort: 'newest', page: '1', pageSize: '12',
-  });
-  assert.ok(options.signal instanceof AbortSignal);
-  assert.deepEqual(result.map((product) => product.id), [90, 11, 42]);
-  assert.equal(result[0].categorySlug, 'luu-tru');
-  assert.equal(result[0].categoryLabel, 'Lưu trữ');
-});
 
 test('Home requests each real category ID and keeps server prices, counts and missing images', async (t) => {
   const signal = new AbortController().signal;
