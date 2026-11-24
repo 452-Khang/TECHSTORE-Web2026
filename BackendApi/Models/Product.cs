@@ -49,6 +49,8 @@ public class Product
     [MaxLength(500), Column("thumbnail_url", TypeName = "nvarchar(500)")]
     public string? ImagePath { get; set; }
 
+    public ProductImage? ImageGallery { get; set; }
+
     [Column("is_visible")]
     public bool IsVisible { get; set; } = true;
 

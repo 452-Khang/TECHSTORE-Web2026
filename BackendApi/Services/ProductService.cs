@@ -14,7 +14,10 @@ public class ProductService(AppDbContext db)
         .Select(p => new AdminProductDto(
             p.Id, p.Name, p.Slug, p.Brand, p.Description, ProductJson.Parse(p.Specifications),
             p.CategoryId, p.Category == null ? null : p.Category.Name,
-            p.Price, p.SalePrice, p.StockQuantity, p.ImagePath, p.IsVisible, p.CreatedAt, p.UpdatedAt));
+            p.Price, p.SalePrice, p.StockQuantity, p.ImagePath, p.IsVisible, p.CreatedAt, p.UpdatedAt)
+        {
+            ImagesUrl = ProductImagePaths.Parse(p.ImageGallery == null ? null : p.ImageGallery.ImagesUrl)
+        });
 
     public async Task<AdminProductPageDto> GetPageAsync(AdminProductQuery query,
         CancellationToken cancellationToken = default)
@@ -64,7 +67,7 @@ public class ProductService(AppDbContext db)
 
     public async Task<ProductOperationResult> UpdateAsync(long id, ProductUpsertRequest request)
     {
-        var product = await db.Products.FindAsync(id);
+        var product = await db.Products.Include(p => p.ImageGallery).SingleOrDefaultAsync(p => p.Id == id);
         if (product == null || product.IsDeleted) return new(null, "not_found");
 
         // Existing URLs remain stable when the admin only changes the product name.
@@ -95,11 +98,12 @@ public class ProductService(AppDbContext db)
 
     public async Task<string?> DeleteAsync(long id)
     {
-        var product = await db.Products.FindAsync(id);
+        var product = await db.Products.Include(p => p.ImageGallery).SingleOrDefaultAsync(p => p.Id == id);
         if (product == null || product.IsDeleted) return "not_found";
         if (await db.OrderItems.AnyAsync(x => x.ProductId == id)) return "has_orders";
         if (await db.CartItems.AnyAsync(x => x.ProductId == id)) return "has_cart";
 
+        if (product.ImageGallery != null) db.ProductImages.Remove(product.ImageGallery);
         db.Products.Remove(product);
         try
         {
@@ -108,6 +112,7 @@ public class ProductService(AppDbContext db)
         catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
         {
             db.Entry(product).State = EntityState.Unchanged;
+            if (product.ImageGallery != null) db.Entry(product.ImageGallery).State = EntityState.Unchanged;
             return "has_references";
         }
         return null;
@@ -118,12 +123,12 @@ public class ProductService(AppDbContext db)
         if (!ValidImagePath(imagePath)) return new(null, "invalid_image_path");
         var product = await db.Products.FindAsync(id);
         if (product == null || product.IsDeleted) return new(null, "not_found");
-        product.ImagePath = imagePath.Trim();
+        product.ImagePath = TrimOrNull(imagePath);
         await db.SaveChangesAsync();
         return new(await GetByIdAsync(id), null);
     }
 
-    private static void Apply(Product product, ProductUpsertRequest request, string slug)
+    private void Apply(Product product, ProductUpsertRequest request, string slug)
     {
         product.Name = request.Name!.Trim();
         product.Slug = slug;
@@ -138,6 +143,14 @@ public class ProductService(AppDbContext db)
         product.IsVisible = request.IsVisible;
         // Images uploaded separately must survive edits from the existing admin form.
         if (request.ImagePath != null) product.ImagePath = TrimOrNull(request.ImagePath);
+        if (request.ImagesUrl != null || (product.Id == 0 && product.ImageGallery == null))
+            SetGallery(product, request.ImagesUrl ?? []);
+    }
+
+    private static void SetGallery(Product product, IReadOnlyList<string> paths)
+    {
+        product.ImageGallery ??= new ProductImage();
+        product.ImageGallery.ImagesUrl = JsonSerializer.Serialize(paths.Select(path => path.Trim()));
     }
 
     private async Task<(string Slug, string? Error)> ValidateAsync(
@@ -154,6 +167,10 @@ public class ProductService(AppDbContext db)
         if (request.Specifications is { ValueKind: not (JsonValueKind.Object or JsonValueKind.Null) })
             return ("", "invalid_specifications");
         if (request.ImagePath != null && !ValidImagePath(request.ImagePath)) return ("", "invalid_image_path");
+        if (request.ImagesUrl != null && (request.ImagesUrl.Count > ProductImagePaths.MaximumSecondaryImages
+            || request.ImagesUrl.Any(path => string.IsNullOrWhiteSpace(path) || !ValidImagePath(path))
+            || request.ImagesUrl.Select(path => path.Trim()).Distinct(StringComparer.Ordinal).Count() != request.ImagesUrl.Count))
+            return ("", "invalid_images");
         if (request.CategoryId <= 0 || !await db.Categories.AnyAsync(c => c.Id == request.CategoryId))
             return ("", "invalid_category");
 

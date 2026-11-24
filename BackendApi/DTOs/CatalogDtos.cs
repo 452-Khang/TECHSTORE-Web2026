@@ -59,6 +59,8 @@ public sealed record CatalogProductDto(
 {
     public long Stock => StockQuantity;
     public string? ImageUrl => ImagePath;
+    public IReadOnlyList<string> ImagesUrl { get; init; } = [];
+    public IReadOnlyList<string> Images => ProductImagePaths.Combine(ImagePath, ImagesUrl);
 }
 
 public sealed record CatalogPageDto(

@@ -13,6 +13,7 @@ namespace BackendApi.Data
         public DbSet<User> Users { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
+        public DbSet<ProductImage> ProductImages { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<CartItem> CartItems { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
@@ -40,6 +41,19 @@ namespace BackendApi.Data
             modelBuilder.Entity<Product>().HasIndex(p => p.Slug).IsUnique();
             modelBuilder.Entity<Product>().HasIndex(p => p.Sku).IsUnique();
             modelBuilder.Entity<Product>().Property(p => p.IsVisible).HasDefaultValue(true);
+            modelBuilder.Entity<ProductImage>()
+                .HasOne(image => image.Product)
+                .WithOne(product => product.ImageGallery)
+                .HasForeignKey<ProductImage>(image => image.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<ProductImage>().HasIndex(image => image.ProductId).IsUnique();
+            modelBuilder.Entity<ProductImage>().Property(image => image.ImagesUrl).HasDefaultValue("[]");
+            modelBuilder.Entity<ProductImage>().ToTable("product_images", table =>
+            {
+                table.HasTrigger("TR_product_images_validate");
+                // SQL Server OUTPUT without INTO cannot target a table with a trigger.
+                if (Database.IsSqlServer()) table.UseSqlOutputClause(false);
+            });
             modelBuilder.Entity<Product>().ToTable("products", table =>
             {
                 if (Database.IsSqlServer())

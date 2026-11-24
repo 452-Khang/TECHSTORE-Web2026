@@ -126,6 +126,9 @@ public sealed class CatalogService(AppDbContext db)
             ProductJson.Parse(product.Specifications), product.IsVisible, product.CreatedAt, product.UpdatedAt,
             completedItems.Where(i => i.ProductId == product.Id).Sum(i => (long?)i.Quantity) ?? 0,
             db.Reviews.Count(r => r.OrderItem!.ProductId == product.Id),
-            db.Reviews.Where(r => r.OrderItem!.ProductId == product.Id).Average(r => (double?)r.Rating)));
+            db.Reviews.Where(r => r.OrderItem!.ProductId == product.Id).Average(r => (double?)r.Rating))
+        {
+            ImagesUrl = ProductImagePaths.Parse(product.ImageGallery == null ? null : product.ImageGallery.ImagesUrl)
+        });
     }
 }
