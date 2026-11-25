@@ -29,6 +29,7 @@ Vite mặc định mở tại `http://localhost:5173`. Các request `/api` đư�
 | `/admin` | Xem và tìm đơn hàng; cần quyền quản trị |
 | `/admin/nguoi-dung` | Danh sách người dùng, tìm theo email, khóa/mở tài khoản; cần quyền quản trị |
 | `/admin/phieu-giam-gia` | Tìm kiếm, lọc, phân trang, tạo/sửa, bật/tắt và xóa phiếu giảm giá; cần quyền quản trị |
+| `/admin/thong-ke` | TM-15: doanh thu 12 tháng, top 5 sản phẩm bán chạy và số đơn theo trạng thái; cần quyền quản trị |
 
 Các đường dẫn chưa được triển khai hiện thông báo chưa có nội dung. Khi triển khai lên hosting, cấu hình fallback về `index.html` để các đường dẫn React Router hoạt động.
 
@@ -108,7 +109,24 @@ Chạy `npm run test:admin-coupons` sau khi build để kiểm tra quản lý ph
 
 Các request có thời gian chờ 15 giây và được hủy khi rời trang hoặc thay bộ lọc. Lỗi từng trường từ server được đưa về ô nhập tương ứng.
 
+### TM-15: Thống kê kinh doanh
+
+Mở **Thống kê** trong menu admin. Trang gọi `GET /api/admin/statistics/overview` với Bearer token, không lưu cache báo cáo. Nút **Tải lại dữ liệu** lấy báo cáo mới; lỗi mạng/server và dữ liệu không hợp lệ có thông báo thử lại. Phiên hết hạn được xóa và chuyển về đăng nhập.
+
+- `monthlyRevenue`: đủ 12 tháng liên tiếp từ tháng đầu kỳ đến tháng hiện tại, kể cả tháng có doanh thu 0. Chỉ cộng `TotalAmount` của đơn hoàn thành, theo `CompletedAt` trong UTC, sau giảm giá. Không tự suy ra ngày hoàn thành cho đơn thiếu `CompletedAt`. Biểu đồ hỗ trợ chọn tháng bằng chuột, chạm, phím mũi tên và xem bảng số liệu.
+- `topProducts`: tối đa 5 sản phẩm có số lượng bán cao nhất trong đơn hoàn thành trên toàn bộ lịch sử; số lượng bằng nhau sắp theo mã sản phẩm. Lịch sử bán của sản phẩm ẩn/xóa mềm vẫn được tính.
+- `ordersByStatus`: toàn bộ đơn hàng, gộp trạng thái cũ và mới, đủ 7 trạng thái chuẩn kể cả số lượng 0. Mỗi dòng có `code`, `status` (nhãn) và `count`; bấm trạng thái để mở danh sách đơn đã lọc.
+- `periodStart`, `periodEnd`: thời điểm đầu kỳ doanh thu và thời điểm lấy báo cáo trong UTC. Giao diện ghi rõ phạm vi 12 tháng và phạm vi toàn bộ lịch sử.
+
+`StatisticsServiceTests` kiểm tra dữ liệu trống, ranh giới kỳ báo cáo, tổng sau giảm, trạng thái cũ, top 5 và lịch sử sản phẩm. Chạy `npm run test:statistics` sau `npm run build` để kiểm tra Chrome với API giả lập; đặt `SCREENSHOT_DIR=.vite/statistics-check` để lưu ảnh. Style của báo cáo nằm tại `src/styles/admin-statistics.css`.
+
 Trang chi tiết sản phẩm lấy dữ liệu từ `GET /api/products/slug/{slug}`; chỉ hiển thị một ảnh, giá/tồn kho, mô tả và thông số kỹ thuật có trong response. Mô tả HTML được làm sạch trước khi hiển thị. Frontend dùng JavaScript (`.js`) cho logic và JSX (`.jsx`) cho component React; dữ liệu sản phẩm và đánh giá được kiểm tra khi xử lý.
+
+### TM-10: Thanh toán online thử
+
+VNPay và MoMo dùng môi trường sandbox. Chi tiết đơn hiển thị kết quả, tự theo dõi trạng thái chờ xác nhận và cho kiểm tra lại qua backend. Giao dịch thất bại có thể thanh toán lại trên cùng đơn. Khi thiếu khóa merchant, hai phương thức online bị vô hiệu hóa và COD vẫn khả dụng.
+
+Sau `npm run build`, chạy `npm run test:payments` để kiểm tra luồng cả hai cổng với API và trang thanh toán giả lập; không cần khóa merchant. Xem [cấu hình, API và kiểm thử TM-10](docs/cart-checkout.md#tm-10-thanh-toán-online-thử).
 
 ## Kiểm tra và build
 

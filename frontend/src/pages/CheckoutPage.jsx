@@ -29,6 +29,8 @@ function CheckoutContent({ session }) {
   const [order, setOrder] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('COD');
   const [paymentOptions, setPaymentOptions] = useState(null);
+  const [paymentOptionsError, setPaymentOptionsError] = useState('');
+  const [paymentOptionsAttempt, setPaymentOptionsAttempt] = useState(0);
   const [paymentError, setPaymentError] = useState('');
   const lock = useRef(false);
   const request = useRef(null);
@@ -47,12 +49,12 @@ function CheckoutContent({ session }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    getPaymentMethods(controller.signal).then(setPaymentOptions).catch(() => {});
-    return () => {
-      controller.abort();
-      request.current?.abort();
-    };
-  }, []);
+    setPaymentOptionsError('');
+    getPaymentMethods(controller.signal).then(options => { if (!controller.signal.aborted) setPaymentOptions(options); })
+      .catch(error => { if (!controller.signal.aborted) { setPaymentOptions(null); setPaymentOptionsError(error.message); } });
+    return () => controller.abort();
+  }, [paymentOptionsAttempt]);
+  useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     const controller = new AbortController();
     setProfileError(false);
@@ -430,6 +432,9 @@ checkout-field-error
         })}
       </fieldset>
       <CheckoutPaymentMethods pending={pending} selected={paymentMethod} onChange={setPaymentMethod} unavailableReasons={unavailableReasons} />
+      {paymentOptionsError && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900" role="alert">
+        <p>{paymentOptionsError}</p><button type="button" className="mt-2 min-h-10 font-semibold underline" disabled={pending} onClick={() => setPaymentOptionsAttempt(value => value + 1)}>Tải lại phương thức thanh toán</button>
+      </div>}
       </div>
       <aside className={`
 cart-summary checkout-summary

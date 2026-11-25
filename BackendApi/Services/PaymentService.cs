@@ -12,6 +12,7 @@ namespace BackendApi.Services;
 public sealed class PaymentService(AppDbContext context, IConfiguration configuration)
 {
     public const decimal MinimumVnpayAmount = 5000;
+    public const string SandboxHost = "sandbox.vnpayment.vn";
     private static readonly TimeSpan PaymentWindow = TimeSpan.FromMinutes(15);
 
     public bool IsVnpayAvailable =>
@@ -19,8 +20,20 @@ public sealed class PaymentService(AppDbContext context, IConfiguration configur
         && !string.IsNullOrWhiteSpace(configuration["Vnpay:HashSecret"])
         && Uri.TryCreate(configuration["Vnpay:BaseUrl"], UriKind.Absolute, out var gateway)
         && gateway.Scheme == Uri.UriSchemeHttps
+        && gateway.Host == SandboxHost && gateway.IsDefaultPort && gateway.UserInfo.Length == 0
+        && gateway.AbsolutePath == "/paymentv2/vpcpay.html" && gateway.Query.Length == 0 && gateway.Fragment.Length == 0
         && Uri.TryCreate(configuration["Vnpay:ReturnUrl"], UriKind.Absolute, out var returnUrl)
-        && returnUrl.Scheme is "https" or "http";
+        && returnUrl.Scheme is "https" or "http" && returnUrl.UserInfo.Length == 0;
+
+    public string GetStorefrontReturnUrl(long? orderId)
+    {
+        var configured = configuration["Vnpay:StorefrontUrl"];
+        if (string.IsNullOrWhiteSpace(configured) && Uri.TryCreate(configuration["Vnpay:ReturnUrl"], UriKind.Absolute, out var callback))
+            configured = callback.GetLeftPart(UriPartial.Authority);
+        var path = orderId.HasValue ? $"/don-hang-cua-toi/{orderId}?payment=vnpay" : "/don-hang-cua-toi?payment=unverified";
+        return Uri.TryCreate(configured, UriKind.Absolute, out var storefront) && storefront.Scheme is "http" or "https"
+            && storefront.UserInfo.Length == 0 ? new Uri(storefront, path).AbsoluteUri : path;
+    }
 
     public async Task<(PaymentUrlResponse? Data, string? Error)> CreateVnpayUrlAsync(long userId,
         long orderId, string ipAddress, CancellationToken cancellationToken = default)
@@ -71,7 +84,7 @@ public sealed class PaymentService(AppDbContext context, IConfiguration configur
             ["vnp_CreateDate"] = gatewayTime.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture),
             ["vnp_ExpireDate"] = (gatewayTime + PaymentWindow).ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture),
             ["vnp_CurrCode"] = "VND",
-            ["vnp_IpAddr"] = ipAddress,
+            ["vnp_IpAddr"] = NormalizeIpAddress(ipAddress),
             ["vnp_Locale"] = "vn",
             ["vnp_OrderInfo"] = $"Thanh toan don hang {order.OrderCode}",
             ["vnp_OrderType"] = "other",
@@ -121,31 +134,44 @@ public sealed class PaymentService(AppDbContext context, IConfiguration configur
         var succeeded = responseCode == "00" && transactionStatus == "00";
         var transactionNo = query["vnp_TransactionNo"].ToString();
         if (responseCode.Length != 2 || transactionStatus.Length != 2
-            || (succeeded && (transactionNo.Length is < 1 or > 100 || transactionNo == "0")))
+            || (succeeded && (!long.TryParse(transactionNo, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedTransaction) || parsedTransaction <= 0)))
             return ("99", null);
 
+        // Incomplete/review/refund states do not authorize another payment attempt.
+        if (!succeeded && transactionStatus != "02") return ("00", payment.OrderId);
+        var applied = await ApplyVnpayResultAsync(payment.Id, payment.OrderId, payment.Amount, succeeded, transactionNo, cancellationToken);
+        return (applied ? "00" : "02", payment.OrderId);
+    }
+
+    internal async Task<bool> ApplyVnpayResultAsync(long paymentId, long orderId, long amount,
+        bool succeeded, string? transactionNo, CancellationToken cancellationToken)
+    {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var now = DateTime.UtcNow;
         var orderChanged = await context.Orders
-            .Where(o => o.Id == payment.OrderId && o.PaymentMethod == "VNPAY" && o.PaymentStatus == "pending"
+            .Where(o => o.Id == orderId && o.PaymentMethod == "VNPAY" && o.PaymentStatus == "pending" && o.TotalAmount == amount
                 && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.LegacyPending))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.PaymentStatus, succeeded ? "paid" : "failed")
                 .SetProperty(o => o.UpdatedAt, now), cancellationToken);
-        if (orderChanged == 0) return ("02", payment.OrderId);
-        var paymentChanged = await context.Payments.Where(p => p.Id == payment.Id && p.Status == "pending")
+        if (orderChanged == 0) return false;
+        var paymentChanged = await context.Payments.Where(p => p.Id == paymentId && p.OrderId == orderId && p.Status == "pending" && p.Amount == amount)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(p => p.Status, succeeded ? "success" : "failed")
                 .SetProperty(p => p.GatewayTransactionId, succeeded ? transactionNo : null)
                 .SetProperty(p => p.PaidAt, succeeded ? now : (DateTime?)null)
                 .SetProperty(p => p.UpdatedAt, now), cancellationToken);
-        if (paymentChanged == 0) return ("02", payment.OrderId);
+        if (paymentChanged == 0) return false;
 
         await transaction.CommitAsync(cancellationToken);
-        return ("00", payment.OrderId);
+        return true;
     }
 
-    private static string GatewayAmount(long amount) => (amount * 100m).ToString("0", CultureInfo.InvariantCulture);
+    internal static string GatewayAmount(long amount) => (amount * 100m).ToString("0", CultureInfo.InvariantCulture);
+
+    internal static string NormalizeIpAddress(string ip) => IPAddress.TryParse(ip, out var address)
+        ? IPAddress.IsLoopback(address) ? "127.0.0.1" : address.IsIPv4MappedToIPv6 ? address.MapToIPv4().ToString() : address.ToString()
+        : "127.0.0.1";
 
     private static string BuildQuery(SortedDictionary<string, string> parameters) =>
         string.Join("&", parameters.Select(p => $"{WebUtility.UrlEncode(p.Key)}={WebUtility.UrlEncode(p.Value)}"));

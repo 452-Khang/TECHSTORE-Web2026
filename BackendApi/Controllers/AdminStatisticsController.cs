@@ -10,6 +10,7 @@ namespace BackendApi.Controllers;
 public sealed class AdminStatisticsController(StatisticsService service) : ControllerBase
 {
     [HttpGet("overview")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Overview(CancellationToken cancellationToken) =>
         Ok(await service.GetOverviewAsync(cancellationToken));
 }

@@ -1,4 +1,6 @@
 const shapes = {
+  payment: <><rect x="2" y="4" width="20" height="16" rx="3" /><path d="M2 9h20M6 15h4" /></>,
+  chart: <><path d="M3 3v18h18" /><path d="M7 17v-5m5 5V7m5 10V4" /></>,
   ticket: <><path d="M4 4h16a1 1 0 0 1 1 1v4a3 3 0 0 0 0 6v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a3 3 0 0 0 0-6V5a1 1 0 0 1 1-1Z" /><path d="M15 4v3m0 4v2m0 4v3" /></>,
   reviews: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" /><path d="M8 9h8M8 13h5" /></>,
   filter: <path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z" />,

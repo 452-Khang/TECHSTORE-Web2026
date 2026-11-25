@@ -86,6 +86,38 @@ public sealed class MomoPaymentServiceTests
         Assert.Equal("not_payable", (await service.CreateUrlAsync(user.Id, order.Id, default)).Error);
     }
 
+    [Fact]
+    public async Task Momo_QueryPendingThenSuccessUpdatesPaymentWithoutCreatingAnotherAttempt()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        await using var db = new TestAppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var order = new Order { User = new User { FullName = "Customer", Email = "momo-query@example.test", PasswordHash = "test" },
+            OrderCode = "ORDMOMO", ReceiverName = "Customer", ReceiverPhone = "0901234567", ShippingAddress = "Test address",
+            PaymentMethod = "MOMO", TotalAmount = Amount, Subtotal = Amount };
+        db.Orders.Add(order); await db.SaveChangesAsync();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        using var handler = new GatewayHandler { QueryResultCode = 7000 };
+        using var client = new HttpClient(handler) { BaseAddress = new Uri(MomoPaymentService.SandboxUrl) };
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Momo:PartnerCode"] = Partner, ["Momo:AccessKey"] = AccessKey, ["Momo:SecretKey"] = SecretKey,
+            ["Momo:StorefrontUrl"] = "http://localhost:5173", ["Momo:IpnUrl"] = IpnUrl
+        }).Build();
+        var service = new MomoPaymentService(db, config, client, cache);
+        Assert.Null((await service.CreateUrlAsync(order.UserId, order.Id, default)).Error);
+        Assert.Null(await service.RefreshStatusAsync(order.UserId, order.Id, default));
+        Assert.Equal("pending", await db.Orders.AsNoTracking().Select(item => item.PaymentStatus).SingleAsync());
+        handler.QueryResultCode = 0;
+        Assert.Null(await service.RefreshStatusAsync(order.UserId, order.Id, default));
+        Assert.Equal("paid", await db.Orders.AsNoTracking().Select(item => item.PaymentStatus).SingleAsync());
+        var payment = await db.Payments.AsNoTracking().SingleAsync();
+        Assert.Equal("success", payment.Status); Assert.Equal("1234", payment.GatewayTransactionId); Assert.NotNull(payment.PaidAt);
+        Assert.Equal("not_payable", (await service.CreateUrlAsync(order.UserId, order.Id, default)).Error);
+        Assert.Single(handler.CreateReferences);
+    }
+
     private static MomoNotification SignedResult(string reference, long amount, int code = 0)
     {
         var result = new MomoNotification(Partner, reference, reference, amount,
@@ -101,6 +133,7 @@ public sealed class MomoPaymentServiceTests
     private sealed class GatewayHandler : HttpMessageHandler
     {
         public List<string> CreateReferences { get; } = [];
+        public int QueryResultCode { get; set; } = 1006;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -131,7 +164,7 @@ public sealed class MomoPaymentServiceTests
             Assert.Equal(Sign($"accessKey={AccessKey}&orderId={reference}&partnerCode={Partner}&requestId={requestId}"), signature);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = JsonContent.Create(new { partnerCode = Partner, orderId = reference, requestId, amount = Amount, resultCode = 1006, transId = 0 })
+                Content = JsonContent.Create(new { partnerCode = Partner, orderId = reference, requestId, amount = Amount, resultCode = QueryResultCode, transId = QueryResultCode == 0 ? 1234 : 0 })
             };
         }
     }

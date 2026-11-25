@@ -34,7 +34,10 @@ Sau khi nhận tiền COD, quản trị viên mở chi tiết đơn đang giao, 
 | Kiểm tra và lưu mã đã chọn | `src/services/couponApi.js`, `src/services/useCartCoupon.js` |
 | API giỏ hàng, kiểm tra response | `src/services/cartApi.js` |
 | API đặt hàng, kiểm tra địa chỉ/lỗi | `src/services/checkoutApi.js` |
+| Chi tiết đơn và theo dõi thanh toán | `src/pages/MyOrderDetailPage.jsx`, `src/services/useOrderPayment.js` |
+| Giao diện kết quả thanh toán | `src/components/checkout/OrderPaymentPanel.jsx`, `src/styles/order-payment.css` |
 | Backend giỏ/đơn | `BackendApi/Services/CartService.cs`, `OrderService.cs` |
+| Backend VNPay/MoMo | `BackendApi/Services/PaymentService.cs`, `VnpayStatusService.cs`, `MomoPaymentService.cs` |
 
 API sử dụng:
 
@@ -45,11 +48,14 @@ PUT    /api/cart/items/{productId}
 DELETE /api/cart/items/{productId}
 POST   /api/coupons/check
 POST   /api/orders
-POST   /api/coupons/check
 GET    /api/payments/methods
 POST   /api/payments/create-url
+POST   /api/payments/vnpay/status
 POST   /api/payments/momo/create-url
 POST   /api/payments/momo/status
+GET    /api/payments/vnpay-return
+GET    /api/payments/vnpay-ipn
+POST   /api/payments/momo-ipn
 GET    /api/my-orders/{id}
 ```
 
@@ -66,6 +72,32 @@ Request POST `/api/orders`:
 ```
 
 Response giỏ bổ sung `productSlug` và `isAvailable`; không thay bảng hoặc tạo migration mới. Ảnh thiếu/lỗi có placeholder, không thay ảnh của sản phẩm khác.
+
+## TM-10: Thanh toán online thử
+
+Tại `/dat-hang`, COD, MoMo và VNPay hiển thị trực tiếp trong phần phương thức thanh toán. Các phương thức chưa được hỗ trợ như chuyển khoản riêng, ZaloPay, ATM và Visa/Mastercard riêng đã được bỏ. Chọn VNPay hoặc MoMo khi đã cấu hình merchant sandbox theo `.env.example` và README gốc. Giao diện chỉ mở địa chỉ sandbox hợp lệ. Nếu thiếu khóa hoặc không tải được phương thức thanh toán, khách vẫn có thể chọn COD; lỗi tải phương thức có nút thử lại.
+
+Sau thanh toán, khách quay về `/don-hang-cua-toi/:id?payment=vnpay` hoặc `?payment=momo`. Trang truy vấn kết quả một lần qua backend rồi đọc lại đơn; trong khi còn chờ, tự đọc trạng thái đơn mỗi 5 giây, tối đa 1 phút, và có nút **Kiểm tra trạng thái thanh toán**. Các trạng thái hiển thị gồm chưa thanh toán, chờ xác nhận, thất bại và đã thanh toán. Phiên hết hạn yêu cầu đăng nhập lại.
+
+Backend kiểm tra chủ đơn, phương thức, số tiền, mã giao dịch và chữ ký trước khi ghi nhận kết quả. Browser return không cập nhật đã thanh toán. IPN và thao tác kiểm tra trạng thái dùng chung kết quả đã xác minh; gọi lặp không thu tiền hay tạo đơn mới. Giao dịch chưa rõ kết quả vẫn chờ xác nhận; chỉ giao dịch đã xác nhận thất bại mới cho tạo lần thử tiếp theo trên cùng đơn. Nguồn giao thức: [VNPay QueryDr](https://sandbox.vnpayment.vn/apis/docs/truy-van-hoan-tien/querydr%26refund.html), [MoMo Query](https://developers.momo.vn/v3/docs/payment/api/payment-api/query/), [MoMo IPN](https://developers.momo.vn/v3/vi/docs/payment/api/result-handling/notification/).
+
+Kiểm thử không cần khóa merchant:
+
+```sh
+# Trong frontend
+npm test
+npm run build
+npm run test:payments
+npm run test:order-access
+npm run test:checkout
+
+# Tại thư mục gốc
+dotnet test BackendApi.Tests/BackendApi.Tests.csproj --no-restore --configuration PaymentVerify
+```
+
+`test:payments` dùng Chrome với API và trang cổng thanh toán giả lập, bao phủ cả hai cổng: đặt hàng và quay về, chặn gửi trùng, kết quả giả trên URL, IPN đến chậm, thất bại/thử lại cùng đơn, lỗi truy vấn, thiếu cấu hình, hết phiên và giao diện 320/390/1366 px. Backend kiểm thử bằng SQLite riêng và HTTP giả lập, gồm chữ ký sai, số tiền sai, sai chủ đơn, kết quả chưa xác định và cập nhật lặp. Không gửi giao dịch đến merchant thật.
+
+Phiên kiểm chứng TM-10: 97 kiểm thử frontend và 206 kiểm thử backend đạt; build và ba bộ kiểm thử trình duyệt ở trên đạt. Chưa kiểm tra với tài khoản merchant sandbox vì chưa có khóa. Khi có khóa, cần kiểm tra lại luồng từ cổng sandbox và IPN qua URL công khai.
 
 ## Kiểm chứng mã giảm giá
 

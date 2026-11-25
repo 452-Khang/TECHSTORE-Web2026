@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+
+export async function runAdminStatisticsInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow, screenshot, fixtures }) {
+  const route = '/admin/thong-ke';
+  const ready = "document.querySelectorAll('.ast-month-bar').length === 12";
+  const value = selector => evaluate(`Number(document.querySelector(${JSON.stringify(selector)}).textContent.replace(/[^0-9]/g,''))`);
+  await navigatePage(route, "document.querySelector('#auth-email')");
+  assert.equal(await evaluate("document.querySelector('.admin-statistics-page')"), null);
+  await evaluate("sessionStorage.setItem('techstore.auth',JSON.stringify({token:'admin-test-token',user:{fullName:'Quản trị viên',role:'admin',email:'admin@example.com'}}))");
+  await navigatePage(route, ready);
+  assert.equal(await evaluate("document.querySelector('a[href=\"/admin/thong-ke\"]').getAttribute('aria-current')"), 'page');
+  assert.equal(await evaluate("fetch('/api/admin/statistics/overview').then(response=>response.status)"), 401);
+  assert.equal(await evaluate("fetch('/api/admin/statistics/overview',{headers:{Authorization:'Bearer customer-test-token'}}).then(response=>response.status)"), 403);
+  const totalRevenue = fixtures.data.monthlyRevenue.reduce((sum, item) => sum + item.revenue, 0);
+  assert.equal(await value('.ast-summary-card:nth-child(1) .ast-summary-value'), totalRevenue);
+  assert.equal(await value('.ast-summary-card:nth-child(2) .ast-summary-value'), fixtures.data.monthlyRevenue[11].revenue);
+  assert.equal(await value('.ast-summary-card:nth-child(3) .ast-summary-value'), 112);
+  assert.equal(await value('.ast-summary-card:nth-child(4) .ast-summary-value'), 56);
+  assert.equal(await evaluate("document.querySelector('.ast-period').textContent"), '12/2025 – 11/2026');
+  assert.equal(await evaluate("[...document.querySelectorAll('[data-top-product-id]')].map(item=>Number(item.dataset.topProductId)).join(',')"), fixtures.data.topProducts.map(item => item.productId).join(','));
+  assert.equal(await evaluate("document.querySelectorAll('.ast-status-list li').length"), 7);
+  assert.equal(await value('.ast-donut-center strong'), 112);
+  console.log('PASS statistics: access, navigation, exact 12-month revenue, top 5 ranking and all status counts');
+
+  await click('.ast-month-bar[data-month="2026-3"]');
+  await waitFor("document.querySelector('.ast-month-bar[data-month=\"2026-3\"]').getAttribute('aria-pressed') === 'true'");
+  assert.equal(await value('.ast-month-detail strong'), 0);
+  assert.equal(await evaluate("document.querySelector('.ast-month-bar[data-month=\"2026-3\"] .ast-bar-fill').style.height"), '0%');
+  await evaluate("document.querySelector('.ast-month-bar[data-month=\"2026-3\"]').focus()");
+  await pressKey('ArrowRight');
+  await waitFor("document.activeElement.dataset.month === '2026-4'");
+  assert.equal(await value('.ast-month-detail strong'), fixtures.data.monthlyRevenue[4].revenue);
+  await click('.ast-data-table summary');
+  assert.equal(await evaluate("document.querySelector('.ast-data-table').open"), true);
+  assert.equal(await evaluate("document.querySelectorAll('.ast-data-table tbody tr').length"), 12);
+  await click('.ast-data-table summary');
+  await click('.ast-status-list a[href*="trangThai=shipping"]');
+  await waitFor("new URL(location.href).searchParams.get('trangThai') === 'shipping' && document.querySelector('#admin-don-hang')");
+  await navigatePage(route, ready);
+  fixtures.data.monthlyRevenue[11].revenue += 1000000;
+  await click('.ast-reload');
+  await waitFor(ready);
+  assert.equal(await value('.ast-summary-card:nth-child(2) .ast-summary-value'), fixtures.data.monthlyRevenue[11].revenue);
+  console.log('PASS statistics: month interaction, keyboard access, data table, order filter links and fresh data reload');
+
+  fixtures.state.hold = true;
+  await click('.ast-reload');
+  await waitFor("document.querySelector('.ast-loading')");
+  assert.equal(await evaluate("[...document.querySelectorAll('.ast-summary-value')].every(item=>item.textContent==='—')"), true);
+  assert.equal(await evaluate("document.querySelector('.ast-reload').disabled"), true);
+  fixtures.release();
+  await waitFor(ready);
+  fixtures.state.status = 500;
+  await click('.ast-reload');
+  await waitFor("document.querySelector('.ast-error[role=alert]')");
+  assert.equal(await evaluate("document.querySelectorAll('.ast-month-bar').length"), 0);
+  fixtures.state.status = 200;
+  await click('.ast-error button');
+  await waitFor(ready);
+  fixtures.state.mode = 'malformed';
+  await click('.ast-reload');
+  await waitFor("document.querySelector('.ast-error[role=alert]')");
+  assert.equal(await evaluate("document.querySelector('.ast-error').textContent.includes('chưa hợp lệ')"), true);
+  fixtures.state.mode = 'data';
+  await click('.ast-error button');
+  await waitFor(ready);
+  console.log('PASS statistics: loading placeholders, backend errors/retry and malformed data rejection');
+
+  for (const width of [1366, 1024, 768, 390, 320]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+    await assertNoOverflow();
+    assert.equal(await evaluate("document.querySelectorAll('.ast-month-bar').length"), 12);
+    if ([1366, 390].includes(width)) await screenshot('admin-statistics-' + width);
+  }
+  fixtures.state.mode = 'empty';
+  await click('.ast-reload');
+  await waitFor("document.querySelector('.ast-empty-products')");
+  assert.equal(await evaluate("[...document.querySelectorAll('.ast-summary-value')].every(item=>Number(item.textContent.replace(/[^0-9]/g,''))===0)"), true);
+  assert.equal(await value('.ast-donut-center strong'), 0);
+  assert.equal(await evaluate("document.querySelector('.ast-donut').style.background.includes('NaN')"), false);
+  assert.equal(await evaluate("document.querySelectorAll('.ast-month-bar').length"), 12);
+  assert.equal(await evaluate("document.querySelector('.ast-zero-note').textContent.includes('Chưa có doanh thu')"), true);
+  await assertNoOverflow();
+  await screenshot('admin-statistics-empty');
+  fixtures.state.mode = 'data'; fixtures.state.status = 403;
+  await click('.ast-reload');
+  await waitFor("document.querySelector('.ast-error[role=alert]')");
+  assert.equal(await evaluate("document.querySelector('.ast-error').textContent.includes('Chỉ quản trị viên')"), true);
+  fixtures.state.status = 401;
+  await click('.ast-error button');
+  await waitFor("document.querySelector('#auth-email')");
+  assert.equal(await evaluate("sessionStorage.getItem('techstore.auth')"), null);
+  assert.ok(fixtures.state.requests.every(item => item.method === 'GET'));
+  console.log('PASS statistics: responsive 320/390/768/1024/1366px, honest empty states, permission denial and expired-session handling');
+}
