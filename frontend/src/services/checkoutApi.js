@@ -22,9 +22,22 @@ export function validateShipping(values) {
   return errors;
 }
 export async function getPaymentMethods(signal) {
-  const response = await fetch(`${apiBaseUrl}/payments/methods`, { signal });
-  if (!response.ok) throw new CheckoutApiError('Chưa tải được phương thức thanh toán.');
-  return response.json();
+  const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000);
+  let data;
+  try {
+    const response = await fetch(`${apiBaseUrl}/payments/methods`, { signal: requestSignal, cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error();
+    data = await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new CheckoutApiError('Chưa tải được phương thức thanh toán online. Bạn có thể thử lại hoặc chọn COD.');
+  }
+  if (typeof data?.vnpay !== 'boolean' || typeof data?.momo !== 'boolean'
+    || !Number.isFinite(data.minimumVnpayAmount) || data.minimumVnpayAmount < 1
+    || !Number.isFinite(data.minimumMomoAmount) || data.minimumMomoAmount < 1
+    || !Number.isFinite(data.maximumMomoAmount) || data.maximumMomoAmount < data.minimumMomoAmount)
+    throw new CheckoutApiError('Dữ liệu phương thức thanh toán chưa hợp lệ. Vui lòng thử lại.');
+  return data;
 }
 
 async function postCheckout(path, body, message, signal, token, timeout = 15000) {
@@ -50,18 +63,29 @@ async function postCheckout(path, body, message, signal, token, timeout = 15000)
 }
 
 export async function createPaymentUrl(token, orderId, signal, method = 'VNPAY') {
+  if (!['VNPAY', 'MOMO'].includes(method) || !Number.isSafeInteger(orderId) || orderId < 1)
+    throw new CheckoutApiError('Yêu cầu thanh toán chưa hợp lệ.');
   const momo = method === 'MOMO';
   const message = `Chưa thể mở trang thanh toán ${paymentGatewayLabel[method]}. Vui lòng thử lại.`;
   const data = await postCheckout(momo ? '/payments/momo/create-url' : '/payments/create-url',
     { orderId }, message, signal, token, momo ? 45000 : 15000);
   let url;
   try { url = new URL(data.url); } catch { throw new CheckoutApiError(message); }
-  if (url.protocol !== 'https:' || url.username || url.password) throw new CheckoutApiError(message);
+  const host = momo ? 'test-payment.momo.vn' : 'sandbox.vnpayment.vn';
+  if (url.protocol !== 'https:' || url.hostname !== host || url.port || url.username || url.password
+    || (!momo && url.pathname !== '/paymentv2/vpcpay.html')) throw new CheckoutApiError(message);
   return url.href;
 }
 
 export const refreshMomoPayment = (token, orderId, signal) => postCheckout('/payments/momo/status', { orderId },
   'Chưa thể kiểm tra giao dịch MoMo. Vui lòng thử lại.', signal, token, 45000);
+
+export function refreshPaymentStatus(token, orderId, method, signal) {
+  if (!['VNPAY', 'MOMO'].includes(method) || !Number.isSafeInteger(orderId) || orderId < 1)
+    throw new CheckoutApiError('Yêu cầu kiểm tra thanh toán chưa hợp lệ.');
+  return postCheckout(method === 'MOMO' ? '/payments/momo/status' : '/payments/vnpay/status', { orderId },
+    `Chưa thể kiểm tra giao dịch ${paymentGatewayLabel[method]}. Vui lòng thử lại.`, signal, token, 45000);
+}
 
 export async function placeOrder(token, shipping, expectedTotal, signal, { paymentMethod: selectedMethod, coupon } = {}) {
   const errors = validateShipping(shipping);

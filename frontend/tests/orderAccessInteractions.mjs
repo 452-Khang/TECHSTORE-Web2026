@@ -32,7 +32,6 @@ export async function runOrderAccessInteractions({ call, evaluate, navigatePage,
   await click('a.cart-checkout');
   await waitFor("document.querySelector('form.checkout-layout')");
   assert.equal(await evaluate("document.querySelector('.checkout-access')"), null);
-  await click('.co-add-payment-method');
   await waitFor("document.querySelector('input[value=VNPAY]:enabled')");
   await click('input[value=VNPAY]');
   assert.match(await evaluate("document.querySelector('.co-selected-payment').textContent"), /VNPAY/);
@@ -57,6 +56,7 @@ export async function runOrderAccessInteractions({ call, evaluate, navigatePage,
   await click('input[value=MOMO]');
   assert.match(await evaluate("document.querySelector('.checkout-layout [type=submit]').textContent"), /thanh toán MoMo/);
   await navigatePage('/don-hang-cua-toi/15?payment=momo', "document.querySelector('.my-order-card')?.textContent.includes('Chờ xác nhận thanh toán')");
+  await waitFor("document.querySelector('.order-payment-refresh')?.disabled === false");
   assert.equal(await evaluate("document.querySelector('.my-order-actions button').textContent"), 'Kiểm tra trạng thái thanh toán');
   await click('.my-order-actions button');
   await waitFor("document.querySelector('.my-order-actions')?.textContent.includes('Tiếp tục thanh toán MoMo')");

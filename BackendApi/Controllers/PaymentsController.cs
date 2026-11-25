@@ -8,10 +8,11 @@ namespace BackendApi.Controllers;
 
 [ApiController]
 [Route("api/payments")]
-public sealed class PaymentsController(PaymentService service, MomoPaymentService momo) : ControllerBase
+public sealed class PaymentsController(PaymentService service, MomoPaymentService momo, VnpayStatusService vnpayStatus) : ControllerBase
 {
     [AllowAnonymous]
     [HttpGet("methods")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult Methods() => Ok(new
     {
         vnpay = service.IsVnpayAvailable, minimumVnpayAmount = PaymentService.MinimumVnpayAmount,
@@ -37,6 +38,24 @@ public sealed class PaymentsController(PaymentService service, MomoPaymentServic
             "awaiting_confirmation" => Conflict(new { message = "Đang chờ VNPAY xác nhận giao dịch trước. Vui lòng kiểm tra lại sau." }),
             "unavailable" => StatusCode(503, new { message = "VNPAY hiện chưa khả dụng." }),
             _ => StatusCode(500, new { message = "Không thể tạo liên kết thanh toán." })
+        };
+    }
+
+    [Authorize(Roles = "customer,Customer")]
+    [HttpPost("vnpay/status")]
+    public async Task<IActionResult> RefreshVnpayStatus(CreatePaymentRequest request, CancellationToken ct)
+    {
+        if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
+        var error = await vnpayStatus.RefreshAsync(userId, request.OrderId,
+            HttpContext.Connection.LocalIpAddress?.ToString() ?? "127.0.0.1", ct);
+        return error switch
+        {
+            null => Ok(new { refreshed = true }),
+            "order_not_found" => NotFound(new { message = "Không tìm thấy đơn hàng của bạn." }),
+            "not_payable" => BadRequest(new { message = "Đơn hàng không thanh toán qua VNPAY." }),
+            "unavailable" => StatusCode(503, new { message = "VNPAY hiện chưa khả dụng." }),
+            "awaiting_confirmation" => Conflict(new { message = "Giao dịch vẫn đang chờ VNPAY xác nhận." }),
+            _ => StatusCode(502, new { message = "Chưa thể xác minh giao dịch VNPAY. Vui lòng kiểm tra lại sau." })
         };
     }
 
@@ -80,9 +99,7 @@ public sealed class PaymentsController(PaymentService service, MomoPaymentServic
     public async Task<IActionResult> VnpayReturn(CancellationToken cancellationToken)
     {
         var result = await service.HandleVnpayCallbackAsync(Request.Query, false, cancellationToken);
-        return LocalRedirect(result.OrderId is long orderId
-            ? $"/don-hang-cua-toi/{orderId}?payment=vnpay"
-            : "/don-hang-cua-toi");
+        return Redirect(service.GetStorefrontReturnUrl(result.OrderId));
     }
 
     [AllowAnonymous]

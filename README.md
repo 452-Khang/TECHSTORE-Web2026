@@ -78,9 +78,11 @@ Script SQL V2 nạp sẵn danh mục, 30 sản phẩm, tài khoản demo, giỏ 
 
 Trang `/dat-hang` cho phép áp dụng mã trong bảng `dbo.coupons`. Có thể thử `TECH10` với đơn từ 1.000.000 ₫ trong thời hạn của mã demo.
 
-Để bật VNPAY Sandbox, đặt `Vnpay__TmnCode` và `Vnpay__HashSecret` trong `.env` rồi khởi động lại backend. `Vnpay__ReturnUrl` mặc định trỏ tới `http://localhost:5173/api/payments/vnpay-return` qua proxy Vite. Nếu dùng địa chỉ frontend khác, đặt biến này theo địa chỉ đó. Đăng ký một URL truy cập được từ VNPAY trỏ tới `/api/payments/vnpay-ipn` để backend nhận xác nhận giao dịch. [Tài liệu VNPAY Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html)
+Để bật VNPAY Sandbox, đặt `Vnpay__TmnCode` và `Vnpay__HashSecret` trong `.env` rồi khởi động lại backend. `Vnpay__ReturnUrl` mặc định trỏ tới `http://localhost:5173/api/payments/vnpay-return` qua proxy Vite; `Vnpay__StorefrontUrl` là địa chỉ frontend, mặc định `http://localhost:5173`. Khi đổi địa chỉ frontend, cập nhật cả hai biến này. Đăng ký một URL truy cập được từ VNPAY trỏ tới `GET /api/payments/vnpay-ipn` để backend nhận xác nhận giao dịch. Backend chỉ chấp nhận cổng sandbox và có thể truy vấn lại bằng QueryDr khi IPN chưa đến. [Tài liệu VNPAY Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), [QueryDr](https://sandbox.vnpayment.vn/apis/docs/truy-van-hoan-tien/querydr%26refund.html).
 
 Để bật **MoMo Sandbox**, điền `Momo__PartnerCode`, `Momo__AccessKey` và `Momo__SecretKey` của merchant thử nghiệm vào `.env`. Đặt `Momo__IpnUrl` là địa chỉ HTTPS công khai chuyển tiếp đến `POST /api/payments/momo-ipn`. `Momo__StorefrontUrl` là địa chỉ frontend để mở chi tiết đơn sau thanh toán, mặc định `http://localhost:5173`. Khởi động lại backend rồi thử với tài khoản MoMo Test. Nếu giao dịch còn chờ xác nhận, khách có thể kiểm tra lại trong chi tiết đơn. [Tài liệu thanh toán MoMo Sandbox](https://developers.momo.vn/v3/vi/docs/payment/api/wallet/onetime/)
+
+Khi chưa có khóa merchant, các phương thức online bị vô hiệu hóa và COD vẫn dùng được. Chỉ IPN đã xác minh hoặc kết quả truy vấn từ backend mới cập nhật trạng thái thanh toán; tham số trên URL quay về không xác nhận đã trả tiền. Chi tiết luồng TM-10 và cách kiểm thử không cần khóa tại [tài liệu giỏ hàng và thanh toán](frontend/docs/cart-checkout.md#tm-10-thanh-toán-online-thử).
 
 ### 5.4. Lưu ý
 

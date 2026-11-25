@@ -17,6 +17,7 @@ import AdminProductsPage from './pages/AdminProductsPage.jsx';
 import AdminUsersPage from './pages/AdminUsersPage.jsx';
 import AdminReviewsPage from './pages/AdminReviewsPage.jsx';
 import AdminCouponsPage from './pages/AdminCouponsPage.jsx';
+import AdminStatisticsPage from './pages/AdminStatisticsPage.jsx';
 import MyOrdersPage from './pages/MyOrdersPage.jsx';
 import MyOrderDetailPage from './pages/MyOrderDetailPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="nguoi-dung" element={<AdminUsersPage />} />
             <Route path="danh-gia" element={<AdminReviewsPage />} />
             <Route path="phieu-giam-gia" element={<AdminCouponsPage />} />
+            <Route path="thong-ke" element={<AdminStatisticsPage />} />
           </Route>
         </Route>
         <Route element={<StoreLayout />}>

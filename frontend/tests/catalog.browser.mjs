@@ -9,6 +9,8 @@ import { visualResponse } from './visualFixtures.mjs';
 import { createAdminReviewFixtures } from './adminReviewsFixtures.mjs';
 import { createCheckoutFixtures } from './checkoutFixtures.mjs';
 import { createAdminCouponsFixtures } from './adminCouponsFixtures.mjs';
+import { createAdminStatisticsFixtures } from './adminStatisticsFixtures.mjs';
+import { createPaymentFixtures } from './paymentFixtures.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const visualOnly = process.argv.includes('--visual-only');
@@ -17,14 +19,17 @@ const adminReviewsOnly = process.argv.includes('--admin-reviews-only');
 const orderAccessOnly = process.argv.includes('--order-access-only');
 const checkoutOnly = process.argv.includes('--checkout-only');
 const adminCouponsOnly = process.argv.includes('--admin-coupons-only');
-const catalogOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || checkoutOnly || adminCouponsOnly || process.argv.includes('--catalog-only');
-const menuOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || checkoutOnly || adminCouponsOnly || process.argv.includes('--menu-only');
+const statisticsOnly = process.argv.includes('--statistics-only');
+const paymentsOnly = process.argv.includes('--payments-only');
+const catalogOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || checkoutOnly || adminCouponsOnly || statisticsOnly || paymentsOnly || process.argv.includes('--catalog-only');
+const menuOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || checkoutOnly || adminCouponsOnly || statisticsOnly || paymentsOnly || process.argv.includes('--menu-only');
 const distRoot = resolve(root, visualOnly && process.env.VISUAL_DIST_DIR ? process.env.VISUAL_DIST_DIR : 'dist');
 assert.ok(distRoot.startsWith(root + sep), 'Build under test must stay inside frontend');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const requests = [];
 const authRequests = [];
 let momoOrderStatus = 'pending';
+let momoRefreshRequests = 0;
 let failCategories = false;
 let failProducts = false;
 let failProductDetails = false;
@@ -59,12 +64,16 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const adminReviewFixtures = createAdminReviewFixtures(navigationProducts);
 const checkoutFixtures = createCheckoutFixtures(cartItems);
 const adminCouponsFixtures = createAdminCouponsFixtures();
+const statisticsFixtures = createAdminStatisticsFixtures();
+const paymentFixtures = createPaymentFixtures(cartItems);
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
     requests.push(url);
     if (checkoutOnly && await checkoutFixtures.handle(request, response, url)) return;
     if (adminCouponsOnly && await adminCouponsFixtures.handle(request, response, url)) return;
+    if (statisticsOnly && await statisticsFixtures.handle(request, response, url)) return;
+    if (paymentsOnly && await paymentFixtures.handle(request, response, url)) return;
     if (adminReviewsOnly && url.pathname.startsWith('/api/admin/reviews')) {
       await adminReviewFixtures.handle(request, response, url); return;
     }
@@ -82,7 +91,7 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (orderAccessOnly && url.pathname === '/api/payments/momo/status' && request.method === 'POST') {
-      momoOrderStatus = 'failed';
+      if (++momoRefreshRequests > 1) momoOrderStatus = 'failed';
       response.end(JSON.stringify({ refreshed: true }));
       return;
     }
@@ -337,9 +346,13 @@ try {
   socket = new WebSocket(targets.find((target) => target.type === 'page').webSocketDebuggerUrl);
   await new Promise((done, reject) => { socket.onopen = done; socket.onerror = reject; });
   let sequence = 0;
+  let gatewayRequestHandler = null;
   const pending = new Map();
   socket.onmessage = (event) => {
     const value = JSON.parse(event.data);
+    if (value.method === 'Fetch.requestPaused' && gatewayRequestHandler) {
+      Promise.resolve(gatewayRequestHandler(value.params)).catch(error => runtimeErrors.push({ text: error.message }));
+    }
     if (value.method === 'Runtime.exceptionThrown') runtimeErrors.push(value.params.exceptionDetails);
     if (!value.id) return;
     const item = pending.get(value.id);
@@ -443,7 +456,7 @@ try {
   if (checkoutOnly) {
     useNavigationProducts = true;
     const { runCheckoutInteractions } = await import('./checkoutInteractions.mjs');
-    await runCheckoutInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow,
+    await runCheckoutInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, screenshot,
       cartItems, product: navigationProducts[0], fixtures: checkoutFixtures });
     const { runCouponInteractions } = await import('./couponInteractions.mjs');
     await runCouponInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, pressKey, assertNoOverflow, screenshot,
@@ -454,6 +467,23 @@ try {
   if (adminCouponsOnly) {
     const { runAdminCouponInteractions } = await import('./adminCouponInteractions.mjs');
     await runAdminCouponInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, pressKey, assertNoOverflow, screenshot, fixtures: adminCouponsFixtures });
+    assert.deepEqual(runtimeErrors, []);
+  }
+
+  if (statisticsOnly) {
+    const { runAdminStatisticsInteractions } = await import('./adminStatisticsInteractions.mjs');
+    try {
+      await runAdminStatisticsInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow, screenshot, fixtures: statisticsFixtures });
+      assert.deepEqual(runtimeErrors, []);
+    } finally { statisticsFixtures.release(); }
+  }
+
+  if (paymentsOnly) {
+    useNavigationProducts = true;
+    const { runPaymentInteractions } = await import('./paymentInteractions.mjs');
+    await runPaymentInteractions({ call, evaluate, navigatePage, waitFor, click, assertNoOverflow, screenshot,
+      fixtures: paymentFixtures, cartItems, product: navigationProducts[0], origin,
+      setGatewayHandler: handler => { gatewayRequestHandler = handler; } });
     assert.deepEqual(runtimeErrors, []);
   }
 
