@@ -28,6 +28,17 @@ export async function runOrderAccessInteractions({ call, evaluate, navigatePage,
   }
 
   await setSession('customer');
+  await navigatePage('/gio-hang', "document.querySelector('.header-account summary')");
+  await click('.header-account summary');
+  const ordersLink = '.header-account[open] a[href="/don-hang-cua-toi"]';
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(ordersLink)})?.previousElementSibling?.getAttribute('href')`), '/ho-so');
+  await click(ordersLink);
+  await waitFor("location.pathname === '/don-hang-cua-toi' && document.querySelector('.my-orders-list a')");
+  assert.equal(await evaluate("document.querySelector('.header-account').open"), false);
+  await click('.my-orders-list a');
+  await waitFor("location.pathname === '/don-hang-cua-toi/15' && document.querySelector('.my-order-card h1')");
+  console.log('PASS account menu: order history below profile opens the selected order');
+
   await navigatePage('/gio-hang', "document.querySelector('a.cart-checkout')");
   await click('a.cart-checkout');
   await waitFor("document.querySelector('form.checkout-layout')");
