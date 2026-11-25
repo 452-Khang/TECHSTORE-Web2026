@@ -19,12 +19,11 @@ export async function runCheckoutInteractions({ call, evaluate, navigatePage, wa
       assert.deepEqual(await values(), { receiverName: fixtures.state.profile.fullName,
         receiverPhone: fixtures.state.profile.phone, shippingAddress: fixtures.state.profile.address });
       assert.equal(await evaluate("[...document.querySelectorAll('.checkout-fields input,.checkout-fields textarea')].every(input=>!input.readOnly&&!input.disabled)"), true);
-      assert.equal(await evaluate("document.querySelector('#checkout-coupon') !== null"), true);
-      assert.equal(await evaluate("document.querySelector('#checkout-coupon').nextElementSibling.disabled"), true);
-      assert.equal(await evaluate("document.querySelector('.co-coupon-block').innerText.includes('Đang phát triển')"), true);
-      if (width >= 1024) assert.equal(await evaluate("getComputedStyle(document.querySelector('.checkout-summary')).position"), 'fixed');
+      assert.equal(await evaluate("document.querySelector('.cart-coupon-trigger')?.disabled"), false);
+      assert.equal(await evaluate("document.querySelector('.cart-coupon-trigger').getAttribute('aria-haspopup')"), 'dialog');
+      if (width >= 1024) assert.equal(await evaluate("getComputedStyle(document.querySelector('.checkout-summary')).position"), 'absolute');
       if (width >= 1024) {
-        assert.equal(await evaluate("getComputedStyle(document.querySelector('.co-form-column')).position"), 'sticky');
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.co-form-column')).position"), 'static');
         assert.equal(await evaluate("document.querySelector('.co-form-column').getBoundingClientRect().top >= 0"), true);
       }
       assert.equal(await evaluate("getComputedStyle(document.querySelector('.checkout-items')).overflowY"), 'visible');

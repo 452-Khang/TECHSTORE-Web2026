@@ -10,6 +10,7 @@ const navigation = [
   { label: 'Đơn hàng', icon: 'orders', to: '/admin#admin-don-hang' },
   { label: 'Sản phẩm', icon: 'products', to: '/admin/san-pham' },
   { label: 'Đánh giá', icon: 'reviews', to: '/admin/danh-gia' },
+  { label: 'Phiếu giảm giá', icon: 'ticket', to: '/admin/phieu-giam-gia' },
   { label: 'Người dùng', icon: 'users', to: '/admin/nguoi-dung' },
   { label: 'Danh mục', icon: 'list', to: '/admin/danh-muc' },
   { label: 'Cài đặt', icon: 'settings' },

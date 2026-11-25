@@ -27,7 +27,8 @@ export async function placeOrder(token, shipping, expectedTotal, signal) {
       method: 'POST', signal: requestSignal,
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ receiverName: shipping.receiverName, receiverPhone: shipping.receiverPhone,
-        shippingAddress: shipping.shippingAddress, paymentMethod, expectedTotal }),
+        shippingAddress: shipping.shippingAddress, paymentMethod, expectedTotal,
+        ...(shipping.couponCode?.trim() ? { couponCode: shipping.couponCode.trim().toUpperCase() } : {}) }),
     });
     payload = await response.json().catch(error => { if (requestSignal.aborted) throw error; return null; });
   } catch (error) { if (signal?.aborted) throw error; throw uncertain(); }
@@ -43,11 +44,15 @@ export async function placeOrder(token, shipping, expectedTotal, signal) {
     throw new CheckoutApiError(payload?.message || Object.values(fields)[0] || 'Chưa thể đặt hàng. Vui lòng kiểm tra lại giỏ hàng.', response.status, fields);
   }
   const order = payload?.data ?? payload;
+  const discountAmount = order?.discountAmount ?? 0;
+  const subtotal = Array.isArray(order?.items) ? order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) : NaN;
   if (!order || !Number.isSafeInteger(order.id) || order.id < 1 || !Number.isFinite(order.totalAmount) || order.totalAmount < 0
     || !Array.isArray(order.items) || !order.items.length || order.paymentMethod !== paymentMethod
     || ['receiverName', 'receiverPhone', 'shippingAddress'].some(field => typeof order[field] !== 'string')
     || order.items.some(item => !Number.isSafeInteger(item.quantity) || item.quantity < 1 || !Number.isFinite(item.unitPrice) || item.unitPrice < 0)
-    || Math.abs(order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) - order.totalAmount) > .005) throw uncertain();
+    || !Number.isFinite(discountAmount) || discountAmount < 0 || discountAmount > subtotal
+    || (order.subtotal != null && (!Number.isFinite(order.subtotal) || Math.abs(order.subtotal - subtotal) > .005))
+    || Math.abs(subtotal - discountAmount - order.totalAmount) > .005) throw uncertain();
   cartChanged();
   return order;
 }

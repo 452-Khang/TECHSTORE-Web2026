@@ -7,6 +7,9 @@ import { useServerCart } from '../services/useServerCart.js';
 import { cartItemIssue, money } from '../services/cartPresentation.js';
 import { placeOrder, validateShipping } from '../services/checkoutApi.js';
 import CartProductImage from '../components/cart/CartProductImage.jsx';
+import CartCoupon, { CouponDiscountRow } from '../components/cart/CartCoupon.jsx';
+import { useCartCoupon } from '../services/useCartCoupon.js';
+import { saveCouponCode } from '../services/couponApi.js';
 import StoreIcon from '../components/StoreIcon.jsx';
 import CheckoutPaymentMethods, { CheckoutIcon } from '../components/checkout/CheckoutPaymentMethods.jsx';
 
@@ -21,7 +24,7 @@ function CheckoutContent({ session }) {
   const [profileError, setProfileError] = useState(false);
   const [profileAttempt, setProfileAttempt] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState('COD');
-  const [couponCode, setCouponCode] = useState('');
+  const coupon = useCartCoupon(session.token, server.cart, server.status === 'ready');
   const [fieldErrors, setFieldErrors] = useState({});
   const [failure, setFailure] = useState(null);
   const [pending, setPending] = useState(false);
@@ -61,7 +64,7 @@ function CheckoutContent({ session }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (lock.current || pending || order || failure || server.status !== 'ready' || unavailable || !server.cart.items.length) return;
+    if (lock.current || pending || order || failure || coupon.blocked || server.status !== 'ready' || unavailable || !server.cart.items.length) return;
     const values = { receiverName: shipping.receiverName.trim(), receiverPhone: shipping.receiverPhone.replace(/[\s().-]/g, ''), shippingAddress: shipping.shippingAddress.trim(), paymentMethod };
     const errors = validateShipping(values);
     setFieldErrors(errors);
@@ -71,8 +74,8 @@ function CheckoutContent({ session }) {
     const controller = new AbortController();
     request.current = controller;
     try {
-      const result = await placeOrder(session.token, values, server.cart.totalAmount, controller.signal);
-      if (!controller.signal.aborted) setOrder(result);
+      const result = await placeOrder(session.token, { ...values, couponCode: coupon.applied?.code }, coupon.totalAmount, controller.signal);
+      if (!controller.signal.aborted) { saveCouponCode(''); setOrder(result); }
     } catch (error) {
       if (!controller.signal.aborted) { setFieldErrors(error.fieldErrors ?? {}); setFailure(error); }
     } finally { if (!controller.signal.aborted) setPending(false); lock.current = false; }
@@ -440,25 +443,7 @@ checkout-item-total
   override:[.co-page_.checkout-items_&]:[font-variant-numeric:tabular-nums] override:max-767:[.co-page_.checkout-items_&]:max-w-[96px]
   override:max-767:[.co-page_.checkout-items_&]:text-[length:12px]
 `}>{money(item.unitPrice * item.quantity)}</span></li>)}</ul>
-        <div className="co-coupon-block override:[.co-page_&]:mb-[20px] override:[.co-page_&]:[border:1px_solid_var(--co-border)]
-          override:[.co-page_&]:[border-radius:8px] override:[.co-page_&]:[padding:12px] override:[.co-page_&]:[background:var(--co-surface)]">
-          <div className="override:[.co-page_&]:mb-[8px] override:[.co-page_&]:flex override:[.co-page_&]:items-center override:[.co-page_&]:justify-between override:[.co-page_&]:gap-[8px]">
-            <label htmlFor="checkout-coupon" className="override:[.co-page_&]:text-[length:13px] override:[.co-page_&]:text-[color:var(--co-ink)] override:[.co-page_&]:[font-weight:600]">Mã giảm giá</label>
-            <span className="override:[.co-page_&]:text-[length:10px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[border-radius:999px] override:[.co-page_&]:[border:1px_solid_var(--co-border)] override:[.co-page_&]:[padding:2px_7px]">Đang phát triển</span>
-          </div>
-          <div className="override:[.co-page_&]:grid override:[.co-page_&]:grid-cols-[minmax(0,_1fr)_84px] override:[.co-page_&]:gap-[8px]">
-            <input id="checkout-coupon" value={couponCode} onChange={(event) => setCouponCode(event.target.value)}
-              maxLength={40} placeholder="Nhập mã giảm giá" disabled={pending}
-              className="override:[.co-page_&]:min-h-[42px] override:[.co-page_&]:min-w-0 override:[.co-page_&]:[border:1px_solid_var(--co-border)]
-                override:[.co-page_&]:[border-radius:8px] override:[.co-page_&]:[background:var(--co-card)] override:[.co-page_&]:[padding:8px_10px]
-                override:[.co-page_&]:text-[length:13px] override:[.co-page_&]:text-[color:var(--co-ink)]" />
-            <button type="button" disabled title="Chức năng mã giảm giá đang phát triển"
-              className="override:[.co-page_&]:min-h-[42px] override:[.co-page_&]:[border:1px_solid_var(--co-border)]
-                override:[.co-page_&]:[border-radius:8px] override:[.co-page_&]:[background:var(--co-surface)]
-                override:[.co-page_&]:text-[length:12px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[font-weight:600]
-                override:[.co-page_&]:disabled:cursor-not-allowed">Áp dụng</button>
-          </div>
-        </div>
+        <CartCoupon coupon={coupon} subtotal={server.cart.totalAmount} disabled={pending} />
         <div className={`
 cart-summary-row cart-subtotal
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:13px]
@@ -490,6 +475,7 @@ cart-summary-row cart-shipping
   override:[.co-page_&_strong]:[font-family:Arial,_sans-serif] override:[.co-page_&_strong]:[overflow-wrap:anywhere]
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:[font-weight:600] override:[.co-page_&_strong]:text-[color:var(--co-green)]
 `}><span>Phí vận chuyển</span><strong>Miễn phí</strong></div>
+        <CouponDiscountRow coupon={coupon} />
         <div className="co-total-region" aria-live="polite"><div className={`
 cart-summary-row cart-total
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:14px]
@@ -511,7 +497,7 @@ cart-summary-row cart-total
   override:[.co-page_&_strong]:[font-family:Arial,_sans-serif] override:[.co-page_&_strong]:[overflow-wrap:anywhere]
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:text-[length:24px] override:[.co-page_&_strong]:text-[color:var(--co-red)]
   override:[.co-page_&_strong]:[line-height:32px] override:[.co-page_&_strong]:[font-weight:700]
-`}><span>Tổng thanh toán</span><strong>{money(server.cart.totalAmount)}</strong></div><p className="co-selected-payment override:[.co-page_&]:mt-[8px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]">
+`}><span>Tổng thanh toán</span><strong>{money(coupon.totalAmount)}</strong></div><p className="co-selected-payment override:[.co-page_&]:mt-[8px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]">
           {paymentMethod === 'MOMO' ? 'Ví MoMo' : paymentMethod === 'VNPAY' ? 'VNPAY-QR' : 'Thanh toán khi nhận hàng (COD)'}
         </p></div>
         {failure && <div className={`
@@ -576,7 +562,7 @@ primary-button cart-checkout
   override:[.product-actions_&]:[padding:10px_16px_10px_16px] override:[.product-actions_&]:[border-radius:7px] override:[.admin-users-search_&]:min-h-[40px]
   override:[.admin-users-search_&]:text-[length:13px] override:[.admin-users-search_&]:[padding:8px_16px_8px_16px] override:max-767:[.admin-users-search_&]:min-h-[44px]
   override:[.profile-card_&]:self-start
-`} type="submit" aria-busy={pending} disabled={pending || unavailable || Boolean(failure)}>{pending ? 'Đang xử lý...' : 'Xác nhận đặt hàng'}</button>
+`} type="submit" aria-busy={pending} disabled={pending || unavailable || coupon.blocked || Boolean(failure)}>{pending ? 'Đang xử lý...' : 'Xác nhận đặt hàng'}</button>
         <p className={`
 cart-summary-note
   component:mt-[12px] component:text-[length:11px] component:text-[color:var(--color-muted)] component:[line-height:18px] override:[.cart-view_&]:mt-[16px]
