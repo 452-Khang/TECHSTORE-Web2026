@@ -79,6 +79,16 @@ Nếu không truyền `imagePath` hoặc truyền NULL, ảnh hiện có đượ
 
 Form quản trị tải ảnh cùng lúc với sản phẩm qua `POST /api/admin/products/with-images` hoặc `PUT /api/admin/products/{id}/with-images`.
 Các request multipart gửi dữ liệu sản phẩm dạng JSON trong trường `product`, một tệp `thumbnail` tùy chọn và mỗi ảnh phụ mới trong một trường `gallery`.
+
+### Nhập bộ ảnh phụ từ repository
+
+Chạy từ thư mục gốc sau khi đã tạo cơ sở dữ liệu TechStore V2.
+
+```powershell
+.\docs\database\import-product-gallery.ps1
+```
+
+Script dùng LocalDB mặc định. Truyền `-ServerInstance` và `-Database` nếu dùng instance hoặc tên DB khác với Windows Authentication. Script kiểm tra các tệp ảnh theo SHA-256, thay bộ ảnh phụ của các sản phẩm khớp SKU và tên, rồi in số sản phẩm đã cập nhật hoặc bị bỏ qua. Ảnh đại diện lưu riêng trong `products.thumbnail_url`. [Danh sách ảnh và nguồn](../assets/product-gallery-sources.json)
 Khi sửa bộ ảnh, `product.imagesUrl` chứa các ảnh cũ được giữ lại theo thứ tự hiện có. Ảnh mới nối tiếp danh sách này, tối đa 3 ảnh phụ. Mỗi tệp tải lên dùng JPG hoặc PNG, tối đa 2 MB.
 
 Backend vẫn nhận các tên trường từ form quản trị hiện tại: `title → name`, `author → brand`,
