@@ -31,6 +31,7 @@ builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<IMyOrderService, MyOrderService>();
 builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<AdminReviewService>();
 builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<AdminUserService>();
 builder.Services.AddScoped<CouponService>();

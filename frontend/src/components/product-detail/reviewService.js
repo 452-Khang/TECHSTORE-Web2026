@@ -4,21 +4,21 @@ const invalidResponse = 'Dữ liệu đánh giá chưa đúng định dạng. Vu
 export const cleanReviewText = (value) => value.replace(/\r\n?/g, '\n').trim()
   .replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n');
 
-async function request(path, { signal, token, body } = {}) {
+async function request(path, { signal, token, body, method = body ? 'POST' : 'GET' } = {}) {
   const requestSignal = signal
     ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000);
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
-      method: body ? 'POST' : 'GET',
+      method,
       headers: { Accept: 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: requestSignal, cache: 'no-store',
     });
-    const data = await response.json();
+    const data = response.status === 204 ? null : await response.json();
     if (!response.ok) throw new Error(response.status === 401
-      ? 'Vui lòng đăng nhập lại để gửi đánh giá.'
+      ? 'Vui lòng đăng nhập lại để thao tác với đánh giá.'
       : response.status < 500 && data?.message ? data.message : 'Chưa thể tải hoặc lưu đánh giá. Vui lòng thử lại.');
     return data;
   } catch (error) {
@@ -63,17 +63,21 @@ export async function loadReviews(productId, { signal } = {}) {
 }
 
 export async function loadReviewEligibility(productId, token, { signal } = {}) {
-  if (!token) return { submitted: false, orderItemId: null };
-  const [mine, orders] = await Promise.all([
-    request('/reviews/mine', { token, signal }), request('/my-orders', { token, signal }),
-  ]);
-  if (!Array.isArray(mine) || !Array.isArray(orders?.data)) throw new Error(invalidResponse);
-  const submitted = mine.some((review) => String(review.productId) === String(productId));
+  if (!token) return { submitted: false, orderItemId: null, ownedReviewIds: [] };
+  const mine = await request('/reviews/mine', { token, signal });
+  if (!Array.isArray(mine)) throw new Error(invalidResponse);
+  const ownReviews = mine.filter((review) => String(review.productId) === String(productId)).map(normalizeReview);
+  const submitted = ownReviews.length > 0;
+  // Existing authors can manage their reviews without loading purchase eligibility again.
+  if (submitted) return { submitted: true, orderItemId: null, ownedReviewIds: ownReviews.map((review) => review.id) };
+  const orders = await request('/my-orders', { token, signal });
+  if (!Array.isArray(orders?.data)) throw new Error(invalidResponse);
   const orderItem = orders.data
     .filter((order) => ['completed', 'Hoàn thành', 'Hoàn tất'].includes(order.status))
     .flatMap((order) => order.items ?? [])
     .find((item) => String(item.productId) === String(productId) && Number.isSafeInteger(item.orderItemId) && item.orderItemId > 0);
-  return { submitted, orderItemId: submitted ? null : orderItem?.orderItemId ?? null };
+  return { submitted, orderItemId: submitted ? null : orderItem?.orderItemId ?? null,
+    ownedReviewIds: ownReviews.map((review) => review.id) };
 }
 
 export async function submitReview(productId, draft, { token, orderItemId, signal } = {}) {
@@ -85,4 +89,21 @@ export async function submitReview(productId, draft, { token, orderItemId, signa
     body: { orderItemId, rating: draft.rating, comment: cleanReviewText(draft.content) || null } });
   if (String(data.productId) !== String(productId)) throw new Error(invalidResponse);
   return normalizeReview(data);
+}
+
+export async function updateReview(productId, reviewId, draft, { token, signal } = {}) {
+  if (!token) throw new Error('Vui lòng đăng nhập để sửa đánh giá.');
+  if (!/^[1-9]\d*$/.test(String(reviewId))) throw new Error('Đánh giá không hợp lệ.');
+  if (!Number.isInteger(draft.rating) || draft.rating < 1 || draft.rating > 5)
+    throw new Error('Vui lòng chọn số sao từ 1 đến 5.');
+  const data = await request(`/reviews/${encodeURIComponent(reviewId)}`, { token, signal, method: 'PUT',
+    body: { rating: draft.rating, comment: cleanReviewText(draft.content) || null } });
+  if (String(data.productId) !== String(productId) || String(data.id) !== String(reviewId)) throw new Error(invalidResponse);
+  return normalizeReview(data);
+}
+
+export async function deleteReview(reviewId, { token, signal } = {}) {
+  if (!token) throw new Error('Vui lòng đăng nhập để xóa đánh giá.');
+  if (!/^[1-9]\d*$/.test(String(reviewId))) throw new Error('Đánh giá không hợp lệ.');
+  await request(`/reviews/${encodeURIComponent(reviewId)}`, { token, signal, method: 'DELETE' });
 }

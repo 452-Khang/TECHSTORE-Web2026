@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import StoreIcon from '../StoreIcon.jsx';
 
 export default function ProductGallery({ product }) {
@@ -6,12 +6,25 @@ export default function ProductGallery({ product }) {
     .map((image) => image?.trim()).filter((image) => Boolean(image)))];
   const [selected, setSelected] = useState(0);
   const [failedImages, setFailedImages] = useState([]);
-  const image = images[selected] ?? '';
+  const panelId = useId();
+  const selectedIndex = selected % Math.max(images.length, 1);
+  const image = images[selectedIndex] ?? '';
   const failed = failedImages.includes(image);
 
+  function changeImage(direction) {
+    setSelected((current) => (current + direction + images.length) % images.length);
+  }
+
   return (
-    <div className="pd-gallery component:[.product-detail-page_&]:min-w-0 component:max-860:[.product-detail-page_&]:w-[min(100%,_620px)] component:max-860:[.product-detail-page_&]:[justify-self:center]">
-    <figure className={`
+    <div className="pd-gallery component:[.product-detail-page_&]:min-w-0 component:max-860:[.product-detail-page_&]:w-[min(100%,_620px)] component:max-860:[.product-detail-page_&]:[justify-self:center]"
+      role="group" aria-label={`Thư viện ảnh ${product.name}`}
+      onKeyDown={(event) => {
+        if (images.length > 1 && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+          event.preventDefault();
+          changeImage(event.key === 'ArrowLeft' ? -1 : 1);
+        }
+      }}>
+    <figure id={panelId} className={`
 detail-image-panel
   component:[.product-detail-page_&]:relative component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:[aspect-ratio:1]
   component:[.product-detail-page_&]:min-w-0 component:[.product-detail-page_&]:place-items-center component:[.product-detail-page_&]:[overflow:hidden]
@@ -46,6 +59,19 @@ detail-image-placeholder
           <span>Ảnh sản phẩm không khả dụng</span>
         </div>
       )}
+      {images.length > 1 && [-1, 1].map((direction) => (
+        <button key={direction} type="button"
+          className={`pd-gallery-arrow ${direction === -1 ? 'pd-gallery-prev component:left-[12px]' : 'pd-gallery-next component:right-[12px]'}
+            component:absolute component:top-1/2 component:z-[1] component:-translate-y-1/2 component:grid component:h-[44px] component:w-[44px]
+            component:place-items-center component:rounded-full component:border component:border-[color:var(--pd-border)] component:bg-[color:var(--pd-card)]
+            component:text-[color:var(--pd-ink)] component:shadow-sm component:hover:border-[color:var(--pd-brand)] component:hover:text-[color:var(--pd-brand)]`}
+          aria-label={direction === -1 ? 'Ảnh trước' : 'Ảnh tiếp theo'} aria-controls={panelId}
+          onClick={() => changeImage(direction)}>
+          <span className={direction === -1 ? 'component:block component:rotate-180' : 'component:block'}>
+            <StoreIcon name="arrow" size={22} />
+          </span>
+        </button>
+      ))}
     </figure>
     {images.length > 1 && <div className={`
 pd-thumbnails
@@ -59,7 +85,7 @@ pd-thumbnails
   component:[.product-detail-page_&_img]:w-full component:[.product-detail-page_&_img]:object-contain
 `} role="group" aria-label="Chọn ảnh sản phẩm">
       {images.map((src, index) => <button type="button" key={src}
-        aria-label={`Xem ảnh ${index + 1} của ${product.name}`} aria-pressed={selected === index}
+        aria-label={`Xem ảnh ${index + 1} của ${product.name}`} aria-pressed={selectedIndex === index}
         onClick={() => setSelected(index)}>
         {failedImages.includes(src) ? <StoreIcon name="products" size={24} />
           : <img src={src} alt={`Góc nhìn ${index + 1}`} loading="lazy"
@@ -70,7 +96,7 @@ pd-thumbnails
 pd-gallery-caption
   component:[.product-detail-page_&]:mt-[16px] component:[.product-detail-page_&]:text-center component:[.product-detail-page_&]:text-[length:12px]
   component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&_span]:pl-[8px] component:[.product-detail-page_&_span]:pr-[8px]
-`}>Hình ảnh sản phẩm <span aria-hidden="true">·</span> TECHSTORE</p>
+`} aria-live="polite" aria-atomic="true">{images.length > 1 ? `Ảnh ${selectedIndex + 1} / ${images.length}` : 'Hình ảnh sản phẩm'} <span aria-hidden="true">·</span> TECHSTORE</p>
     </div>
   );
 }

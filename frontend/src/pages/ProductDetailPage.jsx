@@ -196,9 +196,9 @@ detail-image-panel detail-skeleton-image
 `} />
         <div className={`
 detail-summary detail-skeleton-summary
-  component:[.product-detail-page_&]:sticky component:[.product-detail-page_&]:top-[96px] component:[.product-detail-page_&]:[grid-column:2]
-  component:[.product-detail-page_&]:[grid-row:1_/_span_2] component:[.product-detail-page_&]:max-h-[calc(100dvh_-_112px)] component:[.product-detail-page_&]:min-w-0
-  component:[.product-detail-page_&]:[scrollbar-width:thin] component:[.product-detail-page_&]:[overflow-y:auto] component:[.product-detail-page_&]:[box-shadow:none]
+  component:[.product-detail-page_&]:static component:[.product-detail-page_&]:[grid-column:2]
+  component:[.product-detail-page_&]:[grid-row:1] component:[.product-detail-page_&]:max-h-none component:[.product-detail-page_&]:min-w-0
+  component:[.product-detail-page_&]:[overflow:visible] component:[.product-detail-page_&]:[box-shadow:none]
   component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:flex-col component:[.product-detail-page_&]:[padding:clamp(20px,_2.4vw,_30px)]
   component:[.product-detail-page_&]:[border-radius:12px] component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)]
   component:[.product-detail-page_&]:[gap:16px] component:[.product-detail-page_&]:[background:var(--pd-card)]
@@ -399,12 +399,12 @@ detail-layout
           onBuyNow={() => { void purchase('buy'); }}
           onViewCart={() => navigate(paths.cart)}
         />
-        <div className="pd-details-content component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:min-w-0 component:[.product-detail-page_&]:[gap:24px]">
-          <ProductSpecifications specifications={product.specifications} />
-          <ProductDescription description={product.description} />
-        </div>
       </div>
 
+      <div className="pd-details-content component:grid component:min-w-0 component:grid-cols-[minmax(0,_1fr)_minmax(0,_1fr)] component:items-start component:gap-[24px] component:max-767:grid-cols-[minmax(0,_1fr)] component:empty:hidden component:[&>section:only-child]:col-span-full">
+        <ProductSpecifications specifications={product.specifications} />
+        <ProductDescription description={product.description} />
+      </div>
       <ProductReviews model={reviews} productName={product.name} />
       <ProductRelated categoryId={categoryId} productId={product.id} />
       <aside className={`

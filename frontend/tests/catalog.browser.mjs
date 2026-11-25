@@ -6,11 +6,14 @@ import { access, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promise
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { visualResponse } from './visualFixtures.mjs';
+import { createAdminReviewFixtures } from './adminReviewsFixtures.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const visualOnly = process.argv.includes('--visual-only');
-const catalogOnly = visualOnly || process.argv.includes('--catalog-only');
-const menuOnly = visualOnly || process.argv.includes('--menu-only');
+const detailOnly = process.argv.includes('--detail-only');
+const adminReviewsOnly = process.argv.includes('--admin-reviews-only');
+const catalogOnly = visualOnly || detailOnly || adminReviewsOnly || process.argv.includes('--catalog-only');
+const menuOnly = visualOnly || detailOnly || adminReviewsOnly || process.argv.includes('--menu-only');
 const distRoot = resolve(root, visualOnly && process.env.VISUAL_DIST_DIR ? process.env.VISUAL_DIST_DIR : 'dist');
 assert.ok(distRoot.startsWith(root + sep), 'Build under test must stay inside frontend');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -20,6 +23,9 @@ let failCategories = false;
 let failProducts = false;
 let failProductDetails = false;
 let delayProductDetails = false;
+let extendedProductDetail = false;
+let productReviewFixtures = null;
+const reviewMutationState = { ownedIds: [], fail: false, delay: false, requests: [] };
 let failBrands = false;
 let useNavigationProducts = false;
 let failLogout = false;
@@ -44,10 +50,14 @@ const navigationProducts = [
 ].map((product) => ({ ...product, imageUrl: fixtureImages[({ 42: 'laptop', 7: 'headphones', 20: 'mouse', 30: 'storage', 11: 'phone' })[product.categoryId]] }));
 const products = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, slug: `tai-nghe-${i + 1}`, name: `Tai nghe ${i + 1}`, brand: i % 2 ? 'JBL' : 'Sony', price: (i + 1) * 100000, categoryId: 7, imageUrl: '/missing-image.png' }));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const adminReviewFixtures = createAdminReviewFixtures(navigationProducts);
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
     requests.push(url);
+    if (adminReviewsOnly && url.pathname.startsWith('/api/admin/reviews')) {
+      await adminReviewFixtures.handle(request, response, url); return;
+    }
     response.setHeader('Content-Type', 'application/json');
     if (visualOnly) {
       const fixture = visualResponse(url.pathname, { categories, products: navigationProducts, image: fixtureImages.laptop });
@@ -131,6 +141,50 @@ const server = createServer(async (request, response) => {
       response.writeHead(failBrands ? 500 : 200).end(JSON.stringify(failBrands ? { message: 'Test brands error' } : ['Sony', 'JBL']));
       return;
     }
+    if (productReviewFixtures !== null && (url.pathname === '/api/reviews/mine' || url.pathname === '/api/my-orders')) {
+      if (request.headers.authorization !== 'Bearer customer-test-token') {
+        response.writeHead(401).end(JSON.stringify({ message: 'Vui lòng đăng nhập.' }));
+        return;
+      }
+      response.end(JSON.stringify(url.pathname.endsWith('/mine')
+        ? productReviewFixtures.filter((review) => reviewMutationState.ownedIds.includes(review.id)).map((review) => ({ ...review, productId: 101 }))
+        : { data: [{ id: 1, status: 'completed', items: [{ productId: 101, orderItemId: 100 }] }] }));
+      return;
+    }
+    const reviewMutationMatch = url.pathname.match(/^\/api\/reviews\/(\d+)$/);
+    if (productReviewFixtures !== null && reviewMutationMatch && ['PUT', 'DELETE'].includes(request.method)) {
+      let body = '';
+      for await (const chunk of request) body += chunk;
+      const payload = body ? JSON.parse(body) : null;
+      const reviewId = Number(reviewMutationMatch[1]);
+      reviewMutationState.requests.push({ method: request.method, id: reviewId, payload });
+      if (reviewMutationState.delay) await pause(400);
+      if (request.headers.authorization !== 'Bearer customer-test-token' || !reviewMutationState.ownedIds.includes(reviewId)) {
+        response.writeHead(404).end(JSON.stringify({ message: 'Không tìm thấy đánh giá của bạn.' }));
+        return;
+      }
+      if (reviewMutationState.fail) {
+        response.writeHead(500).end(JSON.stringify({ message: 'Chưa thể lưu đánh giá. Vui lòng thử lại.' }));
+        return;
+      }
+      if (request.method === 'DELETE') {
+        productReviewFixtures = productReviewFixtures.filter((review) => review.id !== reviewId);
+        response.writeHead(204).end();
+      } else {
+        const review = productReviewFixtures.find((item) => item.id === reviewId);
+        Object.assign(review, { rating: payload.rating, comment: payload.comment, updatedAt: new Date().toISOString() });
+        response.end(JSON.stringify({ ...review, productId: 101 }));
+      }
+      return;
+    }
+    const reviewsMatch = url.pathname.match(/^\/api\/products\/(\d+)\/reviews$/);
+    if (reviewsMatch && productReviewFixtures !== null) {
+      const items = productReviewFixtures.map((review) => ({ ...review, productId: Number(reviewsMatch[1]) }));
+      response.end(JSON.stringify({ items, totalCount: items.length,
+        averageRating: items.length ? items.reduce((sum, review) => sum + review.rating, 0) / items.length : null,
+        page: 1, pageSize: 50 }));
+      return;
+    }
     if (url.pathname.startsWith('/api/products/slug/')) {
       if (failProductDetails) {
         response.writeHead(500).end(JSON.stringify({ message: 'Test product detail error' }));
@@ -154,12 +208,15 @@ const server = createServer(async (request, response) => {
         originalPrice: isFeaturedDetail ? 19990000 : null,
         stockQuantity: String(source.id) === '102' ? 0 : 8,
         imagePath: String(source.id) === '102' ? '' : source.imageUrl,
+        images: isFeaturedDetail && extendedProductDetail
+          ? [fixtureImages.laptop, fixtureImages.phone, fixtureImages.mouse, '/missing-gallery-image.png'] : [],
         categoryId: source.categoryId,
         categorySlug: category?.slug,
         categoryName: category?.name,
         brand: source.brand ?? 'ASUS',
         description: isFeaturedDetail
           ? '<p>Mô tả lấy từ backend với <strong>nội dung giàu định dạng</strong>.</p><script>window.__productDetailXss = true</script><img src="/extra-product-image.jpg" alt="Ảnh phụ">'
+            + (extendedProductDetail ? '<p>Nội dung chi tiết về thiết kế, hiệu năng và trải nghiệm sử dụng sản phẩm.</p>'.repeat(24) : '')
           : null,
         specifications: isFeaturedDetail
           ? { 'Màn hình': '15.6 inch', RAM: '16GB', Chip: 'Intel Core Ultra' }
@@ -318,6 +375,36 @@ try {
     useNavigationProducts = true;
     const { runVisualComparison } = await import('./visualComparison.mjs');
     await runVisualComparison({ root, call, evaluate, navigatePage, waitFor, click, setInput, pause, cartItems, navigationProducts, runtimeErrors });
+  }
+
+  if (detailOnly) {
+    useNavigationProducts = true;
+    const { runProductDetailInteractions } = await import('./productDetailInteractions.mjs');
+    try {
+      await runProductDetailInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow, screenshot,
+        setExtendedDetail: (enabled) => { extendedProductDetail = enabled; } });
+      const { runProductReviewInteractions } = await import('./productReviewInteractions.mjs');
+      await runProductReviewInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow,
+        setReviewFixtures: (reviews) => { productReviewFixtures = reviews; } });
+      const { runReviewMutationInteractions } = await import('./reviewMutationInteractions.mjs');
+      await runReviewMutationInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow,
+        reviewMutationState, setReviewFixtures: (reviews) => { productReviewFixtures = reviews; } });
+      assert.deepEqual(runtimeErrors, []);
+    } finally {
+      extendedProductDetail = false;
+      productReviewFixtures = null;
+      reviewMutationState.ownedIds = [];
+      reviewMutationState.fail = false;
+      reviewMutationState.delay = false;
+      reviewMutationState.requests = [];
+    }
+  }
+
+  if (adminReviewsOnly) {
+    useNavigationProducts = true;
+    const { runAdminReviewInteractions } = await import('./adminReviewInteractions.mjs');
+    await runAdminReviewInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, pressKey, assertNoOverflow, fixtures: adminReviewFixtures, screenshot });
+    assert.deepEqual(runtimeErrors, []);
   }
 
   if (!menuOnly) {
