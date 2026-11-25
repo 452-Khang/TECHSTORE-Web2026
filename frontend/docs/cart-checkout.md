@@ -1,4 +1,4 @@
-# Giỏ hàng và đặt hàng COD
+# Giỏ hàng và đặt hàng
 
 ## Luồng sử dụng
 
@@ -6,19 +6,20 @@
 2. Thêm vào giỏ, hoặc bấm Mua ngay để thêm sản phẩm và mở `/dat-hang`.
 3. Tại `/gio-hang`, sửa số lượng trong giới hạn tồn kho/tối đa 99 hoặc xóa sản phẩm. Ảnh, tên, giá khuyến mãi và số lượng đều lấy từ API. Badge header chỉ đếm giỏ hàng thật.
 4. Bấm Mã giảm hoặc mũi tên để mở hộp thoại, nhập mã, bấm Áp dụng rồi Xác nhận. Có thể bỏ mã hoặc đổi mã trong giỏ hàng và trang đặt hàng.
-5. Bấm Tiến hành đặt hàng, nhập họ tên, số di động Việt Nam và địa chỉ đầy đủ. Chọn phương thức thanh toán và xác nhận. Mã đã chọn được kiểm tra lại khi mở trang đặt hàng.
-6. Khi thành công, trang hiển thị mã đơn, số tiền phải trả khi nhận hàng và liên kết chi tiết đơn. Backend trừ kho, lưu đơn/chi tiết và xóa giỏ trong transaction. Mã đã chọn được xóa khỏi phiên. Có thể xem lại đơn trong Đơn hàng của tôi sau khi tải lại.
+5. Bấm Tiến hành đặt hàng, kiểm tra thông tin nhận hàng và chọn COD, VNPAY hoặc MoMo khi cổng thanh toán khả dụng. Mã đã chọn được kiểm tra lại khi mở trang đặt hàng.
+6. Khi tạo đơn thành công, backend trừ kho, lưu đơn và xóa giỏ trong cùng transaction, sau đó giao diện xóa mã khỏi phiên. Với COD, trang hiển thị số tiền phải trả khi nhận hàng. Với thanh toán online, trang mở cổng thanh toán và khách có thể kiểm tra trạng thái trong chi tiết đơn.
 
 Checkout áp dụng cho toàn bộ giỏ hàng. Người chưa đăng nhập có liên kết đăng nhập và quay về đúng trang sau khi đăng nhập thành công. Phiên hết hạn được xóa an toàn; không hiển thị dữ liệu giỏ của phiên cũ.
+
+Sau khi nhận tiền COD, quản trị viên mở chi tiết đơn đang giao, đã giao hoặc đã hoàn thành và bấm **Xác nhận đã thu tiền COD**. Chi tiết đơn của khách và của quản trị viên hiển thị **Đã thanh toán** sau xác nhận.
 
 ## Tổng tiền và kiểm tra dữ liệu
 
 - Tổng tiền lấy từ `GET /api/cart`; giá mỗi sản phẩm dùng `SalePrice ?? Price`. Phí vận chuyển hiện bằng 0 theo luồng hiện có.
-- Bỏ mã TECH100 và phần tổng tiền demo khỏi giao diện thật. Không gửi giá sản phẩm hay mức giảm tùy ý từ client để server tính đơn.
 - `POST /api/coupons/check` nhận `{ code, subtotal }` và trả `{ code, discountAmount, totalAmount }`. Giao diện dùng số tiền giảm từ server, chỉ lưu mã trong phiên và kiểm tra lại khi giỏ thay đổi hoặc tải lại trang. Lỗi kết nối có nút thử lại/bỏ mã; mã không còn hợp lệ được gỡ kèm thông báo.
 - Thông tin nhận hàng: tên 2–100 ký tự, số di động Việt Nam 10 số hoặc +84, địa chỉ 10–255 ký tự; kiểm tra cả frontend và backend.
 - Sản phẩm hết hàng/ngừng bán hoặc số lượng vượt tồn kho/99 không thể chuyển sang đặt hàng; vẫn có thể xóa khỏi giỏ.
-- POST đặt hàng gửi thêm `couponCode` khi có mã và `expectedTotal` là tổng thanh toán sau giảm: server kiểm tra điều kiện mã, tính lại giảm giá từ giá hiện tại sau khi khóa/cập nhật kho và đối chiếu tổng sau giảm. Nếu báo giá đổi, rollback toàn bộ và yêu cầu người dùng tải lại giỏ trước khi xác nhận lại. Trường này là kiểm tra báo giá, không thay giá do server tính; client cũ không gửi vẫn dùng hợp đồng hiện có.
+- Khi tạo đơn, giao diện gửi tổng thanh toán sau giảm qua `expectedTotal`, kèm `couponCode` và `expectedDiscount` nếu dùng mã. Backend kiểm tra điều kiện mã, tính lại số tiền giảm từ giá đã khóa và đối chiếu báo giá. Nếu báo giá thay đổi, backend rollback toàn bộ và yêu cầu tải lại giỏ trước khi xác nhận. Các trường báo giá là tùy chọn.
 - Ref khóa thao tác giúp chặn nhấn gửi trùng ngay trong cùng lần render. Các request đọc/cập nhật được hủy khi rời trang hoặc thay tài khoản.
 - Mất mạng, timeout, lỗi server hoặc response không xác định khi POST không được tự động thử lại. Trang hướng dẫn kiểm tra Đơn hàng của tôi và tải lại giỏ, tránh tạo thêm đơn nếu server đã xử lý.
 
@@ -44,6 +45,11 @@ PUT    /api/cart/items/{productId}
 DELETE /api/cart/items/{productId}
 POST   /api/coupons/check
 POST   /api/orders
+POST   /api/coupons/check
+GET    /api/payments/methods
+POST   /api/payments/create-url
+POST   /api/payments/momo/create-url
+POST   /api/payments/momo/status
 GET    /api/my-orders/{id}
 ```
 

@@ -23,7 +23,7 @@ Vite mặc định mở tại `http://localhost:5173`. Các request `/api` đư�
 | `/?danhMuc=san-pham-khac` | Các danh mục ngoài Laptop và Điện thoại |
 | `/san-pham` | Tìm kiếm, lọc và phân trang sản phẩm |
 | `/gio-hang` | Giỏ hàng theo tài khoản: cập nhật số lượng, xóa và tổng tiền từ server |
-| `/dat-hang` | Nhập thông tin giao hàng và xác nhận đặt hàng COD |
+| `/dat-hang` | Nhập thông tin giao hàng, áp mã giảm giá và chọn COD, VNPAY hoặc MoMo |
 | `/dang-nhap` | Đăng nhập |
 | `/dang-ky` | Đăng ký |
 | `/admin` | Xem và tìm đơn hàng; cần quyền quản trị |
@@ -65,7 +65,7 @@ Menu danh mục mở bằng rê chuột trên desktop, chạm trên mobile. Hỗ
 
 Khung quảng cáo dưới danh mục Điện thoại dùng `AdvertisementBanners`: hai carousel độc lập với sáu ảnh `src/assets/abs/`, tự chuyển 4/5 giây, fade, điều hướng trước/sau và tạm dừng. Tablet/mobile dưới 1024 px xếp một cột. Cấu hình ảnh và liên kết tại `src/data/advertisementSlides.js`.
 
-Giỏ hàng và đặt hàng đã dùng API/CSDL thật; không áp dụng mã giảm giá demo vào đơn hàng. Nút Mua ngay đưa sản phẩm vào giỏ rồi mở `/dat-hang`. Xem [luồng giỏ hàng → đặt hàng COD và cách kiểm tra](docs/cart-checkout.md).
+Giỏ hàng, mã giảm giá và đặt hàng dùng dữ liệu từ API. Nút Mua ngay đưa sản phẩm vào giỏ rồi mở `/dat-hang`. [Luồng giỏ hàng và đặt hàng](docs/cart-checkout.md)
 
 ## Giao diện Tailwind CSS
 

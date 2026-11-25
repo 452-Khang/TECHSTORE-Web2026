@@ -2,7 +2,7 @@ export function createCheckoutFixtures(cartItems) {
   const heldProfiles = [];
   const state = {
     profile: { fullName: 'Nguyễn Văn An', phone: '0901234567', address: '123 Nguyễn Văn Cừ, TP.HCM', role: 'customer' },
-    holdProfile: false, failProfile: false, profileRequests: 0, orders: [],
+    holdProfile: false, failProfile: false, profileRequests: 0, orders: [], paymentRequests: [],
     couponRequests: [], failCoupon: false, expiredCoupon: false,
   };
   return {
@@ -14,8 +14,9 @@ export function createCheckoutFixtures(cartItems) {
     async handle(request, response, url) {
       const profileRequest = url.pathname === '/api/auth/profile' && request.method === 'GET';
       const orderRequest = url.pathname === '/api/orders' && request.method === 'POST';
+      const momoLinkRequest = url.pathname === '/api/payments/momo/create-url' && request.method === 'POST';
       const couponRequest = url.pathname === '/api/coupons/check' && request.method === 'POST';
-      if (!profileRequest && !orderRequest && !couponRequest) return false;
+      if (!profileRequest && !orderRequest && !couponRequest && !momoLinkRequest) return false;
       response.setHeader('Content-Type', 'application/json');
       if (couponRequest) {
         let body = '';
@@ -42,6 +43,11 @@ export function createCheckoutFixtures(cartItems) {
       let body = '';
       for await (const chunk of request) body += chunk;
       const payload = JSON.parse(body);
+      if (momoLinkRequest) {
+        state.paymentRequests.push(payload);
+        response.writeHead(502).end(JSON.stringify({ message: 'Test MoMo unavailable' }));
+        return true;
+      }
       state.orders.push(payload);
       const items = [...cartItems.values()];
       const subtotal = items.reduce((total, item) => total + item.unitPrice * item.quantity, 0);

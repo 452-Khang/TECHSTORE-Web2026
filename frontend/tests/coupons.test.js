@@ -31,7 +31,7 @@ test('Coupon validation rejects malformed discounts, totals and blank codes', as
 test('Checkout sends couponCode and accepts a server receipt with discount and zero payable total', async t => {
   const shipping = { receiverName: 'Nguyễn Văn An', receiverPhone: '0901234567', shippingAddress: '123 Nguyễn Văn Cừ, TP.HCM' };
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 41, ...shipping, paymentMethod: 'COD',
-    subtotal: 100000, discountAmount: 100000, totalAmount: 0, items: [{ quantity: 1, unitPrice: 100000 }] }));
+    couponCode: 'FREE', subtotal: 100000, discountAmount: 100000, totalAmount: 0, items: [{ quantity: 1, unitPrice: 100000 }] }));
   const order = await placeOrder('token', { ...shipping, couponCode: ' free ' }, 0);
   assert.equal(order.totalAmount, 0);
   assert.deepEqual(JSON.parse(fetch.mock.calls[0].arguments[1].body), { ...shipping, paymentMethod: 'COD', expectedTotal: 0, couponCode: 'FREE' });

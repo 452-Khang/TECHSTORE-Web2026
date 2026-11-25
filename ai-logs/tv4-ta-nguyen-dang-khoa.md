@@ -132,3 +132,12 @@
 - **Lệnh cần chạy:** `dotnet test BackendApi.Tests/BackendApi.Tests.csproj --filter "FullyQualifiedName~CategoryServiceDay10Tests"`; sau đó chạy toàn bộ test suite.
 - **Điều học được:** Unit test cần kiểm tra cả mã lỗi lẫn dữ liệu sau thao tác thất bại; dùng truy vấn `AsNoTracking()` sau `ChangeTracker.Clear()` để kiểm tra dữ liệu thực tế trong database test.
 - **Commit / PR thực tế:** Bổ sung sau khi push, không ghi trước khi có xác nhận.
+
+---
+
+## [AI-11] Ngày 25/11/2026 – Đồng bộ nhánh TM-12 với PR #94
+
+- **Công cụ** Codex.
+- **Yêu cầu** Đồng bộ `develop` sau PR #94 và giữ các chức năng trên `fix/TM-12-product-images-v2`.
+- **AI hỗ trợ** Hợp nhất hộp thoại mã giảm giá với checkout COD, MoMo và VNPAY. Backend đối chiếu báo giá sau giảm và kiểm tra hạn mức thanh toán trong giao dịch đặt hàng.
+- **Kiểm chứng** Build frontend, 88 bài kiểm thử frontend, 183 bài kiểm thử backend và các bộ kiểm thử Chrome cho checkout, quyền đặt hàng và quản lý mã giảm giá đều qua.

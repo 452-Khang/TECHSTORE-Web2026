@@ -40,13 +40,15 @@ public class MyOrderService : IMyOrderService
         // Chuyển trạng thái nguyên tử: chỉ một yêu cầu hủy thành công, không hoàn kho hai lần.
         var updated = await _context.Orders
             .Where(o => o.Id == orderId && o.UserId == userId
+                        && ((o.PaymentMethod != "VNPAY" && o.PaymentMethod != "MOMO")
+                            || (o.PaymentStatus != "pending" && o.PaymentStatus != "paid"))
                         && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.LegacyPending))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.Status, OrderStatus.Cancelled)
                 .SetProperty(o => o.CanceledAt, DateTime.UtcNow)
                 .SetProperty(o => o.UpdatedAt, DateTime.UtcNow));
         if (updated == 0)
-            throw new InvalidOperationException("Chỉ hủy được đơn hàng đang chờ xác nhận.");
+            throw new InvalidOperationException("Chỉ hủy được đơn hàng đang chờ xác nhận và không có giao dịch online đang xử lý hoặc đã thanh toán.");
 
         var items = await _context.Orders
             .Where(o => o.Id == orderId)
@@ -78,9 +80,13 @@ public class MyOrderService : IMyOrderService
         ShippingAddress = o.ShippingAddress,
         Status = OrderStatus.Normalize(o.Status),
         PaymentMethod = o.PaymentMethod,
+        PaymentStatus = o.PaymentStatus,
+        CouponCode = o.CouponCodeSnapshot,
+        Subtotal = o.Subtotal,
+        DiscountAmount = o.DiscountAmount,
         TotalAmount = _context.Database.IsSqlServer()
             ? o.TotalAmount
-            : o.OrderItems.Sum(i => i.Quantity * i.UnitPrice),
+            : o.OrderItems.Sum(i => i.Quantity * i.UnitPrice) - o.DiscountAmount + o.ShippingFee,
         CreatedAt = o.CreatedAt,
         Items = o.OrderItems.Select(i => new OrderItemResponseDto
         {

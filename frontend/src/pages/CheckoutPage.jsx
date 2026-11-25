@@ -5,11 +5,10 @@ import { useAuthSession } from '../services/authSession.js';
 import { getProfile } from '../services/authApi.js';
 import { useServerCart } from '../services/useServerCart.js';
 import { cartItemIssue, money } from '../services/cartPresentation.js';
-import { placeOrder, validateShipping } from '../services/checkoutApi.js';
+import { createPaymentUrl, getPaymentMethods, paymentGatewayLabel, paymentMethodLabel, placeOrder, validateShipping } from '../services/checkoutApi.js';
 import CartProductImage from '../components/cart/CartProductImage.jsx';
 import CartCoupon, { CouponDiscountRow } from '../components/cart/CartCoupon.jsx';
 import { useCartCoupon } from '../services/useCartCoupon.js';
-import { saveCouponCode } from '../services/couponApi.js';
 import StoreIcon from '../components/StoreIcon.jsx';
 import CheckoutPaymentMethods, { CheckoutIcon } from '../components/checkout/CheckoutPaymentMethods.jsx';
 
@@ -23,17 +22,37 @@ function CheckoutContent({ session }) {
   const editedShipping = useRef(new Set());
   const [profileError, setProfileError] = useState(false);
   const [profileAttempt, setProfileAttempt] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState('COD');
   const coupon = useCartCoupon(session.token, server.cart, server.status === 'ready');
   const [fieldErrors, setFieldErrors] = useState({});
   const [failure, setFailure] = useState(null);
   const [pending, setPending] = useState(false);
   const [order, setOrder] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [paymentOptions, setPaymentOptions] = useState(null);
+  const [paymentError, setPaymentError] = useState('');
   const lock = useRef(false);
   const request = useRef(null);
   const alertRef = useRef(null);
   const formRef = useRef(null);
   const unavailable = server.cart.items.some(item => cartItemIssue(item));
+  const subtotal = server.cart.totalAmount;
+  const total = coupon.totalAmount;
+  const unavailableReasons = {};
+  if (!paymentOptions?.vnpay) unavailableReasons.VNPAY = 'VNPAY hiện chưa khả dụng.';
+  else if (total < paymentOptions.minimumVnpayAmount) unavailableReasons.VNPAY = `Đơn hàng cần tối thiểu ${money(paymentOptions.minimumVnpayAmount)} để dùng VNPAY.`;
+  if (!paymentOptions?.momo) unavailableReasons.MOMO = 'MoMo Sandbox hiện chưa khả dụng.';
+  else if (total < paymentOptions.minimumMomoAmount || total > paymentOptions.maximumMomoAmount)
+    unavailableReasons.MOMO = `MoMo hỗ trợ đơn từ ${money(paymentOptions.minimumMomoAmount)} đến ${money(paymentOptions.maximumMomoAmount)}.`;
+  const selectedGateway = paymentGatewayLabel[paymentMethod];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getPaymentMethods(controller.signal).then(setPaymentOptions).catch(() => {});
+    return () => {
+      controller.abort();
+      request.current?.abort();
+    };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     setProfileError(false);
@@ -48,7 +67,6 @@ function CheckoutContent({ session }) {
     });
     return () => controller.abort();
   }, [session.token, profileAttempt]);
-  useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     if (!failure) return;
     const firstField = Object.keys(failure.fieldErrors ?? {})[0];
@@ -57,15 +75,16 @@ function CheckoutContent({ session }) {
   }, [failure]);
 
   function validateField(name) {
-    const values = { receiverName: shipping.receiverName.trim(), receiverPhone: shipping.receiverPhone.replace(/[\s().-]/g, ''), shippingAddress: shipping.shippingAddress.trim(), paymentMethod };
+    const values = { receiverName: shipping.receiverName.trim(), receiverPhone: shipping.receiverPhone.replace(/[\s().-]/g, ''), shippingAddress: shipping.shippingAddress.trim() };
     const errors = validateShipping(values);
     setFieldErrors(current => ({ ...current, [name]: errors[name] ?? '' }));
   }
 
   async function submit(event) {
     event.preventDefault();
-    if (lock.current || pending || order || failure || coupon.blocked || server.status !== 'ready' || unavailable || !server.cart.items.length) return;
-    const values = { receiverName: shipping.receiverName.trim(), receiverPhone: shipping.receiverPhone.replace(/[\s().-]/g, ''), shippingAddress: shipping.shippingAddress.trim(), paymentMethod };
+    if (lock.current || pending || order || failure || coupon.blocked || server.status !== 'ready' || unavailable || !server.cart.items.length
+      || unavailableReasons[paymentMethod]) return;
+    const values = { receiverName: shipping.receiverName.trim(), receiverPhone: shipping.receiverPhone.replace(/[\s().-]/g, ''), shippingAddress: shipping.shippingAddress.trim() };
     const errors = validateShipping(values);
     setFieldErrors(errors);
     if (Object.keys(errors).length) { formRef.current.elements[Object.keys(errors)[0]].focus(); return; }
@@ -74,8 +93,18 @@ function CheckoutContent({ session }) {
     const controller = new AbortController();
     request.current = controller;
     try {
-      const result = await placeOrder(session.token, { ...values, couponCode: coupon.applied?.code }, coupon.totalAmount, controller.signal);
-      if (!controller.signal.aborted) { saveCouponCode(''); setOrder(result); }
+      const result = await placeOrder(session.token, values, total, controller.signal, { paymentMethod, coupon: coupon.applied });
+      if (controller.signal.aborted) return;
+      coupon.remove();
+      setOrder(result);
+      if (selectedGateway) {
+        try {
+          const url = await createPaymentUrl(session.token, result.id, controller.signal, paymentMethod);
+          if (!controller.signal.aborted) window.location.assign(url);
+        } catch (error) {
+          if (!controller.signal.aborted) setPaymentError(error.message);
+        }
+      }
     } catch (error) {
       if (!controller.signal.aborted) { setFieldErrors(error.fieldErrors ?? {}); setFailure(error); }
     } finally { if (!controller.signal.aborted) setPending(false); lock.current = false; }
@@ -96,7 +125,11 @@ checkout-success-mark
   override:[border-radius:50%] override:[background:#dcfce7] override:[.co-page_&]:h-[56px] override:[.co-page_&]:w-[56px] override:[.co-page_&]:text-[color:var(--co-ink)]
   override:[.co-page_&]:[background:var(--co-surface)]
 `} aria-hidden="true"><StoreIcon name="check" size={28} /></span><h1 id="order-success-title">Đặt hàng thành công</h1>
-    <p>Cảm ơn bạn! Đơn hàng <strong>#{order.id}</strong> đang chờ xác nhận.</p><p>Thanh toán <strong>{money(order.totalAmount)}</strong> khi nhận hàng.</p>
+    <p>Cảm ơn bạn! Đơn hàng <strong>#{order.id}</strong> đang chờ xác nhận.</p>
+    {order.paymentMethod === 'COD'
+      ? <p>Thanh toán <strong>{money(order.totalAmount)}</strong> khi nhận hàng.</p>
+      : <p role="status">{pending ? `Đang mở cổng thanh toán ${paymentGatewayLabel[order.paymentMethod]}…` : `Đơn hàng đang chờ thanh toán ${money(order.totalAmount)} qua ${paymentGatewayLabel[order.paymentMethod]}.`}</p>}
+    {paymentError && <p role="alert">{paymentError} Bạn có thể tiếp tục thanh toán trong chi tiết đơn hàng.</p>}
     <div className={`
 checkout-success-address
   override:[padding:20px] override:[margin:24px_auto_24px_auto] override:[border-radius:10px] override:[background:white] override:[&_p]:mt-[6px]
@@ -396,7 +429,7 @@ checkout-field-error
 `} role="alert"><CheckoutIcon name="error" size={16} /><span>{fieldErrors[name]}</span></p>}</div>;
         })}
       </fieldset>
-      <CheckoutPaymentMethods pending={pending} value={paymentMethod} onChange={setPaymentMethod} />
+      <CheckoutPaymentMethods pending={pending} selected={paymentMethod} onChange={setPaymentMethod} unavailableReasons={unavailableReasons} />
       </div>
       <aside className={`
 cart-summary checkout-summary
@@ -443,7 +476,7 @@ checkout-item-total
   override:[.co-page_.checkout-items_&]:[font-variant-numeric:tabular-nums] override:max-767:[.co-page_.checkout-items_&]:max-w-[96px]
   override:max-767:[.co-page_.checkout-items_&]:text-[length:12px]
 `}>{money(item.unitPrice * item.quantity)}</span></li>)}</ul>
-        <CartCoupon coupon={coupon} subtotal={server.cart.totalAmount} disabled={pending} />
+        <CartCoupon coupon={coupon} subtotal={subtotal} disabled={pending} />
         <div className={`
 cart-summary-row cart-subtotal
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:13px]
@@ -458,7 +491,7 @@ cart-summary-row cart-subtotal
   override:[.co-page_&]:gap-x-[16px] override:[.co-page_&]:text-[length:13px] override:[.co-page_&]:[line-height:24px] override:[.co-page_&]:mt-0
   override:[.co-page_&_>_span]:text-[color:var(--co-muted)] override:[.co-page_&_strong]:[font-family:Arial,_sans-serif]
   override:[.co-page_&_strong]:[overflow-wrap:anywhere] override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums]
-`}><span>Tạm tính</span><strong>{money(server.cart.totalAmount)}</strong></div>
+`}><span>Tạm tính</span><strong>{money(subtotal)}</strong></div>
         <div className={`
 cart-summary-row cart-shipping
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:13px]
@@ -497,8 +530,8 @@ cart-summary-row cart-total
   override:[.co-page_&_strong]:[font-family:Arial,_sans-serif] override:[.co-page_&_strong]:[overflow-wrap:anywhere]
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:text-[length:24px] override:[.co-page_&_strong]:text-[color:var(--co-red)]
   override:[.co-page_&_strong]:[line-height:32px] override:[.co-page_&_strong]:[font-weight:700]
-`}><span>Tổng thanh toán</span><strong>{money(coupon.totalAmount)}</strong></div><p className="co-selected-payment override:[.co-page_&]:mt-[8px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]">
-          {paymentMethod === 'MOMO' ? 'Ví MoMo' : paymentMethod === 'VNPAY' ? 'VNPAY-QR' : 'Thanh toán khi nhận hàng (COD)'}
+`}><span>Tổng thanh toán</span><strong>{money(total)}</strong></div><p className="co-selected-payment override:[.co-page_&]:mt-[8px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]">
+          {paymentMethodLabel[paymentMethod]}
         </p></div>
         {failure && <div className={`
 cart-error
@@ -562,7 +595,9 @@ primary-button cart-checkout
   override:[.product-actions_&]:[padding:10px_16px_10px_16px] override:[.product-actions_&]:[border-radius:7px] override:[.admin-users-search_&]:min-h-[40px]
   override:[.admin-users-search_&]:text-[length:13px] override:[.admin-users-search_&]:[padding:8px_16px_8px_16px] override:max-767:[.admin-users-search_&]:min-h-[44px]
   override:[.profile-card_&]:self-start
-`} type="submit" aria-busy={pending} disabled={pending || unavailable || coupon.blocked || Boolean(failure)}>{pending ? 'Đang xử lý...' : 'Xác nhận đặt hàng'}</button>
+`} type="submit" aria-busy={pending} disabled={pending || coupon.blocked || unavailable || Boolean(failure) || Boolean(unavailableReasons[paymentMethod])}>
+          {pending ? 'Đang xử lý...' : selectedGateway ? `Đặt hàng và thanh toán ${selectedGateway}` : 'Xác nhận đặt hàng'}
+        </button>
         <p className={`
 cart-summary-note
   component:mt-[12px] component:text-[length:11px] component:text-[color:var(--color-muted)] component:[line-height:18px] override:[.cart-view_&]:mt-[16px]

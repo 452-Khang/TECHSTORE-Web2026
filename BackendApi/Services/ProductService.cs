@@ -16,7 +16,8 @@ public class ProductService(AppDbContext db)
             p.CategoryId, p.Category == null ? null : p.Category.Name,
             p.Price, p.SalePrice, p.StockQuantity, p.ImagePath, p.IsVisible, p.CreatedAt, p.UpdatedAt)
         {
-            ImagesUrl = ProductImagePaths.Parse(p.ImageGallery == null ? null : p.ImageGallery.ImagesUrl)
+            ImagesUrl = p.Images.OrderBy(image => image.SortOrder)
+                .ThenBy(image => image.Id).Select(image => image.ImageUrl).ToList()
         });
 
     public async Task<AdminProductPageDto> GetPageAsync(AdminProductQuery query,
@@ -67,7 +68,7 @@ public class ProductService(AppDbContext db)
 
     public async Task<ProductOperationResult> UpdateAsync(long id, ProductUpsertRequest request)
     {
-        var product = await db.Products.Include(p => p.ImageGallery).SingleOrDefaultAsync(p => p.Id == id);
+        var product = await db.Products.Include(p => p.Images).SingleOrDefaultAsync(p => p.Id == id);
         if (product == null || product.IsDeleted) return new(null, "not_found");
 
         // Existing URLs remain stable when the admin only changes the product name.
@@ -98,12 +99,12 @@ public class ProductService(AppDbContext db)
 
     public async Task<string?> DeleteAsync(long id)
     {
-        var product = await db.Products.Include(p => p.ImageGallery).SingleOrDefaultAsync(p => p.Id == id);
+        var product = await db.Products.Include(p => p.Images).SingleOrDefaultAsync(p => p.Id == id);
         if (product == null || product.IsDeleted) return "not_found";
         if (await db.OrderItems.AnyAsync(x => x.ProductId == id)) return "has_orders";
         if (await db.CartItems.AnyAsync(x => x.ProductId == id)) return "has_cart";
 
-        if (product.ImageGallery != null) db.ProductImages.Remove(product.ImageGallery);
+        db.ProductImages.RemoveRange(product.Images);
         db.Products.Remove(product);
         try
         {
@@ -112,7 +113,7 @@ public class ProductService(AppDbContext db)
         catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
         {
             db.Entry(product).State = EntityState.Unchanged;
-            if (product.ImageGallery != null) db.Entry(product.ImageGallery).State = EntityState.Unchanged;
+            foreach (var image in product.Images) db.Entry(image).State = EntityState.Unchanged;
             return "has_references";
         }
         return null;
@@ -143,14 +144,22 @@ public class ProductService(AppDbContext db)
         product.IsVisible = request.IsVisible;
         // Images uploaded separately must survive edits from the existing admin form.
         if (request.ImagePath != null) product.ImagePath = TrimOrNull(request.ImagePath);
-        if (request.ImagesUrl != null || (product.Id == 0 && product.ImageGallery == null))
-            SetGallery(product, request.ImagesUrl ?? []);
+        // Null means "leave secondary images unchanged"; [] means "remove all".
+        if (request.ImagesUrl != null)
+            SetGallery(product, request.ImagesUrl);
     }
 
-    private static void SetGallery(Product product, IReadOnlyList<string> paths)
+    private void SetGallery(Product product, IReadOnlyList<string> paths)
     {
-        product.ImageGallery ??= new ProductImage();
-        product.ImageGallery.ImagesUrl = JsonSerializer.Serialize(paths.Select(path => path.Trim()));
+        foreach (var image in product.Images.ToList())
+            db.ProductImages.Remove(image);
+
+        for (var index = 0; index < paths.Count; index++)
+            product.Images.Add(new ProductImage
+            {
+                ImageUrl = paths[index].Trim(),
+                SortOrder = index + 1
+            });
     }
 
     private async Task<(string Slug, string? Error)> ValidateAsync(

@@ -33,6 +33,6 @@ public sealed class CreateCouponRequest : CouponUpsertRequest { }
 public sealed class UpdateCouponRequest : CouponUpsertRequest { }
 
 public sealed record CheckCouponRequest(
-    [property: Required, StringLength(40)] string Code,
-    [property: Range(typeof(decimal), "0", "99999999999999.99", ParseLimitsInInvariantCulture = true)] decimal Subtotal);
+    [Required, StringLength(40)] string Code,
+    [Range(typeof(decimal), "0", "99999999999999.99", ParseLimitsInInvariantCulture = true)] decimal Subtotal);
 public sealed record CheckCouponResponse(string Code, decimal DiscountAmount, decimal TotalAmount);

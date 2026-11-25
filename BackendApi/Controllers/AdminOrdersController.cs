@@ -38,4 +38,20 @@ public class AdminOrdersController : ControllerBase
             return BadRequest(new { success = false, message = ex.Message });
         }
     }
+
+    [HttpPut("{id:long}/cod-payment")]
+    public async Task<IActionResult> ConfirmCodPayment(long id)
+    {
+        try
+        {
+            var order = await _service.ConfirmCodPaymentAsync(id);
+            return order == null
+                ? NotFound(new { success = false, message = "Không tìm thấy đơn hàng." })
+                : Ok(new { success = true, data = order });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { success = false, message = ex.Message });
+        }
+    }
 }

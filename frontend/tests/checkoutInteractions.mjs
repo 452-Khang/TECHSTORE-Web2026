@@ -25,6 +25,7 @@ export async function runCheckoutInteractions({ call, evaluate, navigatePage, wa
       if (width >= 1024) {
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.co-form-column')).position"), 'static');
         assert.equal(await evaluate("document.querySelector('.co-form-column').getBoundingClientRect().top >= 0"), true);
+        assert.equal(await evaluate("document.querySelector('.checkout-summary').getBoundingClientRect().left >= document.querySelector('.co-form-column').getBoundingClientRect().right"), true);
       }
       assert.equal(await evaluate("getComputedStyle(document.querySelector('.checkout-items')).overflowY"), 'visible');
       assert.equal(await visibleRadios(), 1);
@@ -75,15 +76,24 @@ export async function runCheckoutInteractions({ call, evaluate, navigatePage, wa
     assert.equal((await values()).shippingAddress, '');
     const edited = { receiverName: '  Người nhận mới  ', receiverPhone: '0987654321', shippingAddress: '789 Trần Phú, Đà Nẵng' };
     for (const [name, value] of Object.entries(edited)) await setInput('#checkout-' + name, value);
+    await click('.cart-coupon-trigger');
+    await setInput('#cart-coupon-code', 'SAVE10');
+    await click('.coupon-entry button');
+    await waitFor("document.querySelector('.coupon-ticket strong')?.innerText === 'SAVE10'");
+    await click('.coupon-confirm');
+    await waitFor("document.querySelector('.coupon-applied')");
     await click('.co-add-payment-method');
     await click('input[name="paymentMethod"][value="MOMO"]');
     assert.equal(await evaluate("document.querySelector('input[name=paymentMethod]:checked').value"), 'MOMO');
     await evaluate("document.querySelector('form.checkout-layout').requestSubmit()");
     await waitFor("document.querySelector('#order-success-title')");
-    assert.deepEqual(fixtures.state.orders, [{ ...edited, receiverName: edited.receiverName.trim(), paymentMethod: 'MOMO', expectedTotal: product.price }]);
+    await waitFor("document.querySelector('.checkout-success [role=alert]')");
+    assert.deepEqual(fixtures.state.orders, [{ ...edited, receiverName: edited.receiverName.trim(), paymentMethod: 'MOMO',
+      expectedTotal: product.price * .9, couponCode: 'SAVE10', expectedDiscount: product.price / 10 }]);
+    assert.deepEqual(fixtures.state.paymentRequests, [{ orderId: 41 }]);
     assert.equal(fixtures.state.profile.address, null, 'Shipping overrides apply to this order, leaving the account profile unchanged');
     assert.equal(await evaluate("JSON.parse(sessionStorage.getItem('techstore.auth')).user.address"), savedSession.address);
-    console.log('PASS checkout: missing profile fields remain editable; order uses changed shipping and selected payment method without changing the account');
+    console.log('PASS checkout: edited shipping and discounted MoMo order; payment failure preserves the order for retry');
   } finally {
     fixtures.releaseProfile();
   }

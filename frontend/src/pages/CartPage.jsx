@@ -688,7 +688,7 @@ cart-summary-note
   override:[.cart-view_&]:flex override:[.cart-view_&]:items-start override:[.cart-view_&]:text-[length:11px] override:[.cart-view_&]:text-[color:var(--cart-muted)]
   override:[.cart-view_&]:[line-height:20px] override:[.cart-view_&]:[gap:8px] override:[.co-page_&]:mt-[12px] override:[.co-page_&]:text-[length:11px]
   override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]
-`}><CartDetailIcon name="payment" /><span>Thanh toán khi nhận hàng (COD). Giá và tồn kho được kiểm tra lại khi đặt hàng.</span></p>
+`}><CartDetailIcon name="payment" /><span>Chọn phương thức thanh toán và nhập mã giảm giá ở bước đặt hàng.</span></p>
           </aside>
         </div>
         <div className={`

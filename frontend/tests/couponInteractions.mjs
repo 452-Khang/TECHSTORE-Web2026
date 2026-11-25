@@ -93,7 +93,8 @@ export async function runCouponInteractions({ call, evaluate, navigatePage, wait
   assert.equal(fixtures.state.orders.length, orderCount, 'Confirming a coupon must not submit the checkout form');
   await evaluate("document.querySelector('form.checkout-layout').requestSubmit()");
   await waitFor("document.querySelector('#order-success-title')");
-  assert.deepEqual(fixtures.state.orders.at(-1), { ...shipping, paymentMethod: 'COD', couponCode: 'SAVE10', expectedTotal: product.price * 2 * .9 });
+  assert.deepEqual(fixtures.state.orders.at(-1), { ...shipping, paymentMethod: 'COD', couponCode: 'SAVE10',
+    expectedTotal: product.price * 2 * .9, expectedDiscount: product.price * 2 / 10 });
   assert.equal(await evaluate("sessionStorage.getItem('techstore.coupon')"), null);
   assert.equal(cartItems.size, 0);
   console.log('PASS coupon: cart selection reaches checkout, discounted order receipt and code cleared on success');
