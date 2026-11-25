@@ -141,3 +141,12 @@
 - **Yêu cầu** Đồng bộ `develop` sau PR #94 và giữ các chức năng trên `fix/TM-12-product-images-v2`.
 - **AI hỗ trợ** Hợp nhất hộp thoại mã giảm giá với checkout COD, MoMo và VNPAY. Backend đối chiếu báo giá sau giảm và kiểm tra hạn mức thanh toán trong giao dịch đặt hàng.
 - **Kiểm chứng** Build frontend, 88 bài kiểm thử frontend, 183 bài kiểm thử backend và các bộ kiểm thử Chrome cho checkout, quyền đặt hàng và quản lý mã giảm giá đều qua.
+
+---
+
+## [AI-12] Ngày 26/11/2026 – Bàn giao bộ ảnh phụ sản phẩm
+
+- **Công cụ** Codex.
+- **Yêu cầu** Tìm ảnh mặt sau và hai cạnh cho các sản phẩm trong LocalDB, lưu vào `product_images` và đẩy lên nhánh `fix/TM-12-product-images-v2`.
+- **AI hỗ trợ** Đối chiếu ảnh theo từng SKU, tải 66 tệp mới và dùng lại 24 ảnh đã có trong repository. Ghi rõ góc chụp thực tế và nguồn đã đối chiếu. Bổ sung script để nhóm nhập danh sách ảnh trên SQL Server V2.
+- **Kiểm chứng** API trả đúng bộ ảnh cho 26 sản phẩm đang bán và cả 90 URL ảnh đều tải được. Script đã chạy trên 30 sản phẩm ở LocalDB và qua kiểm thử nhập lần đầu, bỏ qua SKU sai tên và chạy lại trên DB thử nghiệm.
