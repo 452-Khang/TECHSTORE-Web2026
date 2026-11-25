@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkCoupon, createPaymentUrl, placeOrder, refreshMomoPayment, validateShipping, CheckoutApiError } from '../src/services/checkoutApi.js';
+import { createPaymentUrl, placeOrder, refreshMomoPayment, validateShipping, CheckoutApiError } from '../src/services/checkoutApi.js';
+import { checkCoupon, CouponApiError } from '../src/services/couponApi.js';
 import { getCart, CartApiError } from '../src/services/cartApi.js';
 
 const shipping = { receiverName: 'Nguyễn Văn An', receiverPhone: '0901234567', shippingAddress: '123 Nguyễn Văn Cừ, TP.HCM' };
@@ -44,12 +45,12 @@ test('Checkout applies a server-validated coupon to a VNPAY order and opens its 
       discountAmount: coupon.discountAmount, totalAmount: coupon.totalAmount });
   });
   const checked = await checkCoupon(' tech10 ', 150000);
-  const order = await placeOrder('customer-token', shipping, 150000, undefined, { paymentMethod: 'VNPAY', coupon: checked });
+  const order = await placeOrder('customer-token', shipping, checked.totalAmount, undefined, { paymentMethod: 'VNPAY', coupon: checked });
   assert.equal(order.totalAmount, 135000);
   assert.equal(await createPaymentUrl('customer-token', order.id), gateway);
   assert.deepEqual(fetch.mock.calls.map(({ arguments: [url, options] }) => [url, JSON.parse(options.body)]), [
     ['/api/coupons/check', { code: 'TECH10', subtotal: 150000 }],
-    ['/api/orders', { ...shipping, paymentMethod: 'VNPAY', expectedTotal: 150000, couponCode: 'TECH10', expectedDiscount: 15000 }],
+    ['/api/orders', { ...shipping, paymentMethod: 'VNPAY', expectedTotal: 135000, couponCode: 'TECH10', expectedDiscount: 15000 }],
     ['/api/payments/create-url', { orderId: 15 }],
   ]);
   assert.equal(fetch.mock.calls[2].arguments[1].headers.Authorization, 'Bearer customer-token');
@@ -59,7 +60,7 @@ test('Coupon and payment errors preserve the server message and reject invalid r
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'Mã giảm giá đã hết lượt sử dụng.' }, { status: 400 }));
   await assert.rejects(checkCoupon('TECH10', 150000), /hết lượt sử dụng/);
   fetch.mock.mockImplementation(async () => Response.json({ code: 'TECH10', discountAmount: 15000, totalAmount: 150000 }));
-  await assert.rejects(checkCoupon('TECH10', 150000), CheckoutApiError);
+  await assert.rejects(checkCoupon('TECH10', 150000), CouponApiError);
   fetch.mock.mockImplementation(async () => Response.json({ url: 'javascript:void(0)' }));
   await assert.rejects(createPaymentUrl('token', 15), CheckoutApiError);
 });

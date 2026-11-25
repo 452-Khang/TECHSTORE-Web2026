@@ -128,7 +128,7 @@ namespace BackendApi.Tests
             var order = await _orderService.PlaceOrderAsync(user.Id, new PlaceOrderRequestDto
             {
                 ReceiverName = "Nguyễn Văn Test", ReceiverPhone = "0901234567", ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM",
-                PaymentMethod = "VNPAY", CouponCode = " tech10 ", ExpectedTotal = 250005m, ExpectedDiscount = 25000m
+                PaymentMethod = "VNPAY", CouponCode = " tech10 ", ExpectedTotal = 225005m, ExpectedDiscount = 25000m
             });
             Assert.Equal("TECH10", order.CouponCode);
             Assert.Equal(225005m, order.TotalAmount);
@@ -330,6 +330,53 @@ await _context.Database.ExecuteSqlRawAsync(triggerSql);
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _orderService.PlaceOrderAsync(999,
                 new PlaceOrderRequestDto()));
             Assert.Empty(await _context.Orders.ToListAsync());
+        }
+
+        [Theory]
+        [InlineData("percent", 10, null, 75000)]
+        [InlineData("percent", 20, 50000L, 50000)]
+        [InlineData("fixed", 1000000, null, 750000)]
+        public async Task PlaceOrderAsync_Coupon_UsesDiscountedExpectedTotalAndPersistsReceipt(
+            string type, int value, long? maxDiscount, int expectedDiscount)
+        {
+            var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            var coupon = new Coupon { Code = "SAVE", DiscountType = type, DiscountValue = value,
+                MaxDiscountAmount = maxDiscount, StartsAt = DateTime.UtcNow.AddDays(-1), ExpiresAt = DateTime.UtcNow.AddDays(1) };
+            _context.Coupons.Add(coupon);
+            await _context.SaveChangesAsync();
+            var result = await _orderService.PlaceOrderAsync(user.Id, new PlaceOrderRequestDto
+            {
+                ReceiverName = "Người nhận", ReceiverPhone = "0901234567",
+                ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM", CouponCode = " save ", ExpectedTotal = 750000m - expectedDiscount
+            });
+            Assert.Equal(750000m, result.Subtotal);
+            Assert.Equal(expectedDiscount, result.DiscountAmount);
+            Assert.Equal(750000m - expectedDiscount, result.TotalAmount);
+            _context.ChangeTracker.Clear();
+            var saved = await _context.Orders.SingleAsync();
+            Assert.Equal(result.TotalAmount, saved.TotalAmount);
+            Assert.Equal(coupon.Id, saved.CouponId);
+            Assert.Equal("SAVE", saved.CouponCodeSnapshot);
+            Assert.Empty(await _context.CartItems.ToListAsync());
+            Assert.Equal(7, (await _context.Products.FindAsync(product.Id))!.StockQuantity);
+        }
+
+        [Fact]
+        public async Task PlaceOrderAsync_ChangedCouponQuote_RollsBackStockAndPreservesCart()
+        {
+            var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            _context.Coupons.Add(new Coupon { Code = "SAVE", DiscountType = "percent", DiscountValue = 10,
+                StartsAt = DateTime.UtcNow.AddDays(-1), ExpiresAt = DateTime.UtcNow.AddDays(1) });
+            await _context.SaveChangesAsync();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _orderService.PlaceOrderAsync(user.Id, new PlaceOrderRequestDto
+            {
+                ReceiverName = "Người nhận", ReceiverPhone = "0901234567", ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM",
+                CouponCode = "SAVE", ExpectedTotal = 750000m
+            }));
+            _context.ChangeTracker.Clear();
+            Assert.Empty(await _context.Orders.ToListAsync());
+            Assert.Single(await _context.CartItems.ToListAsync());
+            Assert.Equal(10, (await _context.Products.FindAsync(product.Id))!.StockQuantity);
         }
 
         public void Dispose()

@@ -5,8 +5,9 @@
 1. Đăng nhập và mở sản phẩm tại `/san-pham/:slug`.
 2. Thêm vào giỏ, hoặc bấm Mua ngay để thêm sản phẩm và mở `/dat-hang`.
 3. Tại `/gio-hang`, sửa số lượng trong giới hạn tồn kho/tối đa 99 hoặc xóa sản phẩm. Ảnh, tên, giá khuyến mãi và số lượng đều lấy từ API. Badge header chỉ đếm giỏ hàng thật.
-4. Bấm Tiến hành đặt hàng, nhập thông tin nhận hàng và áp dụng mã giảm giá nếu có. Chọn COD, VNPAY hoặc MoMo khi cổng thanh toán khả dụng.
-5. Khi tạo đơn thành công, backend trừ kho, lưu đơn và xóa giỏ trong cùng transaction. Luồng COD hiển thị số tiền phải trả khi nhận hàng. Luồng thanh toán online mở trang của cổng và đưa khách về chi tiết đơn để xem trạng thái.
+4. Bấm Mã giảm hoặc mũi tên để mở hộp thoại, nhập mã, bấm Áp dụng rồi Xác nhận. Có thể bỏ mã hoặc đổi mã trong giỏ hàng và trang đặt hàng.
+5. Bấm Tiến hành đặt hàng, kiểm tra thông tin nhận hàng và chọn COD, VNPAY hoặc MoMo khi cổng thanh toán khả dụng. Mã đã chọn được kiểm tra lại khi mở trang đặt hàng.
+6. Khi tạo đơn thành công, backend trừ kho, lưu đơn và xóa giỏ trong cùng transaction, sau đó giao diện xóa mã khỏi phiên. Với COD, trang hiển thị số tiền phải trả khi nhận hàng. Với thanh toán online, trang mở cổng thanh toán và khách có thể kiểm tra trạng thái trong chi tiết đơn.
 
 Checkout áp dụng cho toàn bộ giỏ hàng. Người chưa đăng nhập có liên kết đăng nhập và quay về đúng trang sau khi đăng nhập thành công. Phiên hết hạn được xóa an toàn; không hiển thị dữ liệu giỏ của phiên cũ.
 
@@ -15,10 +16,10 @@ Sau khi nhận tiền COD, quản trị viên mở chi tiết đơn đang giao, 
 ## Tổng tiền và kiểm tra dữ liệu
 
 - Tổng tiền lấy từ `GET /api/cart`; giá mỗi sản phẩm dùng `SalePrice ?? Price`. Phí vận chuyển hiện bằng 0 theo luồng hiện có.
-- Checkout kiểm tra mã qua `POST /api/coupons/check` và hiển thị số tiền giảm do API trả về. Khi tạo đơn, backend áp dụng lại `couponCode` và kiểm tra `expectedDiscount` theo dữ liệu hiện tại.
+- `POST /api/coupons/check` nhận `{ code, subtotal }` và trả `{ code, discountAmount, totalAmount }`. Giao diện dùng số tiền giảm từ server, chỉ lưu mã trong phiên và kiểm tra lại khi giỏ thay đổi hoặc tải lại trang. Lỗi kết nối có nút thử lại/bỏ mã; mã không còn hợp lệ được gỡ kèm thông báo.
 - Thông tin nhận hàng: tên 2–100 ký tự, số di động Việt Nam 10 số hoặc +84, địa chỉ 10–255 ký tự; kiểm tra cả frontend và backend.
 - Sản phẩm hết hàng/ngừng bán hoặc số lượng vượt tồn kho/99 không thể chuyển sang đặt hàng; vẫn có thể xóa khỏi giỏ.
-- POST đặt hàng gửi thêm `expectedTotal`: server đối chiếu giá hiện tại sau khi khóa/cập nhật kho. Nếu giá đổi, rollback toàn bộ và yêu cầu người dùng tải lại giỏ trước khi xác nhận lại. Trường này là kiểm tra báo giá, không thay giá do server tính; client cũ không gửi vẫn dùng hợp đồng hiện có.
+- Khi tạo đơn, giao diện gửi tổng thanh toán sau giảm qua `expectedTotal`, kèm `couponCode` và `expectedDiscount` nếu dùng mã. Backend kiểm tra điều kiện mã, tính lại số tiền giảm từ giá đã khóa và đối chiếu báo giá. Nếu báo giá thay đổi, backend rollback toàn bộ và yêu cầu tải lại giỏ trước khi xác nhận. Các trường báo giá là tùy chọn.
 - Ref khóa thao tác giúp chặn nhấn gửi trùng ngay trong cùng lần render. Các request đọc/cập nhật được hủy khi rời trang hoặc thay tài khoản.
 - Mất mạng, timeout, lỗi server hoặc response không xác định khi POST không được tự động thử lại. Trang hướng dẫn kiểm tra Đơn hàng của tôi và tải lại giỏ, tránh tạo thêm đơn nếu server đã xử lý.
 
@@ -29,6 +30,8 @@ Sau khi nhận tiền COD, quản trị viên mở chi tiết đơn đang giao, 
 | Giao diện giỏ hàng | `src/pages/CartPage.jsx` |
 | Giao diện đặt hàng và xác nhận | `src/pages/CheckoutPage.jsx` |
 | Trạng thái tải/cập nhật giỏ | `src/services/useServerCart.js` |
+| Hộp thoại và dòng giảm giá | `src/components/cart/CartCoupon.jsx`, `src/styles/cart-coupon.css` |
+| Kiểm tra và lưu mã đã chọn | `src/services/couponApi.js`, `src/services/useCartCoupon.js` |
 | API giỏ hàng, kiểm tra response | `src/services/cartApi.js` |
 | API đặt hàng, kiểm tra địa chỉ/lỗi | `src/services/checkoutApi.js` |
 | Backend giỏ/đơn | `BackendApi/Services/CartService.cs`, `OrderService.cs` |
@@ -40,6 +43,7 @@ GET    /api/cart
 POST   /api/cart/items
 PUT    /api/cart/items/{productId}
 DELETE /api/cart/items/{productId}
+POST   /api/coupons/check
 POST   /api/orders
 POST   /api/coupons/check
 GET    /api/payments/methods
@@ -63,7 +67,14 @@ Request POST `/api/orders`:
 
 Response giỏ bổ sung `productSlug` và `isAvailable`; không thay bảng hoặc tạo migration mới. Ảnh thiếu/lỗi có placeholder, không thay ảnh của sản phẩm khác.
 
-## Kiểm chứng phiên hoàn thiện
+## Kiểm chứng mã giảm giá
+
+- `npm test`: 78 kiểm thử đạt, gồm hợp đồng kiểm tra mã, thông báo lỗi, kiểm tra số tiền và biên nhận có giảm giá/toàn bộ giá trị đơn.
+- `npm run build`: đạt.
+- `npm run test:checkout`: Chrome với API giả lập đạt cho hộp thoại ở 320/390/1366 px, mã sai, xác nhận, đổi số lượng, tải lại trang, thử lại khi lỗi server, mã hết hạn, bỏ mã và tạo đơn có giảm giá. Kiểm tra mã trong hộp thoại không gửi nhầm form đặt hàng. Ảnh kiểm tra tại `.vite/coupon-check/` khi chạy với `SCREENSHOT_DIR=.vite/coupon-check`.
+- `dotnet test BackendApi.Tests/BackendApi.Tests.csproj --no-restore --configuration CouponVerify`: 163 kiểm thử đạt; có kiểm thử lưu đơn giảm theo phần trăm, giới hạn mức giảm, giảm toàn bộ và rollback khi báo giá sau giảm thay đổi.
+
+## Kiểm chứng phiên hoàn thiện trước khi thêm mã giảm giá
 
 - `npm test`: 47 test đạt trên bản code được commit; có test cho hợp đồng đặt hàng, validation, tổng giỏ, HTTP 400 và kết quả không xác định.
 - `npm run typecheck` và `npm run build`: đạt.

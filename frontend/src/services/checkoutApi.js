@@ -49,15 +49,6 @@ async function postCheckout(path, body, message, signal, token, timeout = 15000)
   return data;
 }
 
-export async function checkCoupon(code, subtotal, signal) {
-  const message = 'Chưa thể kiểm tra mã giảm giá. Vui lòng thử lại.';
-  const data = await postCheckout('/coupons/check', { code: code.trim().toUpperCase(), subtotal }, message, signal);
-  if (typeof data.code !== 'string' || !data.code || !Number.isFinite(data.discountAmount)
-    || data.discountAmount < 0 || data.discountAmount > subtotal || !Number.isFinite(data.totalAmount)
-    || Math.abs(subtotal - data.discountAmount - data.totalAmount) > .005) throw new CheckoutApiError(message);
-  return data;
-}
-
 export async function createPaymentUrl(token, orderId, signal, method = 'VNPAY') {
   const momo = method === 'MOMO';
   const message = `Chưa thể mở trang thanh toán ${paymentGatewayLabel[method]}. Vui lòng thử lại.`;
@@ -77,6 +68,7 @@ export async function placeOrder(token, shipping, expectedTotal, signal, { payme
   if (Object.keys(errors).length) throw new CheckoutApiError('Vui lòng kiểm tra thông tin nhận hàng.', 400, errors);
   const requestedMethod = selectedMethod ?? shipping.paymentMethod;
   const paymentMethod = ['COD', 'MOMO', 'VNPAY'].includes(requestedMethod) ? requestedMethod : 'COD';
+  const couponCode = coupon?.code ?? shipping.couponCode?.trim().toUpperCase();
   const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000);
   let response, payload;
   const uncertain = () => new CheckoutApiError('Chưa xác định được kết quả đặt hàng. Vui lòng kiểm tra Đơn hàng của tôi và tải lại giỏ hàng trước khi đặt tiếp.', 0, {}, true);
@@ -86,7 +78,7 @@ export async function placeOrder(token, shipping, expectedTotal, signal, { payme
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ receiverName: shipping.receiverName, receiverPhone: shipping.receiverPhone,
         shippingAddress: shipping.shippingAddress, paymentMethod, expectedTotal,
-        ...(coupon && { couponCode: coupon.code, expectedDiscount: coupon.discountAmount }) }),
+        ...(couponCode && { couponCode }), ...(coupon && { expectedDiscount: coupon.discountAmount }) }),
     });
     payload = await response.json().catch(error => { if (requestSignal.aborted) throw error; return null; });
   } catch (error) { if (signal?.aborted) throw error; throw uncertain(); }
@@ -102,14 +94,20 @@ export async function placeOrder(token, shipping, expectedTotal, signal, { payme
     throw new CheckoutApiError(payload?.message || Object.values(fields)[0] || 'Chưa thể đặt hàng. Vui lòng kiểm tra lại giỏ hàng.', response.status, fields);
   }
   const order = payload?.data ?? payload;
-  const discount = order?.discountAmount ?? 0;
+  const discountAmount = order?.discountAmount ?? 0;
   if (!order || !Number.isSafeInteger(order.id) || order.id < 1 || !Number.isFinite(order.totalAmount) || order.totalAmount < 0
     || !Array.isArray(order.items) || !order.items.length || order.paymentMethod !== paymentMethod
-    || !Number.isFinite(discount) || discount < 0 || Math.abs(discount - (coupon?.discountAmount ?? 0)) > .005
-    || (coupon && order.couponCode !== coupon.code)
+    || (order.couponCode || '') !== (couponCode || '')
     || ['receiverName', 'receiverPhone', 'shippingAddress'].some(field => typeof order[field] !== 'string')
-    || order.items.some(item => !Number.isSafeInteger(item.quantity) || item.quantity < 1 || !Number.isFinite(item.unitPrice) || item.unitPrice < 0)
-    || Math.abs(order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) - discount - order.totalAmount) > .005) throw uncertain();
+    || order.items.some(item => !Number.isSafeInteger(item?.quantity) || item.quantity < 1 || !Number.isFinite(item.unitPrice) || item.unitPrice < 0)) throw uncertain();
+
+  const subtotal = order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  if (!Number.isFinite(discountAmount) || discountAmount < 0 || discountAmount > subtotal
+    || (coupon && Math.abs(discountAmount - coupon.discountAmount) > .005)
+    || (!couponCode && discountAmount !== 0)
+    || (order.subtotal != null && (!Number.isFinite(order.subtotal) || Math.abs(order.subtotal - subtotal) > .005))
+    || (expectedTotal != null && Math.abs(expectedTotal - order.totalAmount) > .005)
+    || Math.abs(subtotal - discountAmount - order.totalAmount) > .005) throw uncertain();
   cartChanged();
   return order;
 }
