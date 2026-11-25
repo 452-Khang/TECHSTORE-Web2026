@@ -62,7 +62,7 @@ store-nav-links
 nav-hotline
   component:ml-auto component:flex component:shrink-[0] component:items-center component:text-[length:11px] component:text-[color:#202020] component:[gap:6px]
   component:max-1023:hidden component:[.site-header_&]:hidden component:max-1023:[.site-header_&]:flex component:max-1023:[.site-header_&]:w-full
-  component:max-1023:[.site-header_&]:[margin:0px]
+  component:max-1023:[.site-header_&]:[margin:0px] override:max-767:[.site-header_&]:hidden
 `}><StoreIcon name="phone" size={14} />Hotline: 1900 XXXX</p>}
       </div>
     </nav>

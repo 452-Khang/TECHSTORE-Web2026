@@ -30,7 +30,7 @@ detail-image-panel
   component:[.product-detail-page_&]:min-w-0 component:[.product-detail-page_&]:place-items-center component:[.product-detail-page_&]:[overflow:hidden]
   component:[.product-detail-page_&]:[box-shadow:none] component:[.product-detail-page_&]:[padding:clamp(24px,_4vw,_56px)]
   component:[.product-detail-page_&]:[border-radius:12px] component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)]
-  component:[.product-detail-page_&]:[background:var(--pd-surface)]
+  component:[.product-detail-page_&]:[background:var(--pd-card)]
 `} aria-label={`Ảnh sản phẩm ${product.name}`}>
       {image && !failed ? (
         <img

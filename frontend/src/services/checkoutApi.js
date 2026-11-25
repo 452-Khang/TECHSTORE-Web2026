@@ -72,9 +72,11 @@ export async function createPaymentUrl(token, orderId, signal, method = 'VNPAY')
 export const refreshMomoPayment = (token, orderId, signal) => postCheckout('/payments/momo/status', { orderId },
   'Chưa thể kiểm tra giao dịch MoMo. Vui lòng thử lại.', signal, token, 45000);
 
-export async function placeOrder(token, shipping, expectedTotal, signal, { paymentMethod = 'COD', coupon } = {}) {
+export async function placeOrder(token, shipping, expectedTotal, signal, { paymentMethod: selectedMethod, coupon } = {}) {
   const errors = validateShipping(shipping);
   if (Object.keys(errors).length) throw new CheckoutApiError('Vui lòng kiểm tra thông tin nhận hàng.', 400, errors);
+  const requestedMethod = selectedMethod ?? shipping.paymentMethod;
+  const paymentMethod = ['COD', 'MOMO', 'VNPAY'].includes(requestedMethod) ? requestedMethod : 'COD';
   const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000);
   let response, payload;
   const uncertain = () => new CheckoutApiError('Chưa xác định được kết quả đặt hàng. Vui lòng kiểm tra Đơn hàng của tôi và tải lại giỏ hàng trước khi đặt tiếp.', 0, {}, true);

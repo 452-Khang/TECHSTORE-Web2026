@@ -14,14 +14,24 @@ test('Checkout validates name, Vietnamese mobile and full address before sending
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test('Checkout defaults to COD and sends only supported fields', async t => {
-  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(receipt));
+test('Checkout supports the legacy payment field and sends only supported fields', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const paymentMethod = JSON.parse(options.body).paymentMethod;
+    return Response.json({ ...receipt, paymentMethod });
+  });
   assert.equal((await placeOrder('customer-token', { ...shipping, paymentMethod: 'MOMO', coupon: 'TECH100', items: [{ price: 1 }] }, 150000)).id, 15);
   const [url, options] = fetch.mock.calls[0].arguments;
   assert.equal(url, '/api/orders');
   assert.equal(options.method, 'POST');
   assert.equal(options.headers.Authorization, 'Bearer customer-token');
-  assert.deepEqual(JSON.parse(options.body), { ...shipping, paymentMethod: 'COD', expectedTotal: 150000 });
+  assert.deepEqual(JSON.parse(options.body), { ...shipping, paymentMethod: 'MOMO', expectedTotal: 150000 });
+});
+
+test('Checkout defaults to COD and gives an explicit payment method precedence', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(receipt));
+  await placeOrder('token', shipping, 150000);
+  await placeOrder('token', { ...shipping, paymentMethod: 'MOMO' }, 150000, undefined, { paymentMethod: 'COD' });
+  assert.deepEqual(fetch.mock.calls.map(call => JSON.parse(call.arguments[1].body).paymentMethod), ['COD', 'COD']);
 });
 
 test('Checkout applies a server-validated coupon to a VNPAY order and opens its payment URL', async t => {

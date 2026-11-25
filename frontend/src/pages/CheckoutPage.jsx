@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { paths } from '../config/storefront.js';
 import { useAuthSession } from '../services/authSession.js';
+import { getProfile } from '../services/authApi.js';
 import { useServerCart } from '../services/useServerCart.js';
 import { cartItemIssue, money } from '../services/cartPresentation.js';
 import { checkCoupon, createPaymentUrl, getPaymentMethods, paymentGatewayLabel, paymentMethodLabel, placeOrder, validateShipping } from '../services/checkoutApi.js';
@@ -15,7 +16,10 @@ import CheckoutPaymentMethods, { CheckoutIcon } from '../components/checkout/Che
 function CheckoutContent({ session }) {
   const navigate = useNavigate();
   const server = useServerCart(session.token);
-  const [shipping, setShipping] = useState({ receiverName: session.user.fullName ?? '', receiverPhone: session.user.phone ?? '', shippingAddress: '' });
+  const [shipping, setShipping] = useState({ receiverName: session.user.fullName ?? '', receiverPhone: session.user.phone ?? '', shippingAddress: session.user.address ?? '' });
+  const editedShipping = useRef(new Set());
+  const [profileError, setProfileError] = useState(false);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({});
   const [failure, setFailure] = useState(null);
   const [pending, setPending] = useState(false);
@@ -53,6 +57,20 @@ function CheckoutContent({ session }) {
       couponRequest.current?.abort();
     };
   }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    setProfileError(false);
+    getProfile(session.token, controller.signal).then(profile => {
+      if (controller.signal.aborted) return;
+      if (!profile || typeof profile.fullName !== 'string') throw new Error('Invalid profile');
+      const saved = { receiverName: profile.fullName, receiverPhone: profile.phone ?? '', shippingAddress: profile.address ?? '' };
+      setShipping(current => Object.fromEntries(Object.entries(saved).map(([name, value]) =>
+        [name, editedShipping.current.has(name) ? current[name] : value])));
+    }).catch(() => {
+      if (!controller.signal.aborted) setProfileError(true);
+    });
+    return () => controller.abort();
+  }, [session.token, profileAttempt]);
   useEffect(() => {
     if (!failure) return;
     const firstField = Object.keys(failure.fieldErrors ?? {})[0];
@@ -96,7 +114,7 @@ function CheckoutContent({ session }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (lock.current || couponRequest.current || order || failure || server.status !== 'ready' || unavailable || !server.cart.items.length
+    if (lock.current || pending || couponRequest.current || order || failure || server.status !== 'ready' || unavailable || !server.cart.items.length
       || unavailableReasons[paymentMethod]) return;
     const values = { receiverName: shipping.receiverName.trim(), receiverPhone: shipping.receiverPhone.replace(/[\s().-]/g, ''), shippingAddress: shipping.shippingAddress.trim() };
     const errors = validateShipping(values);
@@ -201,8 +219,7 @@ co-sr-only
   override:[.co-page_&]:[clip-path:inset(50%)] override:[.co-page_&]:[clip:rect(0,_0,_0,_0)] override:[.co-page_&]:[padding:0]
 `}>Đang kiểm tra giỏ hàng…</p><div className={`
 co-loading-layout
-  override:[.co-page_&]:grid override:[.co-page_&]:grid-cols-[minmax(0,_1fr)_376px] override:[.co-page_&]:[gap:24px]
-  override:max-1023:[.co-page_&]:grid-cols-[minmax(0,_1fr)]
+  override:[.co-page_&]:grid override:[.co-page_&]:grid-cols-[minmax(0,_1fr)] override:[.co-page_&]:[gap:24px]
 `} aria-hidden="true"><div className={`
 co-skeleton co-skeleton-fields
   override:[.co-page_&]:[animation-name:co-pulse] override:[.co-page_&]:[animation-duration:1.6s] override:[.co-page_&]:[animation-timing-function:ease-in-out]
@@ -377,10 +394,11 @@ cart-error
     <form ref={formRef} className={`
 checkout-layout
   override:mt-[28px] override:grid override:grid-cols-[minmax(0,_1fr)_390px] override:[align-items:start] override:[gap:28px] override:max-1023:grid-cols-[minmax(0,_1fr)]
-  override:[.co-page_&]:mt-[24px] override:[.co-page_&]:grid override:[.co-page_&]:grid-cols-[minmax(0,_1fr)_376px] override:[.co-page_&]:[align-items:start]
-  override:[.co-page_&]:[gap:24px] override:max-1023:[.co-page_&]:grid-cols-[minmax(0,_1fr)]
+  override:[.co-page_&]:mt-[24px] override:[.co-page_&]:block override:[.co-page_&]:[position:relative]
 `} onSubmit={submit} noValidate aria-busy={pending}>
-      <div className="co-form-column override:[.co-page_&]:grid override:[.co-page_&]:min-w-0 override:[.co-page_&]:[gap:24px]">
+      <div className="co-form-column override:[.co-page_&]:grid
+        override:[.co-page_&]:min-w-0 override:[.co-page_&]:[gap:24px] override:[.co-page_&]:max-w-[calc(100%_-_400px)]
+        override:max-1023:[.co-page_&]:max-w-full">
       <fieldset disabled={pending} className={`
 checkout-fields co-card
   override:min-w-0 override:[padding:24px] override:[border-radius:12px] override:[border:1px_solid_#e5e5e5] override:[&_legend]:pl-[8px] override:[&_legend]:pr-[8px]
@@ -402,10 +420,16 @@ co-step
   override:[.co-page_&]:text-[length:13px] override:[.co-page_&]:text-[color:var(--co-ink)] override:[.co-page_&]:[line-height:20px] override:[.co-page_&]:[font-weight:600]
   override:[.co-page_&]:[border-radius:50%] override:[.co-page_&]:[background:var(--co-surface)]
 `} aria-hidden="true">1</span>Thông tin nhận hàng</h2>
+        <p className="co-profile-hint -mt-3 mb-5 text-xs leading-5 text-[color:var(--co-muted)]">Thông tin được điền từ tài khoản. Bạn có thể thay đổi cho đơn hàng này.</p>
+        {profileError && <div className="co-profile-warning mb-5 text-xs leading-5 text-[color:var(--co-muted)]" role="status">
+          <p>Chưa tải được thông tin tài khoản mới nhất. Bạn vẫn có thể nhập thông tin nhận hàng bên dưới.</p>
+          <button type="button" className="min-h-11 font-semibold text-[color:var(--co-brand)] underline" disabled={pending}
+            onClick={() => setProfileAttempt(value => value + 1)}>Thử lại</button>
+        </div>}
         {[['receiverName', 'Họ và tên người nhận', 'text', 'name', 100], ['receiverPhone', 'Số điện thoại', 'tel', 'tel', 20], ['shippingAddress', 'Địa chỉ nhận hàng', 'textarea', 'street-address', 255]].map(([name, label, type, autoComplete, maxLength]) => {
           const props = { id: `checkout-${name}`, name, value: shipping[name], autoComplete, maxLength, required: true, 'aria-required': true,
             'aria-invalid': Boolean(fieldErrors[name]), 'aria-describedby': fieldErrors[name] ? `checkout-${name}-error` : undefined,
-            onChange: event => { setShipping(current => ({ ...current, [name]: event.target.value })); setFieldErrors(current => ({ ...current, [name]: '' })); },
+            onChange: event => { editedShipping.current.add(name); setShipping(current => ({ ...current, [name]: event.target.value })); setFieldErrors(current => ({ ...current, [name]: '' })); },
             onBlur: () => validateField(name) };
           return <div className={`
 checkout-field
@@ -450,9 +474,11 @@ cart-summary checkout-summary
   component:max-1023:w-full override:[.cart-view_&]:sticky override:[.cart-view_&]:top-[81px] override:[.cart-view_&]:min-w-0 override:[.cart-view_&]:[padding:24px]
   override:[.cart-view_&]:[border-radius:12px] override:[.cart-view_&]:[border:1px_solid_var(--cart-border)] override:[.cart-view_&]:[background:var(--cart-card)]
   override:[.cart-view_&_h2]:text-[length:20px] override:[.cart-view_&_h2]:text-[color:var(--cart-ink)] override:[.cart-view_&_h2]:[line-height:28px]
-  override:[.cart-view_&_h2]:[font-weight:700] override:max-1023:[.cart-view_&]:static override:max-767:[.cart-view_&]:[padding:24px] override:[.co-page_&]:sticky
-  override:[.co-page_&]:top-[81px] override:[.co-page_&]:min-w-0 override:[.co-page_&]:[padding:24px] override:[.co-page_&]:[border-radius:12px]
-  override:[.co-page_&]:[border:1px_solid_var(--co-border)] override:[.co-page_&]:[background:var(--co-card)] override:max-1023:[.co-page_&]:static
+  override:[.cart-view_&_h2]:[font-weight:700] override:max-1023:[.cart-view_&]:static override:max-767:[.cart-view_&]:[padding:24px]
+  override:[.co-page_&]:absolute override:[.co-page_&]:top-[0px] override:[.co-page_&]:right-[0px]
+  override:[.co-page_&]:w-[376px] override:[.co-page_&]:min-w-0 override:[.co-page_&]:[padding:24px] override:[.co-page_&]:[border-radius:12px]
+  override:[.co-page_&]:[border:1px_solid_var(--co-border)] override:[.co-page_&]:[background:var(--co-card)]
+  override:max-1023:[.co-page_&]:static override:max-1023:[.co-page_&]:w-full
   override:max-767:[.co-page_&]:[padding:20px_16px_20px_16px]
 `} aria-labelledby="checkout-summary-title"><div className={`
 co-summary-heading
@@ -470,7 +496,7 @@ view-all
   override:[.co-page_.co-summary-heading_&]:text-[length:12px] override:[.co-page_.co-summary-heading_&]:text-[color:var(--co-brand)]
   override:[.co-page_.co-summary-heading_&]:[line-height:20px]
 `} to={paths.cart}>Chỉnh sửa <StoreIcon name="arrow" size={16} /></Link></div>
-        <ul className={(`checkout-items${server.cart.items.length > 3 ? ' co-items-scroll' : ''}` || '') + " override:mt-[22px] override:mb-[10px] override:grid override:[gap:16px] override:[&_li]:flex override:[&_li]:items-center override:[&_li]:[gap:12px] override:[&_li_>_div:last-child]:min-w-0 override:[&_strong]:block override:[&_strong]:text-[length:13px] override:[&_strong]:[line-height:1.6] override:[&_strong]:[overflow-wrap:anywhere] override:[&_p]:mt-[4px] override:[&_p]:text-[length:12px] override:[&_p]:text-[color:#737373] override:[.co-page_&]:mt-[24px] override:[.co-page_&]:mb-[24px] override:[.co-page_&]:grid override:[.co-page_&]:[list-style:none] override:[.co-page_&]:[padding:0] override:[.co-page_&]:[gap:16px] override:[.co-page_&.co-items-scroll]:max-h-[320px] override:[.co-page_&.co-items-scroll]:[scrollbar-width:thin] override:[.co-page_&.co-items-scroll]:[overflow-y:auto] override:[.co-page_&.co-items-scroll]:[overscroll-behavior:contain] override:[.co-page_&.co-items-scroll]:pr-[8px] override:[.co-page_&_li]:grid override:[.co-page_&_li]:min-w-0 override:[.co-page_&_li]:grid-cols-[64px_minmax(0,_1fr)_auto] override:[.co-page_&_li]:items-center override:[.co-page_&_li]:[gap:12px] override:max-767:[.co-page_&_li]:[gap:8px]"} aria-label="Sản phẩm trong đơn hàng">{server.cart.items.map(item => <li key={item.productId}><CartProductImage key={item.imageUrl} src={item.imageUrl} name={item.productTitle} /><div className={`
+        <ul className={"checkout-items override:mt-[22px] override:mb-[10px] override:grid override:[gap:16px] override:[&_li]:flex override:[&_li]:items-center override:[&_li]:[gap:12px] override:[&_li_>_div:last-child]:min-w-0 override:[&_strong]:block override:[&_strong]:text-[length:13px] override:[&_strong]:[line-height:1.6] override:[&_strong]:[overflow-wrap:anywhere] override:[&_p]:mt-[4px] override:[&_p]:text-[length:12px] override:[&_p]:text-[color:#737373] override:[.co-page_&]:mt-[24px] override:[.co-page_&]:mb-[24px] override:[.co-page_&]:grid override:[.co-page_&]:[list-style:none] override:[.co-page_&]:[padding:0] override:[.co-page_&]:[gap:16px] override:[.co-page_&_li]:grid override:[.co-page_&_li]:min-w-0 override:[.co-page_&_li]:grid-cols-[64px_minmax(0,_1fr)_auto] override:[.co-page_&_li]:items-center override:[.co-page_&_li]:[gap:12px] override:max-767:[.co-page_&_li]:[gap:8px]"} aria-label="Sản phẩm trong đơn hàng">{server.cart.items.map(item => <li key={item.productId}><CartProductImage key={item.imageUrl} src={item.imageUrl} name={item.productTitle} /><div className={`
 co-item-info
   override:[.co-page_&]:min-w-0 override:[.co-page_&_strong]:[display:-webkit-box] override:[.co-page_&_strong]:[overflow:hidden]
   override:[.co-page_&_strong]:text-[length:13px] override:[.co-page_&_strong]:text-[color:var(--co-ink)] override:[.co-page_&_strong]:[line-height:20px]
@@ -486,7 +512,7 @@ checkout-item-total
   override:[.co-page_.checkout-items_&]:[font-variant-numeric:tabular-nums] override:max-767:[.co-page_.checkout-items_&]:max-w-[96px]
   override:max-767:[.co-page_.checkout-items_&]:text-[length:12px]
 `}>{money(item.unitPrice * item.quantity)}</span></li>)}</ul>
-        <div className="override:mb-4 override:border-y override:border-[var(--co-border)] override:py-4">
+        <div className="co-coupon-block override:mb-5 override:rounded-lg override:border override:border-[var(--co-border)] override:bg-[var(--co-surface)] override:p-3">
           <label htmlFor="checkout-coupon" className="override:block override:mb-2 override:text-sm override:font-semibold">Mã giảm giá</label>
           <div className="override:flex override:items-stretch override:gap-2">
             <input id="checkout-coupon" name="couponCode" value={couponCode} maxLength={40} placeholder="Nhập mã giảm giá"
@@ -494,7 +520,7 @@ checkout-item-total
               aria-describedby={couponError ? 'checkout-coupon-error' : undefined}
               onChange={event => clearCoupon(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (!appliedCoupon) applyCoupon(); } }}
-              className="override:min-w-0 override:flex-1 override:rounded-lg override:border override:border-[var(--co-border)] override:bg-white override:px-3 override:py-2 override:text-sm" />
+              className="override:min-h-[42px] override:min-w-0 override:flex-1 override:rounded-lg override:border override:border-[var(--co-border)] override:bg-white override:px-3 override:py-2 override:text-sm" />
             <button type="button" disabled={pending || couponBusy} onClick={() => appliedCoupon ? clearCoupon() : applyCoupon()}
               className="override:shrink-0 override:rounded-lg override:border override:border-[var(--co-brand)] override:px-3 override:text-sm override:font-semibold override:text-[color:var(--co-brand)] override:disabled:opacity-60">
               {couponBusy ? 'Đang kiểm tra…' : appliedCoupon ? 'Bỏ mã' : 'Áp dụng'}
@@ -557,7 +583,9 @@ cart-summary-row cart-total
   override:[.co-page_&_strong]:[font-family:Arial,_sans-serif] override:[.co-page_&_strong]:[overflow-wrap:anywhere]
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:text-[length:24px] override:[.co-page_&_strong]:text-[color:var(--co-red)]
   override:[.co-page_&_strong]:[line-height:32px] override:[.co-page_&_strong]:[font-weight:700]
-`}><span>Tổng thanh toán</span><strong>{money(total)}</strong></div><p className="co-selected-payment override:[.co-page_&]:mt-[8px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]">{paymentMethodLabel[paymentMethod]}</p></div>
+`}><span>Tổng thanh toán</span><strong>{money(total)}</strong></div><p className="co-selected-payment override:[.co-page_&]:mt-[8px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]">
+          {paymentMethodLabel[paymentMethod]}
+        </p></div>
         {failure && <div className={`
 cart-error
   component:mt-[16px] component:[line-height:22px] component:text-[color:#991b1b] component:[padding:12px] component:[border-radius:8px] component:[border:1px_solid_#fecaca]

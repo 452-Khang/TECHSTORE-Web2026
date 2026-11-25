@@ -11,6 +11,7 @@ import HomeHero from '../components/HomeHero.jsx';
 import AdvertisementBanners from '../components/AdvertisementBanners.jsx';
 import BrandMarquee from '../components/BrandMarquee.jsx';
 import StoreCommitments from '../components/StoreCommitments.jsx';
+import '../styles/home-mobile.css';
 
 import laptopCategoryImage from '../assets/category/latop.png';
 import phoneCategoryImage from '../assets/category/dienthoai.png';
