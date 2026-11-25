@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { saveCouponCode } from './couponApi.js';
 
 const storageKey = 'techstore.auth';
 
@@ -32,6 +33,7 @@ export function saveAuthSession(value) {
   // Lưu thành công trước khi cập nhật UI; mật khẩu không thuộc dữ liệu phiên.
   const nextSession = { token: value.token, user: value.user };
   sessionStorage.setItem(storageKey, JSON.stringify(nextSession));
+  saveCouponCode('');
   session = nextSession;
   notify();
 }
@@ -40,6 +42,7 @@ export function clearAuthSession(expectedToken) {
   // Một request đăng xuất cũ không được xóa phiên đăng nhập mới hơn.
   if (session?.token !== expectedToken) return false;
   sessionStorage.removeItem(storageKey);
+  saveCouponCode('');
   session = null;
   notify();
   return true;

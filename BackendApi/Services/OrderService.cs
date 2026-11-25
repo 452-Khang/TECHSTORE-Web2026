@@ -153,7 +153,14 @@ namespace BackendApi.Services
                     });
                 }
 
-                if (request.ExpectedTotal.HasValue && request.ExpectedTotal.Value != totalAmount)
+                // Recalculate the coupon from the prices reloaded under product row locks.
+                if (coupon != null && totalAmount < coupon.MinOrderAmount)
+                    throw new InvalidOperationException("Giá trị đơn hàng chưa đủ điều kiện của mã.");
+                order.Subtotal = totalAmount;
+                order.DiscountAmount = coupon == null ? 0m : CouponService.CouponDiscount(coupon, totalAmount);
+                order.TotalAmount = order.Subtotal - order.DiscountAmount;
+
+                if (request.ExpectedTotal.HasValue && request.ExpectedTotal.Value != order.TotalAmount)
                     throw new InvalidOperationException("Giá sản phẩm đã thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt hàng.");
 
                 _context.OrderItems.AddRange(orderItems);

@@ -10,6 +10,7 @@
     "test:browser": "node tests/catalog.browser.mjs",
     "test:product-detail": "node tests/catalog.browser.mjs --detail-only",
     "test:admin-reviews": "node tests/catalog.browser.mjs --admin-reviews-only",
+    "test:admin-coupons": "node tests/catalog.browser.mjs --admin-coupons-only",
     "test:order-access": "node tests/catalog.browser.mjs --order-access-only",
     "test:checkout": "node tests/catalog.browser.mjs --checkout-only",
     "test:catalog": "node tests/catalog.browser.mjs --catalog-only",

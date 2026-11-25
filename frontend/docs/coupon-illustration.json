@@ -1,0 +1,6 @@
+{
+  "asset": "src/assets/coupon-empty.png",
+  "mode": "built-in image_gen",
+  "reference": "User-provided coupon dialog screenshot",
+  "prompt": "Use case: illustration-story. Asset type: empty coupon state illustration for a Vietnamese shopping cart dialog. Use the attached screenshot only as a reference for the central illustration. Generate just the illustration, no UI, no text. A cute small cartoon child with dark brown hair wearing a bright yellow bear-ear hooded onesie stands on the left, hand on cheek, surprised to find an empty open blue gift box to the right, lid floating above at an angle, white ribbon on the box. Match the reference's friendly flat 2D cartoon style, thin brown outlines, yellow and cyan blue colors, clean shapes, subtle ground shadow. Center the complete character and box together in a compact landscape composition with minimal empty margin, nothing cropped. Transparent background. No lettering, logos, or watermarks."
+}

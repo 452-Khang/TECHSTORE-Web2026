@@ -28,6 +28,7 @@ Vite mặc định mở tại `http://localhost:5173`. Các request `/api` đư�
 | `/dang-ky` | Đăng ký |
 | `/admin` | Xem và tìm đơn hàng; cần quyền quản trị |
 | `/admin/nguoi-dung` | Danh sách người dùng, tìm theo email, khóa/mở tài khoản; cần quyền quản trị |
+| `/admin/phieu-giam-gia` | Tìm kiếm, lọc, phân trang, tạo/sửa, bật/tắt và xóa phiếu giảm giá; cần quyền quản trị |
 
 Các đường dẫn chưa được triển khai hiện thông báo chưa có nội dung. Khi triển khai lên hosting, cấu hình fallback về `index.html` để các đường dẫn React Router hoạt động.
 
@@ -69,7 +70,7 @@ Giỏ hàng và đặt hàng đã dùng API/CSDL thật; không áp dụng mã g
 ## Giao diện Tailwind CSS
 
 Các component của cửa hàng và quản trị dùng utility Tailwind v4 trực tiếp trong
-`className` của JSX. Chỉ còn `src/styles.css` cho theme, style nền và animation.
+`className` của JSX. `src/styles.css` chứa theme, style nền và animation; giao diện phiếu giảm giá có style riêng trong `src/styles/cart-coupon.css` và `src/styles/admin-coupons.css`.
 Xem [cấu trúc style và kiểm tra giao diện trước/sau](docs/tailwind-migration.md).
 
 ## Dữ liệu và API
@@ -100,6 +101,10 @@ Có thể bọc response trong `{ "data": ... }`. `sort` nhận `newest`, `price
 Xác thực dùng `POST /api/auth/register`, `/api/auth/login`, `/api/auth/logout`. Đăng ký gửi `fullName`, `email`, `phone`, `password`, `confirmPassword`; số điện thoại có thể bỏ trống. Mật khẩu từ 6 đến 100 ký tự. Đăng nhập cần response `{ token, user, redirectUrl }`, trong đó `user` có `fullName`, `email`, `role`. Phiên lưu trong `sessionStorage`, không lưu mật khẩu.
 
 Trang quản trị kiểm tra quyền bằng `GET /api/admin/dashboard` với Bearer token. Endpoint cần trả `{ message, adminName }`. Lỗi 401 xóa phiên, lỗi 403 từ chối truy cập.
+
+Quản lý phiếu giảm giá dùng `GET/POST /api/admin/coupons` và `PUT/DELETE /api/admin/coupons/{id}` với Bearer token. Biểu mẫu hỗ trợ mã, mô tả, loại giảm, mức giảm, đơn tối thiểu, mức giảm tối đa, thời hạn, giới hạn lượt dùng và bật/tắt. Phiếu giảm tiền cố định nhận số nguyên từ 1 đến 2.147.483.647đ; giảm phần trăm từ 1 đến 100%. Ngày giờ nhập theo múi giờ trình duyệt và gửi UTC; xóa phiếu là xóa mềm, giữ dữ liệu đơn hàng cũ. API hiện trả toàn bộ danh sách nên tìm kiếm, lọc và phân trang 10 phiếu/trang được thực hiện trên danh sách đã tải.
+
+Chạy `npm run test:admin-coupons` sau khi build để kiểm tra quản lý phiếu trên Chrome với API giả lập, gồm quyền truy cập, CRUD, lỗi/thử lại, liên hệ với API kiểm tra mã của khách hàng và màn hình 320/390/768/1024/1366 px. Đặt `SCREENSHOT_DIR=.vite/admin-coupons-check` để lưu ảnh. Kiểm thử backend `AdminCouponServiceTests` dùng SQLite riêng, kiểm tra điều kiện mức giảm và việc bật/tắt/xóa phiếu tác động đến khả năng áp mã.
 
 Các request có thời gian chờ 15 giây và được hủy khi rời trang hoặc thay bộ lọc. Lỗi từng trường từ server được đưa về ô nhập tương ứng.
 
