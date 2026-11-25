@@ -1,6 +1,12 @@
 import StoreIcon from '../StoreIcon.jsx';
+import { useAuthSession } from '../../services/authSession.js';
+import { adminOrderMessage, isAdminSession } from '../../services/orderingPermissions.js';
 
 export default function ProductPurchaseActions({ outOfStock, pendingAction, added, onAddToCart, onBuyNow }) {
+  const session = useAuthSession();
+  if (isAdminSession(session)) {
+    return <p className="purchase-access-note mt-5 text-sm text-[color:var(--color-muted)]" role="note">{adminOrderMessage}</p>;
+  }
   const disabled = outOfStock || pendingAction !== null;
   return <div className={`
 detail-actions

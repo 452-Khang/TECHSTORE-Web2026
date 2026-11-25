@@ -1,5 +1,6 @@
 import { clearAuthSession } from './authSession.js';
 import { cartChanged } from './cartApi.js';
+import { adminOrderMessage } from './orderingPermissions.js';
 const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 
 export class CheckoutApiError extends Error {
@@ -30,6 +31,7 @@ export async function placeOrder(token, shipping, expectedTotal, signal) {
     payload = await response.json().catch(error => { if (requestSignal.aborted) throw error; return null; });
   } catch (error) { if (signal?.aborted) throw error; throw uncertain(); }
   if (response.status === 401) { clearAuthSession(token); throw new CheckoutApiError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401); }
+  if (response.status === 403) throw new CheckoutApiError(payload?.message || adminOrderMessage, 403);
   if (!response.ok) {
     const fields = {};
     for (const [key, messages] of Object.entries(payload?.errors ?? {})) {

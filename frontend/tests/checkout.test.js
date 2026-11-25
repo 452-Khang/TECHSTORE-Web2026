@@ -41,6 +41,16 @@ test('Network/5xx/malformed success are uncertain and must never be automaticall
   assert.equal(fetch.mock.callCount(), 3);
 });
 
+test('Forbidden checkout reports the permission error without retrying or treating it as an uncertain order', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }));
+  await assert.rejects(placeOrder('admin-token', shipping, 150000), error =>
+    error instanceof CheckoutApiError && error.status === 403 && !error.uncertain
+    && error.message === 'Tài khoản quản trị không được phép đặt hàng.');
+  fetch.mock.mockImplementation(async () => Response.json({ message: 'Chỉ tài khoản khách hàng được phép đặt hàng.' }, { status: 403 }));
+  await assert.rejects(placeOrder('old-customer-token', shipping, 150000), /Chỉ tài khoản khách hàng/);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
 test('Cart rejects malformed totals and normalizes old availability fields', async t => {
   const cart = { items: [{ productId: 1, productTitle: 'Laptop', unitPrice: 150000, quantity: 2, stock: 5 }], totalQuantity: 2, totalAmount: 300000 };
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ data: cart }));

@@ -107,10 +107,14 @@ namespace BackendApi.Tests
         }
 
         // UNIT TEST 1: Đặt hàng thành công
-        [Fact]
-        public async Task PlaceOrderAsync_ValidCart_CreatesOrderChoXacNhanDeductsStockAndClearsCart()
+        [Theory]
+        [InlineData("customer")]
+        [InlineData("Customer")]
+        public async Task PlaceOrderAsync_ValidCart_CreatesOrderChoXacNhanDeductsStockAndClearsCart(string role)
         {
             var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            user.Role = role;
+            await _context.SaveChangesAsync();
             var request = new PlaceOrderRequestDto
             {
                 ReceiverName = "Lâm Thành Phúc",
@@ -223,6 +227,41 @@ await _context.Database.ExecuteSqlRawAsync(triggerSql);
             Assert.Equal(300000m, result.TotalAmount);
             Assert.Equal("COD", result.PaymentMethod);
             Assert.Empty(await _context.CartItems.ToListAsync());
+        }
+
+        [Theory]
+        [InlineData("admin", false, false)]
+        [InlineData("Admin", false, false)]
+        [InlineData("customer", true, false)]
+        [InlineData("customer", false, true)]
+        [InlineData("staff", false, false)]
+        public async Task PlaceOrderAsync_CurrentAccountCannotOrder_PreservesCartStockAndOrders(
+            string role, bool isLocked, bool isDeleted)
+        {
+            var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            // Khách hàng có sẵn giỏ hàng rồi được đổi quyền/khóa tài khoản.
+            await _context.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(updates => updates
+                .SetProperty(u => u.Role, role)
+                .SetProperty(u => u.IsLocked, isLocked)
+                .SetProperty(u => u.IsDeleted, isDeleted));
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _orderService.PlaceOrderAsync(user.Id,
+                new PlaceOrderRequestDto { ReceiverName = "Người nhận", ReceiverPhone = "0901234567",
+                    ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM", PaymentMethod = "COD" }));
+
+            _context.ChangeTracker.Clear();
+            Assert.Empty(await _context.Orders.ToListAsync());
+            Assert.Empty(await _context.OrderItems.ToListAsync());
+            Assert.Equal(10, (await _context.Products.FindAsync(product.Id))!.StockQuantity);
+            Assert.Equal(3, (await _context.CartItems.SingleAsync()).Quantity);
+        }
+
+        [Fact]
+        public async Task PlaceOrderAsync_UnknownAccount_IsForbidden()
+        {
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _orderService.PlaceOrderAsync(999,
+                new PlaceOrderRequestDto()));
+            Assert.Empty(await _context.Orders.ToListAsync());
         }
 
         public void Dispose()

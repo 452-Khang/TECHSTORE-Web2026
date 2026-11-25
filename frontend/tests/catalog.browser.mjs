@@ -12,8 +12,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const visualOnly = process.argv.includes('--visual-only');
 const detailOnly = process.argv.includes('--detail-only');
 const adminReviewsOnly = process.argv.includes('--admin-reviews-only');
-const catalogOnly = visualOnly || detailOnly || adminReviewsOnly || process.argv.includes('--catalog-only');
-const menuOnly = visualOnly || detailOnly || adminReviewsOnly || process.argv.includes('--menu-only');
+const orderAccessOnly = process.argv.includes('--order-access-only');
+const catalogOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || process.argv.includes('--catalog-only');
+const menuOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || process.argv.includes('--menu-only');
 const distRoot = resolve(root, visualOnly && process.env.VISUAL_DIST_DIR ? process.env.VISUAL_DIST_DIR : 'dist');
 assert.ok(distRoot.startsWith(root + sep), 'Build under test must stay inside frontend');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -398,6 +399,13 @@ try {
       reviewMutationState.delay = false;
       reviewMutationState.requests = [];
     }
+  }
+
+  if (orderAccessOnly) {
+    useNavigationProducts = true;
+    const { runOrderAccessInteractions } = await import('./orderAccessInteractions.mjs');
+    await runOrderAccessInteractions({ call, evaluate, navigatePage, waitFor, click, assertNoOverflow, cartItems, product: navigationProducts[0] });
+    assert.deepEqual(runtimeErrors, []);
   }
 
   if (adminReviewsOnly) {
