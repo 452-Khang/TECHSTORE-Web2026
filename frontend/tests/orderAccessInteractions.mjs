@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function runOrderAccessInteractions({ call, evaluate, navigatePage, waitFor, click, assertNoOverflow, cartItems, product }) {
+export async function runOrderAccessInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, cartItems, product }) {
   const setSession = async (role) => evaluate(`sessionStorage.setItem('techstore.auth', JSON.stringify({
     token: ${JSON.stringify(role === 'customer' ? 'customer-test-token' : 'admin-test-token')},
     user: { fullName: 'Người dùng kiểm thử', role: ${JSON.stringify(role)} }
@@ -32,6 +32,30 @@ export async function runOrderAccessInteractions({ call, evaluate, navigatePage,
   await click('a.cart-checkout');
   await waitFor("document.querySelector('form.checkout-layout')");
   assert.equal(await evaluate("document.querySelector('.checkout-access')"), null);
+  await waitFor("document.querySelector('input[value=VNPAY]:enabled')");
+  await click('input[value=VNPAY]');
+  assert.match(await evaluate("document.querySelector('.co-selected-payment').textContent"), /VNPAY/);
+  assert.match(await evaluate("document.querySelector('.checkout-layout [type=submit]').textContent"), /thanh toán VNPAY/);
+  const displayedTotal = () => evaluate("document.querySelector('.checkout-summary .cart-total strong').textContent");
+  const originalTotal = await displayedTotal();
+  await setInput('#checkout-coupon', 'invalid');
+  await click('#checkout-coupon + button');
+  await waitFor("document.querySelector('#checkout-coupon-error')?.textContent.includes('không hợp lệ')");
+  assert.equal(await displayedTotal(), originalTotal);
+  await setInput('#checkout-coupon', 'tech10');
+  await click('#checkout-coupon + button');
+  await waitFor("document.querySelector('.checkout-summary [role=status]')?.textContent.includes('TECH10')");
+  assert.match(await displayedTotal(), /16\.990\.000/);
+  await assertNoOverflow();
+  await click('#checkout-coupon + button');
+  assert.equal(await displayedTotal(), originalTotal);
+  await waitFor("document.querySelector('input[value=MOMO]:enabled')");
+  await click('input[value=MOMO]');
+  assert.match(await evaluate("document.querySelector('.checkout-layout [type=submit]').textContent"), /thanh toán MoMo/);
+  await navigatePage('/don-hang-cua-toi/15?payment=momo', "document.querySelector('.my-order-card')?.textContent.includes('Chờ xác nhận thanh toán')");
+  assert.equal(await evaluate("document.querySelector('.my-order-actions button').textContent"), 'Kiểm tra trạng thái thanh toán');
+  await click('.my-order-actions button');
+  await waitFor("document.querySelector('.my-order-actions')?.textContent.includes('Tiếp tục thanh toán MoMo')");
   await navigatePage('/san-pham/101', "document.querySelector('.detail-buy-button')");
   assert.equal(await evaluate("document.querySelector('.detail-buy-button').disabled"), false);
   await click('.detail-buy-button');

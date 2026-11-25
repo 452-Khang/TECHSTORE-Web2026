@@ -23,7 +23,8 @@ public class AdminOrderServiceTests : IDisposable
         _service = new AdminOrderService(_context);
     }
 
-    private async Task<(Order order, Product product)> SeedOrderAsync(string status, int quantity = 2, int stock = 10)
+    private async Task<(Order order, Product product)> SeedOrderAsync(string status, int quantity = 2, int stock = 10,
+        string paymentMethod = "COD")
     {
         var user = new User
         {
@@ -46,7 +47,7 @@ public class AdminOrderServiceTests : IDisposable
         var order = new Order
         {
             UserId = user.Id, ReceiverName = "Người nhận", ReceiverPhone = "0900000000",
-            ShippingAddress = "1 Đường Test", Status = status, PaymentMethod = "COD",
+            ShippingAddress = "1 Đường Test", Status = status, PaymentMethod = paymentMethod,
             OrderItems = new List<OrderItem>
             {
                 new()
@@ -103,6 +104,55 @@ public class AdminOrderServiceTests : IDisposable
 
         var stock = (await _context.Products.AsNoTracking().FirstAsync(p => p.Id == product.Id)).StockQuantity;
         Assert.Equal(12L, stock);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Shipping)]
+    [InlineData(OrderStatus.Delivered)]
+    [InlineData(OrderStatus.Completed)]
+    [InlineData("Đã giao hàng")]
+    public async Task ConfirmCodPayment_MarksPaidWithoutChangingFulfillmentOrCreatingPayment(string status)
+    {
+        var (order, product) = await SeedOrderAsync(status);
+
+        var updated = await _service.ConfirmCodPaymentAsync(order.Id);
+
+        Assert.Equal("paid", updated!.PaymentStatus);
+        Assert.Equal(OrderStatus.Normalize(status), updated.Status);
+        var paymentUpdatedAt = await _context.Orders.AsNoTracking().Select(o => o.UpdatedAt).SingleAsync();
+        Assert.Equal("paid", (await _service.ConfirmCodPaymentAsync(order.Id))!.PaymentStatus);
+        Assert.Equal(paymentUpdatedAt, await _context.Orders.AsNoTracking().Select(o => o.UpdatedAt).SingleAsync());
+        Assert.Equal("paid", Assert.Single((await _service.GetOrdersAsync(null, null, 1, 10)).Items).PaymentStatus);
+        Assert.Equal(product.StockQuantity, await _context.Products.AsNoTracking().Select(p => p.StockQuantity).SingleAsync());
+        Assert.Empty(await _context.Payments.AsNoTracking().ToListAsync());
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Pending, "COD")]
+    [InlineData(OrderStatus.Confirmed, "COD")]
+    [InlineData(OrderStatus.Cancelled, "COD")]
+    [InlineData(OrderStatus.Returned, "COD")]
+    [InlineData(OrderStatus.Shipping, "VNPAY")]
+    [InlineData(OrderStatus.Shipping, "MOMO")]
+    public async Task ConfirmCodPayment_RejectsIneligibleOrders(string status, string method)
+    {
+        var (order, _) = await SeedOrderAsync(status, paymentMethod: method);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.ConfirmCodPaymentAsync(order.Id));
+        Assert.Equal("unpaid", await _context.Orders.AsNoTracking().Select(o => o.PaymentStatus).SingleAsync());
+    }
+
+    [Fact]
+    public async Task UpdateStatus_PaidCodOrderCanCompleteButCannotBeCancelled()
+    {
+        var (order, _) = await SeedOrderAsync(OrderStatus.Shipping);
+        await _service.ConfirmCodPaymentAsync(order.Id);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.UpdateStatusAsync(order.Id, OrderStatus.Cancelled));
+        var completed = await _service.UpdateStatusAsync(order.Id, OrderStatus.Completed);
+
+        Assert.Equal(OrderStatus.Completed, completed!.Status);
+        Assert.Equal("paid", completed.PaymentStatus);
     }
 
     public void Dispose()

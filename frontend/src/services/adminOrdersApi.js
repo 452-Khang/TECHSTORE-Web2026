@@ -48,3 +48,6 @@ export const getAdminOrderSummary = (token, signal) => request('/admin/orders/su
 
 export const updateAdminOrderStatus = (token, id, status) =>
   request(`/admin/orders/${id}/status`, token, { method: 'PUT', body: { status } });
+
+export const confirmAdminCodPayment = (token, id) =>
+  request(`/admin/orders/${id}/cod-payment`, token, { method: 'PUT' });

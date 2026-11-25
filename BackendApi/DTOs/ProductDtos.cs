@@ -46,6 +46,14 @@ public sealed record ProductVisibilityRequest(bool IsVisible = true)
 
 public sealed record ProductOperationResult(AdminProductDto? Data, string? Error);
 
+public sealed class ProductImagesForm
+{
+    [Required]
+    public string Product { get; set; } = string.Empty;
+    public IFormFile? Thumbnail { get; set; }
+    public List<IFormFile> Gallery { get; set; } = [];
+}
+
 internal static class ProductJson
 {
     public static JsonElement? Parse(string? value) =>

@@ -67,14 +67,17 @@ namespace BackendApi.Services
                 if (!string.IsNullOrWhiteSpace(request.CouponCode))
                 {
                     var code = request.CouponCode.Trim().ToUpperInvariant();
-                    coupon = await _context.Coupons.SingleOrDefaultAsync(c => c.Code == code
-                        && c.IsActive && !c.IsDeleted);
+                    // Giữ khóa mã đến khi tạo đơn xong để các đơn đồng thời không vượt số lượt dùng.
+                    var coupons = _context.Database.IsSqlServer()
+                        ? _context.Coupons.FromSql($"SELECT * FROM dbo.coupons WITH (UPDLOCK) WHERE code = {code}")
+                        : _context.Coupons.AsQueryable();
+                    coupon = await coupons.SingleOrDefaultAsync(c => c.Code == code && c.IsActive && !c.IsDeleted);
                     if (coupon == null)
                         throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc không còn kích hoạt.");
                     var now = DateTime.UtcNow;
                     if (now < coupon.StartsAt || now > coupon.ExpiresAt)
                         throw new InvalidOperationException("Mã giảm giá chưa bắt đầu hoặc đã hết hạn.");
-                    if ((long)subtotal < coupon.MinOrderAmount)
+                    if (subtotal < coupon.MinOrderAmount)
                         throw new InvalidOperationException("Giá trị đơn hàng chưa đủ điều kiện của mã.");
 
                     var usedCount = await _context.Orders.CountAsync(o => o.CouponId == coupon.Id);
@@ -82,6 +85,14 @@ namespace BackendApi.Services
                         throw new InvalidOperationException("Mã giảm giá đã hết lượt sử dụng.");
                     discountAmount = CouponService.CouponDiscount(coupon, subtotal);
                 }
+
+                if (request.ExpectedDiscount.HasValue && request.ExpectedDiscount.Value != discountAmount)
+                    throw new InvalidOperationException("Mức giảm giá đã thay đổi. Vui lòng kiểm tra lại mã giảm giá.");
+                if (request.PaymentMethod == "VNPAY" && subtotal - discountAmount < PaymentService.MinimumVnpayAmount)
+                    throw new InvalidOperationException("VNPAY yêu cầu thanh toán tối thiểu 5.000 ₫.");
+                if (request.PaymentMethod == "MOMO"
+                    && (subtotal - discountAmount is < MomoPaymentService.MinimumAmount or > MomoPaymentService.MaximumAmount))
+                    throw new InvalidOperationException("MoMo hỗ trợ đơn từ 1.000 ₫ đến 50.000.000 ₫.");
 
                 // 4. Tạo đơn hàng với trạng thái "Chờ xác nhận"
                 var order = new Order
@@ -153,7 +164,7 @@ namespace BackendApi.Services
                     });
                 }
 
-                if (request.ExpectedTotal.HasValue && request.ExpectedTotal.Value != totalAmount)
+                if (subtotal != totalAmount || (request.ExpectedTotal.HasValue && request.ExpectedTotal.Value != totalAmount))
                     throw new InvalidOperationException("Giá sản phẩm đã thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt hàng.");
 
                 _context.OrderItems.AddRange(orderItems);
@@ -174,6 +185,8 @@ namespace BackendApi.Services
                     ShippingAddress = order.ShippingAddress,
                     Status = order.Status,
                     PaymentMethod = order.PaymentMethod,
+                    PaymentStatus = order.PaymentStatus,
+                    CouponCode = order.CouponCodeSnapshot,
                     Subtotal = order.Subtotal,
                     DiscountAmount = order.DiscountAmount,
                     TotalAmount = order.TotalAmount,

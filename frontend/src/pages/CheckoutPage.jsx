@@ -4,7 +4,7 @@ import { paths } from '../config/storefront.js';
 import { useAuthSession } from '../services/authSession.js';
 import { useServerCart } from '../services/useServerCart.js';
 import { cartItemIssue, money } from '../services/cartPresentation.js';
-import { placeOrder, validateShipping } from '../services/checkoutApi.js';
+import { checkCoupon, createPaymentUrl, getPaymentMethods, paymentGatewayLabel, paymentMethodLabel, placeOrder, validateShipping } from '../services/checkoutApi.js';
 import CartProductImage from '../components/cart/CartProductImage.jsx';
 import StoreIcon from '../components/StoreIcon.jsx';
 import CheckoutPaymentMethods, { CheckoutIcon } from '../components/checkout/CheckoutPaymentMethods.jsx';
@@ -20,12 +20,39 @@ function CheckoutContent({ session }) {
   const [failure, setFailure] = useState(null);
   const [pending, setPending] = useState(false);
   const [order, setOrder] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [paymentOptions, setPaymentOptions] = useState(null);
+  const [paymentError, setPaymentError] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [coupon, setCoupon] = useState(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState('');
   const lock = useRef(false);
   const request = useRef(null);
+  const couponRequest = useRef(null);
   const alertRef = useRef(null);
   const formRef = useRef(null);
   const unavailable = server.cart.items.some(item => cartItemIssue(item));
-  useEffect(() => () => request.current?.abort(), []);
+  const subtotal = server.cart.totalAmount;
+  const appliedCoupon = coupon?.subtotal === subtotal ? coupon : null;
+  const total = appliedCoupon?.totalAmount ?? subtotal;
+  const unavailableReasons = {};
+  if (!paymentOptions?.vnpay) unavailableReasons.VNPAY = 'VNPAY hiện chưa khả dụng.';
+  else if (total < paymentOptions.minimumVnpayAmount) unavailableReasons.VNPAY = `Đơn hàng cần tối thiểu ${money(paymentOptions.minimumVnpayAmount)} để dùng VNPAY.`;
+  if (!paymentOptions?.momo) unavailableReasons.MOMO = 'MoMo Sandbox hiện chưa khả dụng.';
+  else if (total < paymentOptions.minimumMomoAmount || total > paymentOptions.maximumMomoAmount)
+    unavailableReasons.MOMO = `MoMo hỗ trợ đơn từ ${money(paymentOptions.minimumMomoAmount)} đến ${money(paymentOptions.maximumMomoAmount)}.`;
+  const selectedGateway = paymentGatewayLabel[paymentMethod];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getPaymentMethods(controller.signal).then(setPaymentOptions).catch(() => {});
+    return () => {
+      controller.abort();
+      request.current?.abort();
+      couponRequest.current?.abort();
+    };
+  }, []);
   useEffect(() => {
     if (!failure) return;
     const firstField = Object.keys(failure.fieldErrors ?? {})[0];
@@ -39,20 +66,63 @@ function CheckoutContent({ session }) {
     setFieldErrors(current => ({ ...current, [name]: errors[name] ?? '' }));
   }
 
+  function clearCoupon(code = '') {
+    setCouponCode(code);
+    setCoupon(null);
+    setCouponError('');
+  }
+
+  async function applyCoupon() {
+    if (couponRequest.current || lock.current) return;
+    const code = couponCode.trim();
+    if (!code) { setCouponError('Vui lòng nhập mã giảm giá.'); return; }
+    const controller = new AbortController();
+    couponRequest.current = controller;
+    setCouponBusy(true);
+    setCouponError('');
+    try {
+      const result = await checkCoupon(code, subtotal, controller.signal);
+      if (!controller.signal.aborted) {
+        setCoupon({ ...result, subtotal });
+        setCouponCode(result.code);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setCouponError(error.message);
+    } finally {
+      couponRequest.current = null;
+      if (!controller.signal.aborted) setCouponBusy(false);
+    }
+  }
+
   async function submit(event) {
     event.preventDefault();
-    if (lock.current || pending || order || failure || server.status !== 'ready' || unavailable || !server.cart.items.length) return;
+    if (lock.current || couponRequest.current || order || failure || server.status !== 'ready' || unavailable || !server.cart.items.length
+      || unavailableReasons[paymentMethod]) return;
     const values = { receiverName: shipping.receiverName.trim(), receiverPhone: shipping.receiverPhone.replace(/[\s().-]/g, ''), shippingAddress: shipping.shippingAddress.trim() };
     const errors = validateShipping(values);
     setFieldErrors(errors);
     if (Object.keys(errors).length) { formRef.current.elements[Object.keys(errors)[0]].focus(); return; }
+    if (couponCode.trim() && !appliedCoupon) {
+      setCouponError('Hãy áp dụng hoặc xóa mã giảm giá trước khi đặt hàng.');
+      formRef.current.elements.namedItem('couponCode').focus();
+      return;
+    }
     lock.current = true;
     setPending(true);
     const controller = new AbortController();
     request.current = controller;
     try {
-      const result = await placeOrder(session.token, values, server.cart.totalAmount, controller.signal);
-      if (!controller.signal.aborted) setOrder(result);
+      const result = await placeOrder(session.token, values, subtotal, controller.signal, { paymentMethod, coupon: appliedCoupon });
+      if (controller.signal.aborted) return;
+      setOrder(result);
+      if (selectedGateway) {
+        try {
+          const url = await createPaymentUrl(session.token, result.id, controller.signal, paymentMethod);
+          if (!controller.signal.aborted) window.location.assign(url);
+        } catch (error) {
+          if (!controller.signal.aborted) setPaymentError(error.message);
+        }
+      }
     } catch (error) {
       if (!controller.signal.aborted) { setFieldErrors(error.fieldErrors ?? {}); setFailure(error); }
     } finally { if (!controller.signal.aborted) setPending(false); lock.current = false; }
@@ -73,7 +143,11 @@ checkout-success-mark
   override:[border-radius:50%] override:[background:#dcfce7] override:[.co-page_&]:h-[56px] override:[.co-page_&]:w-[56px] override:[.co-page_&]:text-[color:var(--co-ink)]
   override:[.co-page_&]:[background:var(--co-surface)]
 `} aria-hidden="true"><StoreIcon name="check" size={28} /></span><h1 id="order-success-title">Đặt hàng thành công</h1>
-    <p>Cảm ơn bạn! Đơn hàng <strong>#{order.id}</strong> đang chờ xác nhận.</p><p>Thanh toán <strong>{money(order.totalAmount)}</strong> khi nhận hàng.</p>
+    <p>Cảm ơn bạn! Đơn hàng <strong>#{order.id}</strong> đang chờ xác nhận.</p>
+    {order.paymentMethod === 'COD'
+      ? <p>Thanh toán <strong>{money(order.totalAmount)}</strong> khi nhận hàng.</p>
+      : <p role="status">{pending ? `Đang mở cổng thanh toán ${paymentGatewayLabel[order.paymentMethod]}…` : `Đơn hàng đang chờ thanh toán ${money(order.totalAmount)} qua ${paymentGatewayLabel[order.paymentMethod]}.`}</p>}
+    {paymentError && <p role="alert">{paymentError} Bạn có thể tiếp tục thanh toán trong chi tiết đơn hàng.</p>}
     <div className={`
 checkout-success-address
   override:[padding:20px] override:[margin:24px_auto_24px_auto] override:[border-radius:10px] override:[background:white] override:[&_p]:mt-[6px]
@@ -367,7 +441,7 @@ checkout-field-error
 `} role="alert"><CheckoutIcon name="error" size={16} /><span>{fieldErrors[name]}</span></p>}</div>;
         })}
       </fieldset>
-      <CheckoutPaymentMethods pending={pending} />
+      <CheckoutPaymentMethods pending={pending} selected={paymentMethod} onChange={setPaymentMethod} unavailableReasons={unavailableReasons} />
       </div>
       <aside className={`
 cart-summary checkout-summary
@@ -412,6 +486,22 @@ checkout-item-total
   override:[.co-page_.checkout-items_&]:[font-variant-numeric:tabular-nums] override:max-767:[.co-page_.checkout-items_&]:max-w-[96px]
   override:max-767:[.co-page_.checkout-items_&]:text-[length:12px]
 `}>{money(item.unitPrice * item.quantity)}</span></li>)}</ul>
+        <div className="override:mb-4 override:border-y override:border-[var(--co-border)] override:py-4">
+          <label htmlFor="checkout-coupon" className="override:block override:mb-2 override:text-sm override:font-semibold">Mã giảm giá</label>
+          <div className="override:flex override:items-stretch override:gap-2">
+            <input id="checkout-coupon" name="couponCode" value={couponCode} maxLength={40} placeholder="Nhập mã giảm giá"
+              autoComplete="off" spellCheck={false} disabled={pending || couponBusy} aria-invalid={Boolean(couponError)}
+              aria-describedby={couponError ? 'checkout-coupon-error' : undefined}
+              onChange={event => clearCoupon(event.target.value)}
+              onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (!appliedCoupon) applyCoupon(); } }}
+              className="override:min-w-0 override:flex-1 override:rounded-lg override:border override:border-[var(--co-border)] override:bg-white override:px-3 override:py-2 override:text-sm" />
+            <button type="button" disabled={pending || couponBusy} onClick={() => appliedCoupon ? clearCoupon() : applyCoupon()}
+              className="override:shrink-0 override:rounded-lg override:border override:border-[var(--co-brand)] override:px-3 override:text-sm override:font-semibold override:text-[color:var(--co-brand)] override:disabled:opacity-60">
+              {couponBusy ? 'Đang kiểm tra…' : appliedCoupon ? 'Bỏ mã' : 'Áp dụng'}
+            </button>
+          </div>
+          {couponError && <p id="checkout-coupon-error" role="alert" className="override:mt-2 override:text-xs override:text-[color:var(--co-error)]">{couponError}</p>}
+        </div>
         <div className={`
 cart-summary-row cart-subtotal
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:13px]
@@ -426,7 +516,7 @@ cart-summary-row cart-subtotal
   override:[.co-page_&]:gap-x-[16px] override:[.co-page_&]:text-[length:13px] override:[.co-page_&]:[line-height:24px] override:[.co-page_&]:mt-0
   override:[.co-page_&_>_span]:text-[color:var(--co-muted)] override:[.co-page_&_strong]:[font-family:Arial,_sans-serif]
   override:[.co-page_&_strong]:[overflow-wrap:anywhere] override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums]
-`}><span>Tạm tính</span><strong>{money(server.cart.totalAmount)}</strong></div>
+`}><span>Tạm tính</span><strong>{money(subtotal)}</strong></div>
         <div className={`
 cart-summary-row cart-shipping
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:13px]
@@ -443,6 +533,9 @@ cart-summary-row cart-shipping
   override:[.co-page_&_strong]:[font-family:Arial,_sans-serif] override:[.co-page_&_strong]:[overflow-wrap:anywhere]
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:[font-weight:600] override:[.co-page_&_strong]:text-[color:var(--co-green)]
 `}><span>Phí vận chuyển</span><strong>Miễn phí</strong></div>
+        {appliedCoupon && <div role="status" className="override:mt-3 override:flex override:justify-between override:gap-2 override:text-sm override:text-[color:var(--co-green)]">
+          <span className="override:break-all">Giảm giá ({appliedCoupon.code})</span><strong className="override:shrink-0">−{money(appliedCoupon.discountAmount)}</strong>
+        </div>}
         <div className="co-total-region" aria-live="polite"><div className={`
 cart-summary-row cart-total
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:14px]
@@ -464,7 +557,7 @@ cart-summary-row cart-total
   override:[.co-page_&_strong]:[font-family:Arial,_sans-serif] override:[.co-page_&_strong]:[overflow-wrap:anywhere]
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:text-[length:24px] override:[.co-page_&_strong]:text-[color:var(--co-red)]
   override:[.co-page_&_strong]:[line-height:32px] override:[.co-page_&_strong]:[font-weight:700]
-`}><span>Tổng thanh toán</span><strong>{money(server.cart.totalAmount)}</strong></div><p className="co-selected-payment override:[.co-page_&]:mt-[8px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]">Thanh toán khi nhận hàng (COD)</p></div>
+`}><span>Tổng thanh toán</span><strong>{money(total)}</strong></div><p className="co-selected-payment override:[.co-page_&]:mt-[8px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]">{paymentMethodLabel[paymentMethod]}</p></div>
         {failure && <div className={`
 cart-error
   component:mt-[16px] component:[line-height:22px] component:text-[color:#991b1b] component:[padding:12px] component:[border-radius:8px] component:[border:1px_solid_#fecaca]
@@ -490,7 +583,7 @@ checkout-error-actions
   override:[.co-page_&_button]:text-[color:var(--co-brand)] override:[.co-page_&_button]:underline-offset-[3px] override:[.co-page_&_button]:[text-decoration-line:underline]
   override:[.co-page_&_button]:[text-decoration-style:solid] override:[.co-page_&_button]:[text-decoration-color:currentColor]
   override:[.co-page_&_button]:[text-decoration-thickness:auto]
-`}><Link to="/don-hang-cua-toi">Kiểm tra đơn hàng của tôi</Link><button type="button" onClick={() => { setFailure(null); server.reload(); }}>Tải lại giỏ hàng</button></div></div>}
+`}><Link to="/don-hang-cua-toi">Kiểm tra đơn hàng của tôi</Link><button type="button" onClick={() => { setFailure(null); clearCoupon(couponCode); server.reload(); }}>Tải lại giỏ hàng</button></div></div>}
         <button className={`
 primary-button cart-checkout
   component:inline-flex component:min-h-[44px] component:items-center component:justify-center component:text-[length:13px] component:text-[color:white]
@@ -527,7 +620,9 @@ primary-button cart-checkout
   override:[.product-actions_&]:[padding:10px_16px_10px_16px] override:[.product-actions_&]:[border-radius:7px] override:[.admin-users-search_&]:min-h-[40px]
   override:[.admin-users-search_&]:text-[length:13px] override:[.admin-users-search_&]:[padding:8px_16px_8px_16px] override:max-767:[.admin-users-search_&]:min-h-[44px]
   override:[.profile-card_&]:self-start
-`} type="submit" aria-busy={pending} disabled={pending || unavailable || Boolean(failure)}>{pending ? 'Đang xử lý...' : 'Xác nhận đặt hàng'}</button>
+`} type="submit" aria-busy={pending} disabled={pending || couponBusy || unavailable || Boolean(failure) || Boolean(unavailableReasons[paymentMethod])}>
+          {pending ? 'Đang xử lý...' : selectedGateway ? `Đặt hàng và thanh toán ${selectedGateway}` : 'Xác nhận đặt hàng'}
+        </button>
         <p className={`
 cart-summary-note
   component:mt-[12px] component:text-[length:11px] component:text-[color:var(--color-muted)] component:[line-height:18px] override:[.cart-view_&]:mt-[16px]

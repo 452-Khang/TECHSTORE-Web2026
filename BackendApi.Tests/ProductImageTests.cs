@@ -1,4 +1,3 @@
-using System.Text.Json;
 using BackendApi.DTOs;
 using BackendApi.Models;
 using BackendApi.Services;
@@ -14,7 +13,7 @@ public partial class ProductServiceTests
     ];
 
     [Fact]
-    public async Task Images_ThreeSecondaryPathsPersistInOneJsonColumnAndReachAllResponses()
+    public async Task Images_ThreeSecondaryPathsPersistAsOrderedRowsAndReachAllResponses()
     {
         var categoryId = await AddCategoryAsync();
         var created = await _service.CreateAsync(new ProductUpsertRequest(
@@ -24,8 +23,10 @@ public partial class ProductServiceTests
         var id = created.Data!.Id;
         var slug = created.Data.Slug;
         _db.ChangeTracker.Clear();
-        var stored = Assert.Single(await _db.ProductImages.Where(image => image.ProductId == id).ToListAsync());
-        Assert.Equal(SecondaryPaths, JsonSerializer.Deserialize<string[]>(stored.ImagesUrl));
+        var stored = await _db.ProductImages.Where(image => image.ProductId == id)
+            .OrderBy(image => image.SortOrder).ToListAsync();
+        Assert.Equal(SecondaryPaths, stored.Select(image => image.ImageUrl));
+        Assert.Equal(new[] { 1, 2, 3 }, stored.Select(image => image.SortOrder));
         Assert.Equal(Thumbnail, (await _db.Products.FindAsync(id))!.ImagePath);
         var expected = new[] { Thumbnail }.Concat(SecondaryPaths).ToArray();
         var admin = (await _service.GetByIdAsync(id))!;
@@ -40,15 +41,14 @@ public partial class ProductServiceTests
     }
 
     [Fact]
-    public async Task Images_JsonArrayOrderIsPreservedAndThumbnailIsNotDuplicated()
+    public async Task Images_SortOrderIsPreservedAndThumbnailIsNotDuplicated()
     {
         var product = await CatalogProductAsync(await AddCategoryAsync(), "Ordered gallery");
         product.ImagePath = Thumbnail;
-        _db.ProductImages.Add(new ProductImage
-        {
-            ProductId = product.Id,
-            ImagesUrl = JsonSerializer.Serialize(new[] { SecondaryPaths[1], Thumbnail, SecondaryPaths[0] })
-        });
+        _db.ProductImages.AddRange(
+            new ProductImage { ProductId = product.Id, ImageUrl = SecondaryPaths[0], SortOrder = 3 },
+            new ProductImage { ProductId = product.Id, ImageUrl = SecondaryPaths[1], SortOrder = 1 },
+            new ProductImage { ProductId = product.Id, ImageUrl = Thumbnail, SortOrder = 2 });
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
         var result = (await new CatalogService(_db).GetProductAsync(product.Id))!;
@@ -70,7 +70,7 @@ public partial class ProductServiceTests
     }
 
     [Fact]
-    public async Task Images_OmittedListPreservesJson_ExplicitListReplacesOrClearsOnlySecondaryImages()
+    public async Task Images_OmittedListPreservesGallery_ExplicitListReplacesOrClearsOnlySecondaryImages()
     {
         var categoryId = await AddCategoryAsync();
         var request = new ProductUpsertRequest("Gallery", "Brand", null, categoryId, 1000, 5);
@@ -83,12 +83,12 @@ public partial class ProductServiceTests
         Assert.Null(replaced.Error);
         Assert.Equal(new[] { SecondaryPaths[2], SecondaryPaths[0] }, replaced.Data!.ImagesUrl);
         Assert.Equal(Thumbnail, replaced.Data.ImagePath);
-        Assert.Equal(1, await _db.ProductImages.CountAsync(image => image.ProductId == id));
+        Assert.Equal(2, await _db.ProductImages.CountAsync(image => image.ProductId == id));
         var cleared = await _service.UpdateAsync(id, request with { ImagesUrl = [] });
         Assert.Null(cleared.Error);
         Assert.Empty(cleared.Data!.ImagesUrl);
         Assert.Equal(new[] { Thumbnail }, cleared.Data.Images);
-        Assert.Equal("[]", (await _db.ProductImages.SingleAsync(image => image.ProductId == id)).ImagesUrl);
+        Assert.False(await _db.ProductImages.AnyAsync(image => image.ProductId == id));
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public partial class ProductServiceTests
     }
 
     [Fact]
-    public async Task Images_ThumbnailUploadDoesNotChangeSecondaryJson()
+    public async Task Images_ThumbnailUploadPreservesSecondaryImages()
     {
         var created = await _service.CreateAsync(new ProductUpsertRequest(
             "Gallery", "Brand", null, await AddCategoryAsync(), 1000, 5,
@@ -116,11 +116,11 @@ public partial class ProductServiceTests
         Assert.Null(updated.Error);
         Assert.Equal(SecondaryPaths, updated.Data!.ImagesUrl);
         Assert.Equal(new[] { "/images/products/new-front.jpg" }.Concat(SecondaryPaths), updated.Data.Images);
-        Assert.Equal(1, await _db.ProductImages.CountAsync());
+        Assert.Equal(SecondaryPaths.Length, await _db.ProductImages.CountAsync());
     }
 
     [Fact]
-    public async Task Images_DeleteProductAlsoDeletesItsJsonGallery()
+    public async Task Images_DeleteProductAlsoDeletesItsGallery()
     {
         var created = await _service.CreateAsync(new ProductUpsertRequest(
             "Gallery", "Brand", null, await AddCategoryAsync(), 1000, 5, ImagesUrl: SecondaryPaths));
@@ -131,13 +131,14 @@ public partial class ProductServiceTests
     }
 
     [Fact]
-    public async Task Images_OnlyOneJsonGalleryCanExistPerProduct()
+    public async Task Images_EqualSortOrdersUseImageIdAsTieBreaker()
     {
-        var product = await CatalogProductAsync(await AddCategoryAsync(), "Unique gallery");
-        _db.ProductImages.Add(new ProductImage { ProductId = product.Id });
+        var product = await CatalogProductAsync(await AddCategoryAsync(), "Gallery with equal sort orders");
+        _db.ProductImages.Add(new ProductImage { ProductId = product.Id, ImageUrl = SecondaryPaths[1] });
         await _db.SaveChangesAsync();
-        _db.ChangeTracker.Clear();
-        _db.ProductImages.Add(new ProductImage { ProductId = product.Id });
-        await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
+        _db.ProductImages.Add(new ProductImage { ProductId = product.Id, ImageUrl = SecondaryPaths[0] });
+        await _db.SaveChangesAsync();
+        var result = (await new CatalogService(_db).GetProductAsync(product.Id))!;
+        Assert.Equal(new[] { SecondaryPaths[1], SecondaryPaths[0] }, result.ImagesUrl);
     }
 }

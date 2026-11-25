@@ -85,7 +85,7 @@ public sealed class CouponService(AppDbContext context)
         if (coupon == null) return (null, "invalid_coupon");
         var now = DateTime.UtcNow;
         if (now < coupon.StartsAt || now > coupon.ExpiresAt) return (null, "coupon_expired");
-        if ((long)request.Subtotal < coupon.MinOrderAmount) return (null, "min_order_amount");
+        if (request.Subtotal < coupon.MinOrderAmount) return (null, "min_order_amount");
 
         var usedCount = await context.Orders.CountAsync(o => o.CouponId == coupon.Id, cancellationToken);
         if (coupon.UsageLimit.HasValue && usedCount >= coupon.UsageLimit.Value)
@@ -102,7 +102,7 @@ public sealed class CouponService(AppDbContext context)
             : coupon.DiscountValue;
         if (coupon.MaxDiscountAmount.HasValue)
             discount = Math.Min(discount, coupon.MaxDiscountAmount.Value);
-        return Math.Min(discount, subtotal);
+        return Math.Min(decimal.Truncate(discount), subtotal);
     }
 
     private static CouponDto ToDto(Coupon c) => new(c.Id, c.Code, c.Description, c.DiscountType,

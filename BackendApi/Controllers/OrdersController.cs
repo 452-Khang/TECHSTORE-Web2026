@@ -20,7 +20,8 @@ namespace BackendApi.Controllers
 
         [HttpPost]
         [Authorize(Roles = "customer,Customer")]
-        public async Task<IActionResult> PlaceOrder([FromBody] PlaceOrderRequestDto request)
+        public async Task<IActionResult> PlaceOrder([FromBody] PlaceOrderRequestDto request,
+            [FromServices] PaymentService payments, [FromServices] MomoPaymentService momo)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -28,6 +29,16 @@ namespace BackendApi.Controllers
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!long.TryParse(userIdClaim, out long userId))
                 return Unauthorized(new { message = "Vui lòng đăng nhập để đặt hàng." });
+
+            var paymentAvailable = request.PaymentMethod switch
+            {
+                "COD" => true,
+                "VNPAY" => payments.IsVnpayAvailable,
+                "MOMO" => momo.IsAvailable,
+                _ => false
+            };
+            if (!paymentAvailable)
+                return BadRequest(new { message = "Phương thức thanh toán này hiện chưa khả dụng." });
 
             try
             {

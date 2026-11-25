@@ -20,6 +20,7 @@ assert.ok(distRoot.startsWith(root + sep), 'Build under test must stay inside fr
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const requests = [];
 const authRequests = [];
+let momoOrderStatus = 'pending';
 let failCategories = false;
 let failProducts = false;
 let failProductDetails = false;
@@ -60,6 +61,34 @@ const server = createServer(async (request, response) => {
       await adminReviewFixtures.handle(request, response, url); return;
     }
     response.setHeader('Content-Type', 'application/json');
+    if (url.pathname === '/api/payments/methods') {
+      response.end(JSON.stringify({ vnpay: orderAccessOnly, minimumVnpayAmount: 5000,
+        momo: orderAccessOnly, minimumMomoAmount: 1000, maximumMomoAmount: 50000000 }));
+      return;
+    }
+    if (orderAccessOnly && url.pathname === '/api/my-orders/15') {
+      response.end(JSON.stringify({ success: true, data: {
+        id: 15, status: 'pending', paymentMethod: 'MOMO', paymentStatus: momoOrderStatus, totalAmount: 150000, items: [],
+      } }));
+      return;
+    }
+    if (orderAccessOnly && url.pathname === '/api/payments/momo/status' && request.method === 'POST') {
+      momoOrderStatus = 'failed';
+      response.end(JSON.stringify({ refreshed: true }));
+      return;
+    }
+    if (orderAccessOnly && url.pathname === '/api/coupons/check' && request.method === 'POST') {
+      let body = '';
+      for await (const chunk of request) body += chunk;
+      const { code, subtotal } = JSON.parse(body);
+      if (code !== 'TECH10') {
+        response.writeHead(400).end(JSON.stringify({ message: 'Mã giảm giá không hợp lệ.' }));
+        return;
+      }
+      const discountAmount = Math.min(500000, Math.floor(subtotal * 0.1));
+      response.end(JSON.stringify({ code, discountAmount, totalAmount: subtotal - discountAmount }));
+      return;
+    }
     if (visualOnly) {
       const fixture = visualResponse(url.pathname, { categories, products: navigationProducts, image: fixtureImages.laptop });
       if (fixture !== undefined) { response.end(JSON.stringify(fixture)); return; }
@@ -404,7 +433,7 @@ try {
   if (orderAccessOnly) {
     useNavigationProducts = true;
     const { runOrderAccessInteractions } = await import('./orderAccessInteractions.mjs');
-    await runOrderAccessInteractions({ call, evaluate, navigatePage, waitFor, click, assertNoOverflow, cartItems, product: navigationProducts[0] });
+    await runOrderAccessInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, cartItems, product: navigationProducts[0] });
     assert.deepEqual(runtimeErrors, []);
   }
 

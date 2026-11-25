@@ -4,10 +4,11 @@
 
 ## 1. Giới thiệu
 
-Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện), thanh toán khi nhận hàng (COD).
+Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện), hỗ trợ COD, mã giảm giá và thanh toán VNPAY hoặc MoMo khi đã cấu hình.
 Ba phân hệ: Khách vãng lai, Khách hàng, Quản trị.
 
 ## 2. Công nghệ
+
 ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
 
 ## 3. Thành viên
@@ -54,6 +55,15 @@ SELECT COUNT(*) AS SoSanPham FROM dbo.products;
 SELECT COUNT(*) AS SoDonHang FROM dbo.orders;
 ```
 
+Nếu API báo `Invalid column name 'images_url'`, SQL Server đã nhận truy vấn nhưng phiên bản backend đang chạy dùng mapping ảnh cũ. Trong SSMS, kết nối đúng instance mà backend sử dụng, chọn database V2 và kiểm tra schema:
+
+```sql
+SELECT DB_NAME() AS TenDatabase;
+SELECT name FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.product_images') ORDER BY column_id;
+```
+
+Schema V2 có `image_url` và `sort_order` trong `dbo.product_images`. Nếu đã thấy hai cột này, giữ nguyên database, dừng tiến trình backend đang chạy và build lại từ bản mã nguồn đã cập nhật rồi gọi `GET /api/home`.
+
 Khởi chạy backend:
 
 ```powershell
@@ -65,6 +75,12 @@ dotnet run --launch-profile http
 ### 5.3. Dữ liệu mẫu
 
 Script SQL V2 nạp sẵn danh mục, 30 sản phẩm, tài khoản demo, giỏ hàng, 21 đơn hàng, đánh giá và thanh toán. Backend không tự chạy `DbSeeder` hoặc tự tạo/cập nhật schema khi khởi động.
+
+Trang `/dat-hang` cho phép áp dụng mã trong bảng `dbo.coupons`. Có thể thử `TECH10` với đơn từ 1.000.000 ₫ trong thời hạn của mã demo.
+
+Để bật VNPAY Sandbox, đặt `Vnpay__TmnCode` và `Vnpay__HashSecret` trong `.env` rồi khởi động lại backend. `Vnpay__ReturnUrl` mặc định trỏ tới `http://localhost:5173/api/payments/vnpay-return` qua proxy Vite. Nếu dùng địa chỉ frontend khác, đặt biến này theo địa chỉ đó. Đăng ký một URL truy cập được từ VNPAY trỏ tới `/api/payments/vnpay-ipn` để backend nhận xác nhận giao dịch. [Tài liệu VNPAY Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html)
+
+Để bật **MoMo Sandbox**, điền `Momo__PartnerCode`, `Momo__AccessKey` và `Momo__SecretKey` của merchant thử nghiệm vào `.env`. Đặt `Momo__IpnUrl` là địa chỉ HTTPS công khai chuyển tiếp đến `POST /api/payments/momo-ipn`. `Momo__StorefrontUrl` là địa chỉ frontend để mở chi tiết đơn sau thanh toán, mặc định `http://localhost:5173`. Khởi động lại backend rồi thử với tài khoản MoMo Test. Nếu giao dịch còn chờ xác nhận, khách có thể kiểm tra lại trong chi tiết đơn. [Tài liệu thanh toán MoMo Sandbox](https://developers.momo.vn/v3/vi/docs/payment/api/wallet/onetime/)
 
 ### 5.4. Lưu ý
 
@@ -100,12 +116,12 @@ Mở địa chỉ `Local` hiển thị trong Terminal, thường là `http://loc
 
 Các đường dẫn để kiểm tra:
 
-|  Đường dẫn   | Nội dung  |
-| ------------ | --------- |
-| `/`          | Trang chủ |
-| `/san-pham`  | Danh sách sản phẩm |
-| `/dang-ky`   | Đăng ký tài khoản |
-| `/dang-nhap` | Đăng nhập |
+| Đường dẫn    | Nội dung                                                  |
+| ------------ | --------------------------------------------------------- |
+| `/`          | Trang chủ                                                 |
+| `/san-pham`  | Danh sách sản phẩm                                        |
+| `/dang-ky`   | Đăng ký tài khoản                                         |
+| `/dang-nhap` | Đăng nhập                                                 |
 | `/admin`     | Trang quản trị, cần đăng nhập bằng tài khoản admin hợp lệ |
 
 Trang chủ và danh sách sản phẩm lấy dữ liệu qua Backend từ CSDL. Cần chạy Backend và SQL Server để xem sản phẩm, giá bán, đánh giá, số lượng đã bán và thương hiệu hiện có. Khi API lỗi, trang hiển thị thông báo và nút thử lại.
@@ -144,10 +160,10 @@ Chi tiết cấu trúc giao diện và cách kiểm tra từng chức năng: [fr
 
 ## 6. Tài khoản demo
 
-| Vai trò    | Email | Mật khẩu |
-| ---------- | ----- | -------- |
-| Admin      | admin.seed@techstore.vn  | Password123@    |
-| Khách hàng | khachhang01@techstore.vn | Password123@    |
+| Vai trò    | Email                       | Mật khẩu     |
+| ---------- | --------------------------- | ------------ |
+| Admin      | admin.demo@techstore.local  | Password123@ |
+| Khách hàng | khachhang01@techstore.local | Password123@ |
 
 ## 7. Cấu trúc thư mục
 

@@ -130,7 +130,8 @@ public sealed class CatalogService(AppDbContext db)
             db.Reviews.Where(r => r.ProductId == product.Id && r.IsVisible && !r.IsDeleted)
                 .Average(r => (double?)r.Rating))
         {
-            ImagesUrl = ProductImagePaths.Parse(product.ImageGallery == null ? null : product.ImageGallery.ImagesUrl)
+            ImagesUrl = product.Images.OrderBy(image => image.SortOrder)
+                .ThenBy(image => image.Id).Select(image => image.ImageUrl).ToList()
         });
     }
 }

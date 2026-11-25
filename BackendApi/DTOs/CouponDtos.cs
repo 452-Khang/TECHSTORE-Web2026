@@ -37,5 +37,7 @@ public sealed class UpdateCouponRequest
     public bool IsActive { get; set; } = true;
 }
 
-public sealed record CheckCouponRequest(string Code, decimal Subtotal);
+public sealed record CheckCouponRequest(
+    [Required, StringLength(40)] string Code,
+    [Range(typeof(decimal), "0", "99999999999999.99", ParseLimitsInInvariantCulture = true)] decimal Subtotal);
 public sealed record CheckCouponResponse(string Code, decimal DiscountAmount, decimal TotalAmount);

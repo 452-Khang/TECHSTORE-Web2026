@@ -77,6 +77,10 @@ Sai dữ liệu trả HTTP 400. `createdAt` và `updatedAt` do backend quản l�
 PUT nhận đầy đủ dữ liệu sản phẩm; truyền `salePrice: null` hoặc `specifications: null` để xóa giá trị.
 Nếu không truyền `imagePath` hoặc truyền NULL, ảnh hiện có được giữ lại; truyền chuỗi rỗng để xóa đường dẫn ảnh.
 
+Form quản trị tải ảnh cùng lúc với sản phẩm qua `POST /api/admin/products/with-images` hoặc `PUT /api/admin/products/{id}/with-images`.
+Các request multipart gửi dữ liệu sản phẩm dạng JSON trong trường `product`, một tệp `thumbnail` tùy chọn và mỗi ảnh phụ mới trong một trường `gallery`.
+Khi sửa bộ ảnh, `product.imagesUrl` chứa các ảnh cũ được giữ lại theo thứ tự hiện có. Ảnh mới nối tiếp danh sách này, tối đa 3 ảnh phụ. Mỗi tệp tải lên dùng JPG hoặc PNG, tối đa 2 MB.
+
 Backend vẫn nhận các tên trường từ form quản trị hiện tại: `title → name`, `author → brand`,
 `stock → stockQuantity`, `isActive → isVisible`. Response quản trị chứa thêm các tên tương thích
 `title`, `author`, `stock`, `imageUrl`, `isActive`. Client mới dùng các tên trong ví dụ trên.

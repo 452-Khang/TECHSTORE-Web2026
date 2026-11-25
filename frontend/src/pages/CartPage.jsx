@@ -648,33 +648,6 @@ cart-summary-row cart-shipping
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:[font-weight:600] override:[.co-page_&_strong]:text-[color:var(--co-green)]
 `}><span>Phí vận chuyển</span><strong>Miễn phí</strong></div>
             <div className={`
-cart-promo
-  override:[.cart-view_&]:mt-[24px] override:[.cart-view_&_>_p]:mt-[8px] override:[.cart-view_&_>_p]:text-[length:11px]
-  override:[.cart-view_&_>_p]:text-[color:var(--cart-muted)] override:[.cart-view_&_>_p]:[line-height:18px]
-`}>
-              <div className={`
-cart-promo-heading
-  override:[.cart-view_&]:flex override:[.cart-view_&]:flex-wrap override:[.cart-view_&]:items-center override:[.cart-view_&]:[gap:8px]
-  override:[.cart-view_&_label]:text-[length:13px] override:[.cart-view_&_label]:text-[color:var(--cart-ink)] override:[.cart-view_&_label]:[line-height:24px]
-  override:[.cart-view_&_label]:[font-weight:600] override:[.cart-view_&_>_span]:text-[length:10px] override:[.cart-view_&_>_span]:text-[color:var(--cart-muted)]
-  override:[.cart-view_&_>_span]:[line-height:16px] override:[.cart-view_&_>_span]:[padding:2px_6px_2px_6px] override:[.cart-view_&_>_span]:[border-radius:6px]
-  override:[.cart-view_&_>_span]:[border:1px_solid_var(--cart-border)] override:[.cart-view_&_>_span]:[background:var(--cart-surface)]
-`}><label htmlFor="cart-discount-code">Mã giảm giá</label><span>Đang phát triển</span></div>
-              <div className={`
-cart-promo-controls
-  override:[.cart-view_&]:mt-[8px] override:[.cart-view_&]:flex override:[.cart-view_&]:[gap:8px] override:[.cart-view_&_input]:h-[44px] override:[.cart-view_&_input]:w-full
-  override:[.cart-view_&_input]:min-w-0 override:[.cart-view_&_input]:text-[length:13px] override:[.cart-view_&_input]:text-[color:var(--cart-ink)]
-  override:[.cart-view_&_input]:[line-height:22px] override:[.cart-view_&_input]:[padding:10px_12px_10px_12px] override:[.cart-view_&_input]:[border-radius:8px]
-  override:[.cart-view_&_input]:[border:1px_solid_var(--cart-border)] override:[.cart-view_&_input]:[background:var(--cart-card)]
-  override:[.cart-view_&_input::placeholder]:text-[color:var(--cart-muted)] override:[.cart-view_&_button]:min-h-[44px] override:[.cart-view_&_button]:shrink-[0]
-  override:[.cart-view_&_button]:text-[length:12px] override:[.cart-view_&_button]:text-[color:var(--cart-muted)] override:[.cart-view_&_button]:[line-height:22px]
-  override:[.cart-view_&_button]:[padding:10px_12px_10px_12px] override:[.cart-view_&_button]:[border-radius:8px]
-  override:[.cart-view_&_button]:[border:1px_solid_var(--cart-border)] override:[.cart-view_&_button]:[background:var(--cart-surface)]
-  override:max-767:[.cart-view_&_input]:text-[length:16px]
-`}><input id="cart-discount-code" type="text" placeholder="Nhập mã giảm giá" autoComplete="off" aria-describedby="cart-discount-note" /><button type="button" disabled title="Tính năng đang phát triển">Áp dụng</button></div>
-              <p id="cart-discount-note">Tính năng đang phát triển, mã chưa được áp dụng vào đơn hàng.</p>
-            </div>
-            <div className={`
 cart-summary-row cart-total
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:14px]
   component:[line-height:22px] component:mt-[22px] component:pt-[22px] component:[border-top-width:1px] component:[border-top-style:solid]
@@ -710,7 +683,7 @@ cart-summary-note
   override:[.cart-view_&]:flex override:[.cart-view_&]:items-start override:[.cart-view_&]:text-[length:11px] override:[.cart-view_&]:text-[color:var(--cart-muted)]
   override:[.cart-view_&]:[line-height:20px] override:[.cart-view_&]:[gap:8px] override:[.co-page_&]:mt-[12px] override:[.co-page_&]:text-[length:11px]
   override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]
-`}><CartDetailIcon name="payment" /><span>Thanh toán khi nhận hàng (COD). Giá và tồn kho được kiểm tra lại khi đặt hàng.</span></p>
+`}><CartDetailIcon name="payment" /><span>Chọn phương thức thanh toán và nhập mã giảm giá ở bước đặt hàng.</span></p>
           </aside>
         </div>
         <div className={`

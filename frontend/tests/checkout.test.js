@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { placeOrder, validateShipping, CheckoutApiError } from '../src/services/checkoutApi.js';
+import { checkCoupon, createPaymentUrl, placeOrder, refreshMomoPayment, validateShipping, CheckoutApiError } from '../src/services/checkoutApi.js';
 import { getCart, CartApiError } from '../src/services/cartApi.js';
 
 const shipping = { receiverName: 'Nguyễn Văn An', receiverPhone: '0901234567', shippingAddress: '123 Nguyễn Văn Cừ, TP.HCM' };
@@ -14,7 +14,7 @@ test('Checkout validates name, Vietnamese mobile and full address before sending
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test('Checkout posts COD, expected total and receiver data without trusting coupon/item prices', async t => {
+test('Checkout defaults to COD and sends only supported fields', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(receipt));
   assert.equal((await placeOrder('customer-token', { ...shipping, paymentMethod: 'MOMO', coupon: 'TECH100', items: [{ price: 1 }] }, 150000)).id, 15);
   const [url, options] = fetch.mock.calls[0].arguments;
@@ -22,6 +22,56 @@ test('Checkout posts COD, expected total and receiver data without trusting coup
   assert.equal(options.method, 'POST');
   assert.equal(options.headers.Authorization, 'Bearer customer-token');
   assert.deepEqual(JSON.parse(options.body), { ...shipping, paymentMethod: 'COD', expectedTotal: 150000 });
+});
+
+test('Checkout applies a server-validated coupon to a VNPAY order and opens its payment URL', async t => {
+  const coupon = { code: 'TECH10', discountAmount: 15000, totalAmount: 135000 };
+  const gateway = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_TxnRef=test';
+  const fetch = t.mock.method(globalThis, 'fetch', async url => {
+    if (url === '/api/coupons/check') return Response.json(coupon);
+    if (url === '/api/payments/create-url') return Response.json({ url: gateway });
+    return Response.json({ ...receipt, paymentMethod: 'VNPAY', couponCode: coupon.code,
+      discountAmount: coupon.discountAmount, totalAmount: coupon.totalAmount });
+  });
+  const checked = await checkCoupon(' tech10 ', 150000);
+  const order = await placeOrder('customer-token', shipping, 150000, undefined, { paymentMethod: 'VNPAY', coupon: checked });
+  assert.equal(order.totalAmount, 135000);
+  assert.equal(await createPaymentUrl('customer-token', order.id), gateway);
+  assert.deepEqual(fetch.mock.calls.map(({ arguments: [url, options] }) => [url, JSON.parse(options.body)]), [
+    ['/api/coupons/check', { code: 'TECH10', subtotal: 150000 }],
+    ['/api/orders', { ...shipping, paymentMethod: 'VNPAY', expectedTotal: 150000, couponCode: 'TECH10', expectedDiscount: 15000 }],
+    ['/api/payments/create-url', { orderId: 15 }],
+  ]);
+  assert.equal(fetch.mock.calls[2].arguments[1].headers.Authorization, 'Bearer customer-token');
+});
+
+test('Coupon and payment errors preserve the server message and reject invalid results', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'Mã giảm giá đã hết lượt sử dụng.' }, { status: 400 }));
+  await assert.rejects(checkCoupon('TECH10', 150000), /hết lượt sử dụng/);
+  fetch.mock.mockImplementation(async () => Response.json({ code: 'TECH10', discountAmount: 15000, totalAmount: 150000 }));
+  await assert.rejects(checkCoupon('TECH10', 150000), CheckoutApiError);
+  fetch.mock.mockImplementation(async () => Response.json({ url: 'javascript:void(0)' }));
+  await assert.rejects(createPaymentUrl('token', 15), CheckoutApiError);
+});
+
+test('MoMo checkout submits the method and uses the authenticated MoMo payment endpoints', async t => {
+  const url = 'https://test-payment.momo.vn/v2/gateway/pay?t=test';
+  const fetch = t.mock.method(globalThis, 'fetch', async path => {
+    if (path.endsWith('/create-url')) return Response.json({ url });
+    if (path.endsWith('/status')) return Response.json({ refreshed: true });
+    return Response.json({ ...receipt, paymentMethod: 'MOMO' });
+  });
+  const order = await placeOrder('customer-token', shipping, 150000, undefined, { paymentMethod: 'MOMO' });
+  assert.equal(await createPaymentUrl('customer-token', order.id, undefined, order.paymentMethod), url);
+  await refreshMomoPayment('customer-token', order.id);
+  assert.deepEqual(fetch.mock.calls.map(call => call.arguments[0]), [
+    '/api/orders', '/api/payments/momo/create-url', '/api/payments/momo/status',
+  ]);
+  assert.equal(JSON.parse(fetch.mock.calls[0].arguments[1].body).paymentMethod, 'MOMO');
+  for (const { arguments: [, options] } of fetch.mock.calls.slice(1)) {
+    assert.equal(options.headers.Authorization, 'Bearer customer-token');
+    assert.deepEqual(JSON.parse(options.body), { orderId: order.id });
+  }
 });
 
 test('Stock/price errors and server validation preserve actionable errors', async t => {
