@@ -6,6 +6,9 @@ export async function runCheckoutInteractions({ call, evaluate, navigatePage, wa
   const values = () => evaluate(`Object.fromEntries(['receiverName','receiverPhone','shippingAddress'].map(name => [name, document.querySelector('#checkout-'+name).value]))`);
   const open = () => navigatePage('/dat-hang', "document.querySelector('form.checkout-layout')");
   const visibleRadios = () => evaluate("[...document.querySelectorAll('input[name=paymentMethod]')].filter(input=>input.getBoundingClientRect().width>0).length");
+  await navigatePage('/gio-hang', "document.querySelector('#cart-title') && document.querySelector('.cart-empty')");
+  assert.equal(await evaluate("document.querySelector('.cart-empty a[href=\"/dang-nhap\"]') !== null"), true);
+  console.log('PASS cart: visitors without a session see the sign-in prompt');
   await navigatePage('/', "document.querySelector('.featured-category-grid')");
   const savedSession = { fullName: 'Tên trong phiên cũ', phone: '0900000000', address: 'Địa chỉ trong phiên cũ', role: 'customer' };
   await evaluate(`sessionStorage.setItem('techstore.auth',JSON.stringify({token:'customer-test-token',user:${JSON.stringify(savedSession)}}))`);
@@ -84,6 +87,12 @@ export async function runCheckoutInteractions({ call, evaluate, navigatePage, wa
     assert.equal(fixtures.state.profile.address, null, 'Shipping overrides apply to this order, leaving the account profile unchanged');
     assert.equal(await evaluate("JSON.parse(sessionStorage.getItem('techstore.auth')).user.address"), savedSession.address);
     console.log('PASS checkout: missing profile fields remain editable; order uses changed shipping and selected payment method without changing the account');
+    const savedAuth = await evaluate("sessionStorage.getItem('techstore.auth')");
+    await evaluate(`sessionStorage.setItem('techstore.auth',JSON.stringify({token:'expired-test-token',user:${JSON.stringify(savedSession)}}))`);
+    await navigatePage('/gio-hang', "sessionStorage.getItem('techstore.auth') === null && document.querySelector('#cart-title') && document.querySelector('.cart-empty')");
+    assert.equal(await evaluate("document.querySelector('.cart-empty a[href=\"/dang-nhap\"]') !== null"), true);
+    await evaluate(`sessionStorage.setItem('techstore.auth', ${JSON.stringify(savedAuth)})`);
+    console.log('PASS cart: an expired session returns to the sign-in prompt without crashing');
   } finally {
     fixtures.releaseProfile();
   }
