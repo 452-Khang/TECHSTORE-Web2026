@@ -4,6 +4,7 @@ import StoreIcon from '../components/StoreIcon.jsx';
 import CartProductImage from '../components/cart/CartProductImage.jsx';
 import { categories, categoryPath, paths } from '../config/storefront.js';
 import { useAuthSession } from '../services/authSession.js';
+import { adminOrderMessage, isAdminSession } from '../services/orderingPermissions.js';
 import { useServerCart } from '../services/useServerCart.js';
 import { cartItemIssue, money } from '../services/cartPresentation.js';
 
@@ -45,6 +46,10 @@ cart-benefits
 }
 
 function CartCheckoutAction({ disabled }) {
+  const session = useAuthSession();
+  if (isAdminSession(session)) {
+    return <p className="purchase-access-note mt-5 text-sm text-[color:var(--cart-muted)]" role="note">{adminOrderMessage}</p>;
+  }
   return disabled ? <button type="button" className={`
 primary-button cart-checkout
   component:inline-flex component:min-h-[44px] component:items-center component:justify-center component:text-[length:13px] component:text-[color:white]

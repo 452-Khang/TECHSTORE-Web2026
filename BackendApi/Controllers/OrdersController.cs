@@ -19,6 +19,7 @@ namespace BackendApi.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "customer,Customer")]
         public async Task<IActionResult> PlaceOrder([FromBody] PlaceOrderRequestDto request)
         {
             if (!ModelState.IsValid)
@@ -32,6 +33,10 @@ namespace BackendApi.Controllers
             {
                 var order = await _orderService.PlaceOrderAsync(userId, request);
                 return Ok(order);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
             }
             catch (InvalidOperationException ex)
             {

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { paths } from '../config/storefront.js';
 import { useAuthSession } from './authSession.js';
 import { addToCart } from './cartApi.js';
+import { adminOrderMessage, isAdminSession } from './orderingPermissions.js';
 
 export function useAddToCart() {
   const session = useAuthSession();
@@ -14,6 +15,7 @@ export function useAddToCart() {
       navigate(paths.login, { state: { returnTo: location.pathname } });
       return { ok: false, requireLogin: true };
     }
+    if (isAdminSession(session)) throw new Error(adminOrderMessage);
     if (pending.current) return { ok: false, busy: true };
     pending.current = true;
     try {

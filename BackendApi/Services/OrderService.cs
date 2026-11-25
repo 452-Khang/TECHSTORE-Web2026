@@ -16,6 +16,13 @@ namespace BackendApi.Services
 
         public async Task<OrderResponseDto> PlaceOrderAsync(long userId, PlaceOrderRequestDto request)
         {
+            // Kiểm tra quyền hiện tại trong CSDL, kể cả khi token vẫn mang quyền khách hàng cũ.
+            var user = await _context.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId);
+            if (user == null || !user.IsActive || !user.Role.Equals("customer", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new UnauthorizedAccessException("Chỉ tài khoản khách hàng đang hoạt động mới được phép đặt hàng.");
+            }
+
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
