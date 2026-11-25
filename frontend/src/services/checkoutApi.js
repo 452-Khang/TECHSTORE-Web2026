@@ -18,6 +18,7 @@ export function validateShipping(values) {
 export async function placeOrder(token, shipping, expectedTotal, signal) {
   const errors = validateShipping(shipping);
   if (Object.keys(errors).length) throw new CheckoutApiError('Vui lòng kiểm tra thông tin nhận hàng.', 400, errors);
+  const paymentMethod = ['COD', 'MOMO', 'VNPAY'].includes(shipping.paymentMethod) ? shipping.paymentMethod : 'COD';
   const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000);
   let response, payload;
   const uncertain = () => new CheckoutApiError('Chưa xác định được kết quả đặt hàng. Vui lòng kiểm tra Đơn hàng của tôi và tải lại giỏ hàng trước khi đặt tiếp.', 0, {}, true);
@@ -26,7 +27,7 @@ export async function placeOrder(token, shipping, expectedTotal, signal) {
       method: 'POST', signal: requestSignal,
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ receiverName: shipping.receiverName, receiverPhone: shipping.receiverPhone,
-        shippingAddress: shipping.shippingAddress, paymentMethod: 'COD', expectedTotal }),
+        shippingAddress: shipping.shippingAddress, paymentMethod, expectedTotal }),
     });
     payload = await response.json().catch(error => { if (requestSignal.aborted) throw error; return null; });
   } catch (error) { if (signal?.aborted) throw error; throw uncertain(); }
@@ -43,7 +44,7 @@ export async function placeOrder(token, shipping, expectedTotal, signal) {
   }
   const order = payload?.data ?? payload;
   if (!order || !Number.isSafeInteger(order.id) || order.id < 1 || !Number.isFinite(order.totalAmount) || order.totalAmount < 0
-    || !Array.isArray(order.items) || !order.items.length || order.paymentMethod !== 'COD'
+    || !Array.isArray(order.items) || !order.items.length || order.paymentMethod !== paymentMethod
     || ['receiverName', 'receiverPhone', 'shippingAddress'].some(field => typeof order[field] !== 'string')
     || order.items.some(item => !Number.isSafeInteger(item.quantity) || item.quantity < 1 || !Number.isFinite(item.unitPrice) || item.unitPrice < 0)
     || Math.abs(order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) - order.totalAmount) > .005) throw uncertain();

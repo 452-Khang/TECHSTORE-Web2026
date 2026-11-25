@@ -7,14 +7,16 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { visualResponse } from './visualFixtures.mjs';
 import { createAdminReviewFixtures } from './adminReviewsFixtures.mjs';
+import { createCheckoutFixtures } from './checkoutFixtures.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const visualOnly = process.argv.includes('--visual-only');
 const detailOnly = process.argv.includes('--detail-only');
 const adminReviewsOnly = process.argv.includes('--admin-reviews-only');
 const orderAccessOnly = process.argv.includes('--order-access-only');
-const catalogOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || process.argv.includes('--catalog-only');
-const menuOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || process.argv.includes('--menu-only');
+const checkoutOnly = process.argv.includes('--checkout-only');
+const catalogOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || checkoutOnly || process.argv.includes('--catalog-only');
+const menuOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || checkoutOnly || process.argv.includes('--menu-only');
 const distRoot = resolve(root, visualOnly && process.env.VISUAL_DIST_DIR ? process.env.VISUAL_DIST_DIR : 'dist');
 assert.ok(distRoot.startsWith(root + sep), 'Build under test must stay inside frontend');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -52,10 +54,12 @@ const navigationProducts = [
 const products = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, slug: `tai-nghe-${i + 1}`, name: `Tai nghe ${i + 1}`, brand: i % 2 ? 'JBL' : 'Sony', price: (i + 1) * 100000, categoryId: 7, imageUrl: '/missing-image.png' }));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const adminReviewFixtures = createAdminReviewFixtures(navigationProducts);
+const checkoutFixtures = createCheckoutFixtures(cartItems);
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
     requests.push(url);
+    if (checkoutOnly && await checkoutFixtures.handle(request, response, url)) return;
     if (adminReviewsOnly && url.pathname.startsWith('/api/admin/reviews')) {
       await adminReviewFixtures.handle(request, response, url); return;
     }
@@ -321,7 +325,8 @@ try {
   async function setInput(selector, value) {
     await evaluate(`(() => {
       const input = document.querySelector(${JSON.stringify(selector)});
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
+      const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(prototype, 'value').set.call(input, ${JSON.stringify(value)});
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
   }
@@ -399,6 +404,14 @@ try {
       reviewMutationState.delay = false;
       reviewMutationState.requests = [];
     }
+  }
+
+  if (checkoutOnly) {
+    useNavigationProducts = true;
+    const { runCheckoutInteractions } = await import('./checkoutInteractions.mjs');
+    await runCheckoutInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow,
+      cartItems, product: navigationProducts[0], fixtures: checkoutFixtures });
+    assert.deepEqual(runtimeErrors, []);
   }
 
   if (orderAccessOnly) {
