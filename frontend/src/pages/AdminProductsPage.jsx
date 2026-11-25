@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuthSession, clearAuthSession } from '../services/authSession.js';
 import { listAdminCategories } from '../services/adminCategoriesApi.js';
 import {
@@ -436,6 +437,7 @@ product-row-actions
   override:[&_button:disabled]:opacity-[.45]
 `}>
                         <button type="button" disabled={busy} onClick={() => editForm(product)}>Sửa / ảnh</button>
+                        <Link className="override:text-[12px] override:text-blue-700 override:hover:underline" to={`/admin/danh-gia?productId=${product.id}`}>Đánh giá</Link>
                         <button type="button" disabled={busy} onClick={() => handleToggle(product)}>{product.isVisible ? 'Ẩn' : 'Hiện'}</button>
                         <button type="button" className="product-danger override:[.product-row-actions_&]:text-[color:#b91c1c]" disabled={busy} onClick={() => handleDelete(product)}>Xóa</button>
                       </div></td>

@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { paths } from '../config/storefront.js';
 import { formatDiscountPercent } from '../services/productPresentation.js';
-import StoreIcon from './StoreIcon.jsx';
 import phoneHero from '../assets/category/dienthoai.png';
 import laptopHero from '../assets/category/latop.png';
 import headphonesHero from '../assets/category/tainghe.png';
@@ -72,10 +69,10 @@ home-hero-blob hero-blob-blue
       <HeroMarqueeBackground paused={paused} />
       <div className={`
 home-hero-content
-  component:relative component:z-[1] component:ml-auto component:mr-auto component:grid component:min-h-[610px] component:w-[calc(100%_-_96px)] component:max-w-[1144px]
-  component:grid-cols-[1.05fr_1fr] component:items-center component:pt-[58px] component:pb-[58px] component:[gap:36px] component:max-1023:w-[calc(100%_-_64px)]
-  component:max-1023:min-h-[540px] component:max-1023:pt-[44px] component:max-1023:pb-[44px] component:max-1023:[gap:24px] component:max-767:w-[calc(100%_-_40px)]
-  component:max-767:min-h-0 component:max-767:grid-cols-[minmax(0,_1fr)] component:max-767:pt-[38px] component:max-767:pb-[44px] component:max-767:[gap:30px]
+  component:relative component:z-[1] component:ml-auto component:mr-auto component:grid component:min-h-[419.985px] component:w-[calc(100%_-_96px)] component:max-w-[1144px]
+  component:grid-cols-[1.05fr_1fr] component:items-center component:pt-[39.933px] component:pb-[39.933px] component:[gap:36px] component:max-1023:w-[calc(100%_-_64px)]
+  component:max-1023:min-h-[371.79px] component:max-1023:pt-[30.294px] component:max-1023:pb-[30.294px] component:max-1023:[gap:24px] component:max-767:w-[calc(100%_-_40px)]
+  component:max-767:min-h-0 component:max-767:grid-cols-[minmax(0,_1fr)] component:max-767:pt-[26.163px] component:max-767:pb-[30.294px] component:max-767:[gap:20.655px]
 `}>
         <div className={`
 home-hero-copy
@@ -106,25 +103,11 @@ home-hero-description
   component:mt-[26px] component:max-w-[380px] component:text-[length:14px] component:text-[color:var(--hero-muted)] component:[line-height:26px] component:max-767:mt-[24px]
   component:max-767:text-[length:13px] component:max-767:[line-height:24px]
 `}>Tìm sản phẩm phù hợp cho học tập, làm việc và giải trí tại TECHSTORE.</p>
-          <div className="home-hero-actions component:mt-[28px] component:flex component:flex-wrap component:[gap:12px] component:max-767:mt-[24px] component:max-767:[gap:10px]">
-            <Link className={`
-home-hero-cta
-  component:inline-flex component:min-h-[48px] component:items-center component:justify-center component:text-[length:12px] component:text-[color:var(--hero-ink)]
-  component:[line-height:22px] component:[font-weight:700] component:[transition:background_.3s,_color_.3s,_transform_.3s,_box-shadow_.3s]
-  component:[padding:12px_22px_12px_22px] component:[border-radius:var(--hero-radius)] component:[border:1px_solid_var(--hero-yellow)] component:[gap:18px]
-  component:[background:var(--hero-yellow)] component:[&:hover]:[transform:scale(1.04)] component:[&:hover]:[box-shadow:0_4px_10px_#ffd43b30,_0_12px_26px_#ffd43b50]
-  component:max-1023:pl-[16px] component:max-1023:pr-[16px] component:max-1023:text-[length:11px] component:max-1023:[gap:10px] component:max-767:min-h-[46px]
-  component:max-767:pl-[15px] component:max-767:pr-[15px] component:max-767:text-[length:11px] component:max-767:[gap:10px] component:max-359:flex-[1]
-  component:max-359:pl-[10px] component:max-359:pr-[10px] component:max-359:text-[length:10px] component:max-359:[gap:6px]
-`} to={promotion ? paths.products + '?sort=discount-desc' : paths.products}>
-              {promotion ? 'Khám phá ưu đãi' : 'Mua sắm ngay'} <StoreIcon name="arrow" size={18} />
-            </Link>
-          </div>
         </div>
         <div className={`
 home-hero-visual
-  component:relative component:h-[470px] component:min-w-0 component:max-1023:h-[380px] component:max-767:ml-auto component:max-767:mr-auto component:max-767:h-[340px]
-  component:max-767:w-full component:max-767:max-w-[420px] component:max-359:h-[300px]
+  component:relative component:h-[323.595px] component:min-w-0 component:max-1023:h-[261.63px] component:max-767:ml-auto component:max-767:mr-auto component:max-767:h-[234.09px]
+  component:max-767:w-full component:max-767:max-w-[420px] component:max-359:h-[206.55px]
 `}>
           <div className={`
 hero-product-halo
@@ -158,8 +141,6 @@ hero-slide-controls
   component:[&_button]:text-[color:var(--hero-muted)] component:[&_button]:[border-radius:50%] component:[&_button:hover]:text-[color:var(--hero-blue)]
   component:[&_button:hover]:[background:#2563eb0c]
 `} aria-label="Điều khiển trình chiếu">
-            <button className="hero-slide-pause component:ml-[6px] component:text-[length:12px] component:[font-weight:700]" type="button" aria-label={paused ? 'Tiếp tục tự chuyển slide' : 'Tạm dừng tự chuyển slide'}
-              aria-pressed={paused} onClick={() => setPaused(!paused)}><span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span></button>
           </div>
         </div>
       </div>

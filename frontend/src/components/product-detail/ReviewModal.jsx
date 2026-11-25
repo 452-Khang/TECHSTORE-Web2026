@@ -3,6 +3,32 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import StoreIcon from '../StoreIcon.jsx';
 
+let openDialogCount = 0;
+let restorePageScroll;
+
+function lockPageScroll() {
+  if (openDialogCount === 0) {
+    const { body, documentElement } = document;
+    const previousOverflow = body.style.overflow;
+    const previousPadding = body.style.paddingRight;
+    const gap = Math.max(0, window.innerWidth - documentElement.clientWidth);
+    const padding = parseFloat(getComputedStyle(body).paddingRight) || 0;
+    body.style.overflow = 'hidden';
+    if (gap) body.style.paddingRight = `${padding + gap}px`;
+    restorePageScroll = () => {
+      body.style.overflow = previousOverflow;
+      body.style.paddingRight = previousPadding;
+    };
+  }
+  openDialogCount++;
+  return () => {
+    if (--openDialogCount === 0) {
+      restorePageScroll?.();
+      restorePageScroll = undefined;
+    }
+  };
+}
+
 export function ReviewWriteIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -10,7 +36,10 @@ export function ReviewWriteIcon() {
   </svg>;
 }
 
-export default function ReviewModal({ open, productName, dirty, pending, onClose, onDiscard, children }) {
+export default function ReviewModal({ open, productName, dirty, pending, onClose, onDiscard, children,
+  id = 'pd-review-dialog', title = 'Viết đánh giá của bạn' }) {
+  const titleId = id === 'pd-review-dialog' ? 'pd-review-modal-title' : `${id}-title`;
+  const productId = id === 'pd-review-dialog' ? 'pd-review-modal-product' : `${id}-product`;
   const dialogRef = useRef(null);
   const beforeConfirm = useRef(null);
   const pointerOutside = useRef(false);
@@ -25,20 +54,13 @@ export default function ReviewModal({ open, productName, dirty, pending, onClose
     const dialog = dialogRef.current;
     if (!dialog) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const { body, documentElement } = document;
-    const previousOverflow = body.style.overflow;
-    const previousPadding = body.style.paddingRight;
-    const gap = Math.max(0, window.innerWidth - documentElement.clientWidth);
-    const padding = parseFloat(getComputedStyle(body).paddingRight) || 0;
-    body.style.overflow = 'hidden';
-    if (gap) body.style.paddingRight = `${padding + gap}px`;
+    const unlockPageScroll = lockPageScroll();
     // Native modal semantics make the rest of the document inert, including the mobile purchase bar.
     dialog.showModal();
     dialog.querySelector('.pd-review-rating input:checked, .pd-review-rating input')?.focus({ preventScroll: true });
     return () => {
       dialog.close();
-      body.style.overflow = previousOverflow;
-      body.style.paddingRight = previousPadding;
+      unlockPageScroll();
       if (previousFocus?.isConnected && !previousFocus.matches(':disabled')) previousFocus.focus({ preventScroll: true });
     };
   }, [open]);
@@ -84,7 +106,7 @@ product-detail-page pd-review-modal-root
   component:motion-reduce:[&_*::before]:[animation-direction:normal]! component:motion-reduce:[&_*::before]:[animation-fill-mode:none]!
   component:motion-reduce:[&_*::before]:[animation-play-state:running]! component:motion-reduce:[&_*::before]:[transition:none]!
 `}>
-    <dialog ref={dialogRef} id="pd-review-dialog" className={`
+    <dialog ref={dialogRef} id={id} className={`
 pd-review-modal
   component:[.product-detail-page_&]:max-h-[90dvh] component:[.product-detail-page_&]:w-[min(560px,_calc(100vw_-_32px))] component:[.product-detail-page_&]:max-w-none
   component:[.product-detail-page_&]:[overflow:hidden] component:[.product-detail-page_&]:z-[1000] component:[.product-detail-page_&]:text-[color:var(--pd-ink)]
@@ -113,7 +135,7 @@ pd-review-modal
   component:motion-reduce:[.product-detail-page_&::backdrop]:[animation-fill-mode:none]
   component:motion-reduce:[.product-detail-page_&::backdrop]:[animation-play-state:running]
 `} role="dialog" aria-modal="true"
-      aria-labelledby="pd-review-modal-title" aria-describedby="pd-review-modal-product"
+      aria-labelledby={titleId} aria-describedby={productId}
       onCancel={(event) => { event.preventDefault(); requestClose(); }}
       onPointerDown={(event) => {
         const box = event.currentTarget.getBoundingClientRect();
@@ -142,7 +164,7 @@ pd-review-modal-header
   component:[.product-detail-page_&_p]:[line-height:22px] component:[.product-detail-page_&_p]:[overflow-wrap:anywhere]
   component:max-639:[.product-detail-page_&]:[padding:18px_16px_18px_16px]
 `}>
-        <div><h2 id="pd-review-modal-title">Viết đánh giá của bạn</h2><p id="pd-review-modal-product">{productName}</p></div>
+        <div><h2 id={titleId}>{title}</h2><p id={productId}>{productName}</p></div>
         <button type="button" className={`
 pd-review-modal-close
   component:[.product-detail-page_&]:grid component:[.product-detail-page_&]:h-[36px] component:[.product-detail-page_&]:w-[36px]
