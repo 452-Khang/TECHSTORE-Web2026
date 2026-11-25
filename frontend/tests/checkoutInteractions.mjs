@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function runCheckoutInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, cartItems, product, fixtures }) {
+export async function runCheckoutInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, screenshot, cartItems, product, fixtures }) {
   const seedCart = () => cartItems.set(product.id, { productId: product.id, productTitle: product.name,
     imageUrl: product.imageUrl, unitPrice: product.price, stock: 8, quantity: 1 });
   const values = () => evaluate(`Object.fromEntries(['receiverName','receiverPhone','shippingAddress'].map(name => [name, document.querySelector('#checkout-'+name).value]))`);
@@ -28,25 +28,20 @@ export async function runCheckoutInteractions({ call, evaluate, navigatePage, wa
         assert.equal(await evaluate("document.querySelector('.checkout-summary').getBoundingClientRect().left >= document.querySelector('.co-form-column').getBoundingClientRect().right"), true);
       }
       assert.equal(await evaluate("getComputedStyle(document.querySelector('.checkout-items')).overflowY"), 'visible');
-      assert.equal(await visibleRadios(), 1);
+      await waitFor("document.querySelector('input[name=paymentMethod][value=MOMO]:enabled') && document.querySelector('input[name=paymentMethod][value=VNPAY]:enabled')");
+      assert.equal(await visibleRadios(), 3);
       assert.equal(await evaluate("document.querySelector('input[name=paymentMethod]:checked').value"), 'COD');
-      await click('.co-add-payment-method');
-      assert.equal(await evaluate("document.querySelector('.co-add-payment-method').getAttribute('aria-expanded')"), 'true');
-      assert.equal(await visibleRadios(), 7);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('input[name=paymentMethod]')].map(input=>input.value)"), ['COD', 'MOMO', 'VNPAY']);
       assert.equal(await evaluate("[...document.querySelectorAll('.co-online-list input:not(:disabled)')].map(input=>input.value).join(',')"), 'MOMO,VNPAY');
-      assert.equal(await evaluate("[...document.querySelectorAll('.co-online-list input:disabled')].length"), 4);
-      assert.equal(fixtures.state.orders.length, 0, 'Expanding payment methods must never submit the order');
-      await assertNoOverflow();
-      await click('.co-add-payment-method');
-      assert.equal(await visibleRadios(), 1);
-      assert.equal(await evaluate("document.querySelector('input[name=paymentMethod]:checked').value"), 'COD');
+      assert.equal(fixtures.state.orders.length, 0, 'Displaying payment methods must never submit the order');
       for (const [name, value] of Object.entries({ receiverName: 'Người nhận khác', receiverPhone: '0987654321', shippingAddress: '456 Lê Lợi, Đà Nẵng' })) {
         await setInput('#checkout-' + name, value);
       }
       assert.equal((await values()).receiverName, 'Người nhận khác');
       await assertNoOverflow();
+      await screenshot('checkout-payment-methods-' + width);
     }
-    console.log('PASS checkout: latest account data, editable shipping, COD default and expandable payment methods at 320/390/1366px');
+    console.log('PASS checkout: latest account data, editable shipping, COD default and only supported payment methods visible at 320/390/1366px');
 
     fixtures.state.holdProfile = true;
     await open();
@@ -82,7 +77,6 @@ export async function runCheckoutInteractions({ call, evaluate, navigatePage, wa
     await waitFor("document.querySelector('.coupon-ticket strong')?.innerText === 'SAVE10'");
     await click('.coupon-confirm');
     await waitFor("document.querySelector('.coupon-applied')");
-    await click('.co-add-payment-method');
     await click('input[name="paymentMethod"][value="MOMO"]');
     assert.equal(await evaluate("document.querySelector('input[name=paymentMethod]:checked').value"), 'MOMO');
     await evaluate("document.querySelector('form.checkout-layout').requestSubmit()");

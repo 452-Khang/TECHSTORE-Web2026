@@ -91,18 +91,14 @@ footer-bottom
   component:max-767:[gap:20px]
 `}>
           <div><p>© 2026 TechStore. All rights reserved.</p><p>Website đồ án thương mại điện tử</p></div>
-          <div className="footer-payments component:[&_>_p]:text-[length:11px] component:[&_>_p]:text-[color:#a4adbd]"><p>Thanh toán minh họa • Chưa tích hợp</p><div className={`
+          <div className="footer-payments component:[&_>_p]:text-[length:11px] component:[&_>_p]:text-[color:#a4adbd]"><p>COD • VNPay/MoMo thử nghiệm</p><div className={`
 payment-methods
   component:mt-[3px] component:flex component:items-center component:[gap:8px] component:[&_>_span]:flex component:[&_>_span]:h-[30px] component:[&_>_span]:min-w-[64px]
   component:[&_>_span]:items-center component:[&_>_span]:justify-center component:[&_>_span]:pl-[12px] component:[&_>_span]:pr-[12px] component:[&_>_span]:text-[length:11px]
   component:[&_>_span]:text-[color:#172133] component:[&_>_span]:[font-weight:700] component:[&_>_span]:[border-radius:3px] component:[&_>_span]:[background:#f5f7fc]
   component:[&_>_span:first-child]:text-[length:15px] component:max-479:[gap:6px] component:max-479:[&_>_span]:min-w-[58px] component:max-479:[&_>_span]:pl-[10px]
   component:max-479:[&_>_span]:pr-[10px]
-`}><span>Visa</span><span className={`
-payment-circles
-  component:[.payment-methods_&]:min-w-[84px] component:[&_i]:h-[16px] component:[&_i]:w-[16px] component:[&_i]:[border-radius:50%] component:[&_i]:[background:#536174]
-  component:[&_i_+_i]:ml-[-5px] component:[&_i_+_i]:[background:#9ba7b7] component:max-479:[.payment-methods_&]:min-w-[70px]
-`} aria-label="Mastercard"><i /><i /></span><span>MoMo</span><span>VNPay</span></div></div>
+`}><span>COD</span><span>MoMo</span><span>VNPay</span></div></div>
         </div>
       </div>
     </footer>

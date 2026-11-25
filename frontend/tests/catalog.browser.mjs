@@ -443,7 +443,7 @@ try {
   if (checkoutOnly) {
     useNavigationProducts = true;
     const { runCheckoutInteractions } = await import('./checkoutInteractions.mjs');
-    await runCheckoutInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow,
+    await runCheckoutInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, screenshot,
       cartItems, product: navigationProducts[0], fixtures: checkoutFixtures });
     const { runCouponInteractions } = await import('./couponInteractions.mjs');
     await runCouponInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, pressKey, assertNoOverflow, screenshot,

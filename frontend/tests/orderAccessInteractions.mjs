@@ -32,7 +32,6 @@ export async function runOrderAccessInteractions({ call, evaluate, navigatePage,
   await click('a.cart-checkout');
   await waitFor("document.querySelector('form.checkout-layout')");
   assert.equal(await evaluate("document.querySelector('.checkout-access')"), null);
-  await click('.co-add-payment-method');
   await waitFor("document.querySelector('input[value=VNPAY]:enabled')");
   await click('input[value=VNPAY]');
   assert.match(await evaluate("document.querySelector('.co-selected-payment').textContent"), /VNPAY/);
