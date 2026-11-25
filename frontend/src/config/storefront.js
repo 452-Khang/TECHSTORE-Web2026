@@ -7,6 +7,7 @@ export const paths = {
   cart: '/gio-hang',
   checkout: '/dat-hang',
   profile: '/ho-so',
+  myOrders: '/don-hang-cua-toi',
   wishlist: '/yeu-thich',
   promotions: '/khuyen-mai',
 };

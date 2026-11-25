@@ -84,10 +84,10 @@ const server = createServer(async (request, response) => {
         momo: onlinePaymentsEnabled, minimumMomoAmount: 1000, maximumMomoAmount: 50000000 }));
       return;
     }
-    if (orderAccessOnly && url.pathname === '/api/my-orders/15') {
-      response.end(JSON.stringify({ success: true, data: {
-        id: 15, status: 'pending', paymentMethod: 'MOMO', paymentStatus: momoOrderStatus, totalAmount: 150000, items: [],
-      } }));
+    if (orderAccessOnly && ['/api/my-orders', '/api/my-orders/15'].includes(url.pathname)) {
+      const order = { id: 15, status: 'pending', paymentMethod: 'MOMO', paymentStatus: momoOrderStatus,
+        totalAmount: 150000, createdAt: '2026-11-26T00:00:00Z', items: [] };
+      response.end(JSON.stringify({ success: true, data: url.pathname === '/api/my-orders' ? [order] : order }));
       return;
     }
     if (orderAccessOnly && url.pathname === '/api/payments/momo/status' && request.method === 'POST') {
