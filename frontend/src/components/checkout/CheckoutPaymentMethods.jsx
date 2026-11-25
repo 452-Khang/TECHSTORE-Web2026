@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export const PAYMENT_METHODS = [
   { id: 'COD', label: 'Thanh toán khi nhận hàng (COD)', description: 'Thanh toán cho nhân viên giao hàng khi nhận sản phẩm.', icon: 'cash', group: 'offline', status: 'available' },
+  { id: 'MOMO', label: 'Ví MoMo', description: 'Thanh toán bằng Ví MoMo.', icon: 'wallet', group: 'online', status: 'available' },
+  { id: 'VNPAY', label: 'VNPAY-QR', description: 'Thanh toán bằng mã QR VNPAY.', icon: 'qr', group: 'online', status: 'available' },
   { id: 'bank-transfer', label: 'Chuyển khoản ngân hàng', description: 'Quét mã QR', icon: 'bank', group: 'online', status: 'coming_soon' },
-  { id: 'momo', label: 'Ví MoMo', description: '', icon: 'wallet', group: 'online', status: 'coming_soon' },
   { id: 'zalopay', label: 'ZaloPay', description: '', icon: 'wallet', group: 'online', status: 'coming_soon' },
-  { id: 'vnpay', label: 'VNPAY-QR', description: '', icon: 'qr', group: 'online', status: 'coming_soon' },
   { id: 'atm', label: 'Thẻ ATM nội địa / Internet Banking', description: '', icon: 'bank', group: 'online', status: 'coming_soon' },
   { id: 'card', label: 'Thẻ Visa / Mastercard', description: '', icon: 'card', group: 'online', status: 'coming_soon' },
 ];
@@ -27,13 +27,19 @@ co-icon
 `} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name] ?? shapes.card}</svg>;
 }
 
-export default function CheckoutPaymentMethods({ pending }) {
-  const [selected, setSelected] = useState('COD');
+export default function CheckoutPaymentMethods({ pending, value = 'COD', onChange }) {
+  const [selected, setSelected] = useState(value);
+  const [showMore, setShowMore] = useState(false);
+  useEffect(() => setSelected(value), [value]);
+  function chooseMethod(method) {
+    setSelected(method.id);
+    onChange?.(method.id);
+  }
   function option(method) {
     const unavailable = method.status !== 'available';
     return <label key={method.id} className={(`co-payment-option${unavailable ? ' is-disabled' : ''}${selected === method.id ? ' is-selected' : ''}` || '') + " override:[.co-page_&]:flex override:[.co-page_&]:min-w-0 override:[.co-page_&]:items-start override:[.co-page_&]:[cursor:pointer] override:[.co-page_&]:[padding:16px] override:[.co-page_&]:[border-radius:10px] override:[.co-page_&]:[border:1px_solid_var(--co-border)] override:[.co-page_&]:[gap:12px] override:[.co-page_&]:[background:var(--co-card)] override:[.co-page_&.is-selected]:[border:1.5px_solid_var(--co-brand)] override:[.co-page_&.is-selected]:[background:var(--co-card)] override:[.co-page_&_>_input]:mt-[3px] override:[.co-page_&_>_input]:h-[18px] override:[.co-page_&_>_input]:w-[18px] override:[.co-page_&_>_input]:flex-[0_0_18px] override:[.co-page_&_>_input]:[accent-color:var(--co-brand)] override:[.co-page_.co-online-list_&]:[padding:12px] override:[.co-page_.co-online-list_&]:[gap:8px] override:[.co-page_&.is-disabled]:[cursor:not-allowed] override:[.co-page_&.is-disabled]:text-[color:var(--co-disabled)] override:[.co-page_&.is-disabled]:[border-color:var(--co-unavailable-border)] override:[.co-page_&.is-disabled]:[background:var(--co-unavailable)] override:[.co-page_.co-payment-option&:where(.is-disabled)_input]:[cursor:not-allowed] override:[.co-page_.co-payment-option&:where(.is-disabled)_strong]:text-[color:var(--co-disabled)]"}>
       <input type="radio" name="paymentMethod" value={method.id} disabled={pending || unavailable}
-        checked={selected === method.id} onChange={() => setSelected(method.id)} />
+        checked={selected === method.id} onChange={() => chooseMethod(method)} />
       <CheckoutIcon name={method.icon} size={24} />
       <span className={`
 co-payment-copy
@@ -75,6 +81,12 @@ co-sr-only
   override:[.co-page_&]:[clip-path:inset(50%)] override:[.co-page_&]:[clip:rect(0,_0,_0,_0)] override:[.co-page_&]:[padding:0]
 `}>Chọn phương thức thanh toán</legend>
       {PAYMENT_METHODS.filter(method => method.group === 'offline').map(option)}
+      <button type="button" className="co-add-payment-method mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--co-border)] px-4 py-2 text-sm font-semibold text-[color:var(--co-brand)] hover:bg-[color:var(--co-surface)] disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={pending} aria-expanded={showMore} aria-controls="co-more-payment-methods"
+        onClick={() => setShowMore(value => !value)}>
+        <span aria-hidden="true">{showMore ? '−' : '+'}</span>{showMore ? 'Thu gọn phương thức' : 'Thêm phương thức'}
+      </button>
+      <div id="co-more-payment-methods" hidden={!showMore}>
       <p className={`
 co-payment-group-label
   override:[.co-page_&]:mt-[24px] override:[.co-page_&]:mb-[12px] override:[.co-page_&]:text-[length:11px] override:[.co-page_&]:text-[color:var(--co-muted)]
@@ -86,7 +98,8 @@ co-online-list
   override:[.co-page_&]:grid override:[.co-page_&]:grid-cols-[repeat(2,_minmax(0,_1fr))] override:[.co-page_&]:[gap:12px]
   override:max-767:[.co-page_&]:grid-cols-[minmax(0,_1fr)]
 `}>{PAYMENT_METHODS.filter(method => method.group === 'online').map(option)}</div>
-      <p className="co-payment-note override:[.co-page_&]:mt-[16px] override:[.co-page_&]:text-[length:12px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:22px]">Các phương thức thanh toán online đang được phát triển và sẽ sớm ra mắt. Hiện tại vui lòng chọn Thanh toán khi nhận hàng (COD).</p>
+      <p className="co-payment-note override:[.co-page_&]:mt-[16px] override:[.co-page_&]:text-[length:12px] override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:22px]">Chỉ chọn phương thức đang khả dụng. Các phương thức chưa phát triển sẽ được mở sớm.</p>
+      </div>
     </fieldset>
   </section>;
 }

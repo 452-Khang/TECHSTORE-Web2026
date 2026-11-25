@@ -11,6 +11,7 @@
     "test:product-detail": "node tests/catalog.browser.mjs --detail-only",
     "test:admin-reviews": "node tests/catalog.browser.mjs --admin-reviews-only",
     "test:order-access": "node tests/catalog.browser.mjs --order-access-only",
+    "test:checkout": "node tests/catalog.browser.mjs --checkout-only",
     "test:catalog": "node tests/catalog.browser.mjs --catalog-only",
     "test:menu": "node tests/catalog.browser.mjs --menu-only",
     "test:visual:record": "node tests/catalog.browser.mjs --visual-only --record-visual-baseline",

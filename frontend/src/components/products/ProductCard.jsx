@@ -18,7 +18,7 @@ function ProductImage({ src, alt }) {
     return <ImagePlaceholder className={`
 product-placeholder
   component:[aspect-ratio:1_/_1] component:w-full component:[.catalog-grid_&]:[aspect-ratio:1_/_1] component:[.home-page-after-hero_&]:text-[color:#85847d]
-  component:[.home-page-after-hero_&]:[background:#f6f5f2] component:[.product-detail-page_.pd-related-grid_&]:[background:var(--pd-surface)]
+  component:[.product-card_&]:[background:white]
 `} label="Chưa có ảnh" />;
   }
 
@@ -86,8 +86,7 @@ product-discount
 `}>Giảm {discountLabel(product.originalPrice, product.price)}</span>}
         <div className={`
 product-media
-  component:relative component:[overflow:hidden] component:[border-radius:9px] component:[background:var(--color-placeholder)]
-  component:[.home-page-after-hero_&]:[background:#f6f5f2] component:[.product-detail-page_.pd-related-grid_&]:[background:var(--pd-surface)]
+  component:relative component:[overflow:hidden] component:[border-radius:9px] component:[background:white]
 `}>
           <ProductImage key={product.image} src={product.image} alt={product.imageAlt ?? product.name} />
           {badge && <span className={(`product-badge${badge === 'MỚI' ? ' product-badge-new' : ''}` || '') + " component:absolute component:top-[10px] component:left-[10px] component:text-[length:10px] component:text-[color:#424242] component:[line-height:15px] component:[padding:3px_8px_3px_8px] component:[&:where(.product-badge-new)]:[font-weight:600] component:[&:where(.product-badge-new)]:[border-radius:5px] component:[&:where(.product-badge-new)]:[border:1px_solid_#d2d2d2] component:[&:where(.product-badge-new)]:[background:white] component:[.home-page-after-hero_&]:[font-weight:600] component:[.home-page-after-hero_&]:text-[color:#655225] component:[.home-page-after-hero_&]:[border-radius:4px] component:[.home-page-after-hero_&]:[background:#f5eed9] component:[.product-detail-page_.pd-related-grid_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_.pd-related-grid_&]:[border-color:var(--pd-border)] component:[.product-detail-page_.pd-related-grid_&]:[background:var(--pd-surface)]"}>{badge}</span>}

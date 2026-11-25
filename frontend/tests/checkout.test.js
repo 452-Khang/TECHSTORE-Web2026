@@ -14,14 +14,17 @@ test('Checkout validates name, Vietnamese mobile and full address before sending
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test('Checkout posts COD, expected total and receiver data without trusting coupon/item prices', async t => {
-  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(receipt));
+test('Checkout posts the selected COD/MoMo/VNPAY method and receiver data without trusting coupon/item prices', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const paymentMethod = JSON.parse(options.body).paymentMethod;
+    return Response.json({ ...receipt, paymentMethod });
+  });
   assert.equal((await placeOrder('customer-token', { ...shipping, paymentMethod: 'MOMO', coupon: 'TECH100', items: [{ price: 1 }] }, 150000)).id, 15);
   const [url, options] = fetch.mock.calls[0].arguments;
   assert.equal(url, '/api/orders');
   assert.equal(options.method, 'POST');
   assert.equal(options.headers.Authorization, 'Bearer customer-token');
-  assert.deepEqual(JSON.parse(options.body), { ...shipping, paymentMethod: 'COD', expectedTotal: 150000 });
+  assert.deepEqual(JSON.parse(options.body), { ...shipping, paymentMethod: 'MOMO', expectedTotal: 150000 });
 });
 
 test('Stock/price errors and server validation preserve actionable errors', async t => {

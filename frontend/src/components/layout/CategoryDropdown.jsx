@@ -170,7 +170,7 @@ export default function CategoryDropdown() {
     <div className={`
 category-menu
   component:relative component:flex component:self-stretch component:shrink-[0] component:items-center component:max-767:min-h-[42px] component:[.site-header_&]:static
-  component:[.site-header_&]:self-auto
+  component:[.site-header_&]:self-auto override:max-767:[.site-header_&]:hidden
 `} ref={rootRef}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') {
