@@ -1,5 +1,6 @@
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { categories, footerLinks, paths } from '../config/storefront.js';
+import StoreIcon from '../components/StoreIcon.jsx';
 
 const titles = {
   [paths.login]: 'Đăng nhập',
@@ -17,6 +18,7 @@ export default function IntegrationPreviewPage() {
   const query = params.get('q');
   const isProducts = pathname === paths.products;
   const isDetail = pathname.startsWith(`${paths.products}/`);
+  const isContact = pathname === '/lien-he';
   const title = isProducts
     ? (query ? 'Kết quả tìm kiếm' : category?.label ?? 'Tất cả sản phẩm')
     : isDetail ? 'Chi tiết sản phẩm' : titles[pathname] ?? 'Không tìm thấy trang';
@@ -48,7 +50,12 @@ integration-panel
         {!isKnown && <p className="hero-eyebrow component:text-[length:12px] component:text-[color:var(--color-brand)] component:[line-height:18px] component:[font-weight:700]">404</p>}
         <h1 id="integration-title">{title}</h1>
         {isProducts && query && <p className="search-preview">Từ khóa: <strong>{query}</strong></p>}
-        <p>{isKnown ? 'Trang này hiện chưa có nội dung.' : 'Trang bạn tìm hiện không có. Vui lòng quay lại trang chủ.'}</p>
+        <p>{isContact ? 'Kết nối với TechStore qua các mạng xã hội.' : isKnown ? 'Trang này hiện chưa có nội dung.' : 'Trang bạn tìm hiện không có. Vui lòng quay lại trang chủ.'}</p>
+        {isContact && <div className="contact-socials component:mt-[24px] component:flex component:flex-wrap component:gap-[12px] component:[&_>_div]:flex component:[&_>_div]:min-h-[64px] component:[&_>_div]:items-center component:[&_>_div]:gap-[12px] component:[&_>_div]:rounded-[12px] component:[&_>_div]:border component:[&_>_div]:border-[var(--color-line)] component:[&_>_div]:bg-white component:[&_>_div]:px-[20px] component:[&_>_div]:py-[14px] component:[&_>_div]:font-semibold" role="group" aria-label="Mạng xã hội">
+          <div><StoreIcon name="facebook" size={28} className="component:text-[#1877f2]" /><span>Facebook</span></div>
+          <div><StoreIcon name="youtube" size={28} className="component:text-[#ff0000]" /><span>YouTube</span></div>
+          <div><StoreIcon name="tiktok" size={28} className="component:text-[#172133]" /><span>TikTok</span></div>
+        </div>}
         <Link className={`
 primary-button
   component:inline-flex component:min-h-[44px] component:items-center component:justify-center component:text-[length:14px] component:text-[color:white]
