@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using BackendApi.Data;
+using BackendApi.DTOs;
 using BackendApi.Models;
 using BackendApi.Services;
 using Microsoft.Data.Sqlite;
@@ -64,20 +66,36 @@ public class AdminOrderServiceTests : IDisposable
         return (order, product);
     }
 
-    [Fact]
-    public async Task UpdateStatusAsync_PendingSangShipping_ThanhCong()
+    [Theory]
+    [InlineData(OrderStatus.Confirmed, true)]
+    [InlineData(OrderStatus.Shipping, true)]
+    [InlineData(OrderStatus.Completed, true)]
+    [InlineData(OrderStatus.Cancelled, true)]
+    [InlineData(OrderStatus.Pending, false)]
+    [InlineData("unknown", false)]
+    public void UpdateOrderStatusRequestDto_ValidateStatus(string status, bool expected)
     {
-        var (order, _) = await SeedOrderAsync(OrderStatus.Pending);
-        var result = await _service.UpdateStatusAsync(order.Id, OrderStatus.Shipping);
-        Assert.Equal(OrderStatus.Shipping, result!.Status);
+        var request = new UpdateOrderStatusRequestDto { Status = status };
+        Assert.Equal(expected, Validator.TryValidateObject(request, new ValidationContext(request), [], validateAllProperties: true));
     }
 
-    [Fact]
-    public async Task UpdateStatusAsync_DonCuGhiChoXacNhan_VanChuyenDuoc()
+    [Theory]
+    [InlineData(OrderStatus.Pending)]
+    [InlineData(OrderStatus.LegacyPending)]
+    public async Task UpdateStatusAsync_ChoXacNhan_PhaiXacNhanTruocKhiGiao(string pendingStatus)
     {
-        var (order, _) = await SeedOrderAsync(OrderStatus.LegacyPending);
-        var result = await _service.UpdateStatusAsync(order.Id, OrderStatus.Shipping);
-        Assert.Equal(OrderStatus.Shipping, result!.Status);
+        var (order, _) = await SeedOrderAsync(pendingStatus);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.UpdateStatusAsync(order.Id, OrderStatus.Shipping));
+        Assert.Equal(pendingStatus, await _context.Orders.Select(o => o.Status).SingleAsync());
+
+        var confirmed = await _service.UpdateStatusAsync(order.Id, OrderStatus.Confirmed);
+        Assert.Equal(OrderStatus.Confirmed, confirmed!.Status);
+
+        var shipping = await _service.UpdateStatusAsync(order.Id, OrderStatus.Shipping);
+        Assert.Equal(OrderStatus.Shipping, shipping!.Status);
+        Assert.Equal("unpaid", shipping.PaymentStatus);
     }
 
     [Fact]

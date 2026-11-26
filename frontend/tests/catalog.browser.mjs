@@ -30,6 +30,7 @@ const requests = [];
 const authRequests = [];
 let momoOrderStatus = 'pending';
 let momoRefreshRequests = 0;
+let adminOrderStatus = 'pending';
 let failCategories = false;
 let failProducts = false;
 let failProductDetails = false;
@@ -78,6 +79,24 @@ const server = createServer(async (request, response) => {
       await adminReviewFixtures.handle(request, response, url); return;
     }
     response.setHeader('Content-Type', 'application/json');
+    if (orderAccessOnly && ['/api/admin/orders', '/api/admin/orders/128/status', '/api/admin/orders/summary'].includes(url.pathname)) {
+      if (url.pathname === '/api/admin/orders/summary') {
+        response.end(JSON.stringify(visualResponse(url.pathname, { products: navigationProducts })));
+        return;
+      }
+      const list = visualResponse('/api/admin/orders', { products: navigationProducts });
+      const order = list.data.items[0];
+      if (url.pathname === '/api/admin/orders/128/status' && request.method === 'PUT') {
+        let body = '';
+        for await (const chunk of request) body += chunk;
+        adminOrderStatus = JSON.parse(body).status;
+        response.end(JSON.stringify({ success: true, data: { ...order, status: adminOrderStatus } }));
+        return;
+      }
+      order.status = adminOrderStatus;
+      response.end(JSON.stringify(list));
+      return;
+    }
     if (url.pathname === '/api/payments/methods') {
       const onlinePaymentsEnabled = orderAccessOnly || checkoutOnly;
       response.end(JSON.stringify({ vnpay: onlinePaymentsEnabled, minimumVnpayAmount: 5000,

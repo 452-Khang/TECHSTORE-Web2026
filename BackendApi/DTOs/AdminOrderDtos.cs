@@ -37,6 +37,6 @@ public class AdminOrderSummaryDto
 public class UpdateOrderStatusRequestDto
 {
     [Required(ErrorMessage = "Trạng thái không được để trống.")]
-    [RegularExpression("^(shipping|completed|cancelled)$", ErrorMessage = "Trạng thái mới không hợp lệ.")]
+    [RegularExpression("^(confirmed|shipping|completed|cancelled)$", ErrorMessage = "Trạng thái mới không hợp lệ.")]
     public string Status { get; set; } = string.Empty;
 }

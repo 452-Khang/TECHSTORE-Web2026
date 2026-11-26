@@ -9,6 +9,19 @@ export async function runOrderAccessInteractions({ call, evaluate, navigatePage,
   cartItems.set(product.id, { productId: product.id, productTitle: product.name, imageUrl: product.imageUrl,
     unitPrice: product.price, stock: 8, quantity: 1 });
 
+  await setSession('admin');
+  await navigatePage('/admin', "document.querySelector('.admin-orders-table tbody .admin-status-pending')");
+  await click('.admin-orders-table tbody .admin-text-button');
+  const primaryAction = '.admin-order-dialog[open] .admin-dialog-actions .primary-button';
+  await waitFor(`document.querySelector('${primaryAction}')`);
+  assert.equal(await evaluate(`document.querySelector('${primaryAction}').textContent`), 'Xác nhận đơn hàng');
+  await click(primaryAction);
+  await waitFor("document.querySelector('.admin-order-dialog .admin-status-confirmed')");
+  assert.equal(await evaluate(`document.querySelector('${primaryAction}').textContent`), 'Chuyển sang Đang giao');
+  await click(primaryAction);
+  await waitFor("document.querySelector('.admin-order-dialog .admin-status-shipping')");
+  console.log('PASS admin order status: confirmation precedes shipping');
+
   for (const [width, role] of [[1366, 'admin'], [360, 'Admin']]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
     await setSession(role);
