@@ -37,7 +37,7 @@ git checkout develop
 
 ### 5.2. Cấu hình cơ sở dữ liệu TECHSTORE V2
 
-Ứng dụng sử dụng schema SQL Server V2 (`TechStore_10Bang_7TrangThai_V2`), không phải schema của các EF Core migrations cũ. Lấy file cài đặt SQL từ TV4 (file SQL không nằm trong repository), mở bằng SSMS, kết nối đúng SQL Server trên máy và chạy toàn bộ file theo hướng dẫn kèm theo. Script tạo database và dữ liệu demo; không chạy `dotnet ef database update` trên database này.
+Ứng dụng sử dụng schema SQL Server V2 (`TechStore_10Bang_7TrangThai_V2`). Mở [script cài đặt CSDL](docs/database/TECHSTOREV2.sql) bằng SSMS, kết nối SQL Server trên máy và chạy toàn bộ file. Script tạo database cùng dữ liệu demo và dừng nếu database đã tồn tại. Schema V2 được cài bằng script này, còn các EF Core migrations trong dự án dành cho schema cũ. [Xem sơ đồ ERD V2](docs/database/erd_final_v2.png)
 
 Mặc định ứng dụng kết nối LocalDB:
 
