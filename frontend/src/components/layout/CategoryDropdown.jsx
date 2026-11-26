@@ -170,7 +170,7 @@ export default function CategoryDropdown() {
     <div className={`
 category-menu
   component:relative component:flex component:self-stretch component:shrink-[0] component:items-center component:max-767:min-h-[42px] component:[.site-header_&]:static
-  component:[.site-header_&]:self-auto override:max-767:[.site-header_&]:hidden
+  component:[.site-header_&]:self-auto
 `} ref={rootRef}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') {
@@ -196,11 +196,10 @@ category-toggle
   component:[&:hover]:[background:#ffdc74] component:max-1199:min-w-[188px] component:max-1023:min-w-[168px] component:max-767:min-h-[38px] component:max-767:min-w-[140px]
   component:max-767:pl-[12px] component:max-767:pr-[12px] component:max-767:text-[length:14px] component:max-479:min-w-[126px] component:max-479:pl-[10px]
   component:max-479:pr-[10px] component:max-479:[gap:8px] component:[.site-header_&]:min-h-[42px] component:[.site-header_&]:min-w-0
-  component:[.site-header_&]:[padding:10px] component:[.site-header_&]:[border-radius:12px] component:[.site-header_&]:[border:1px_solid_#17213320]
-  component:[.site-header_&]:[gap:0] component:[.site-header_&]:[background:transparent] component:[.site-header_&_>_span]:hidden
-  component:[.site-header_&:hover]:text-[color:var(--header-link-hover)] component:[.site-header_&:hover]:[background:#ffffff40]
-  component:max-1023:[.site-header_&]:pl-[12px] component:max-1023:[.site-header_&]:pr-[12px] component:max-1023:[.site-header_&]:[gap:8px]
-  component:max-1023:[.site-header_&_>_span]:[display:inline] component:max-1023:[.site-header_&_>_span]:text-[length:13px]
+  component:[.site-header_&]:[padding:0] component:[.site-header_&]:[border-radius:0] component:[.site-header_&]:[border:0]
+  component:[.site-header_&]:[gap:6px] component:[.site-header_&]:[background:transparent] component:[.site-header_&]:whitespace-nowrap
+  component:[.site-header_&]:text-[length:16px] component:[.site-header_&]:[font-weight:400] component:[.site-header_&]:[transition:color_var(--header-motion)]
+  component:[.site-header_&:hover]:text-[color:var(--header-link-hover)]
 `} type="button" aria-label="Danh mục sản phẩm" aria-expanded={open} aria-controls="category-links"
         onPointerDown={(event) => { pointerType.current = event.pointerType; }}
         onClick={(event) => {
@@ -209,7 +208,7 @@ category-toggle
           else if (open) closeMenu();
           else openMenu();
         }}>
-        <StoreIcon name="menu" size={18} /><span>Danh mục</span>
+        <span>Danh mục</span>
         <StoreIcon name="chevron" size={14} className={(open ? 'is-rotated' : '' || '') + " component:[.category-toggle_&:where(.is-rotated)]:[transform:rotate(180deg)]"} />
       </button>
 
