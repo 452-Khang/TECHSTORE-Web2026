@@ -10,8 +10,8 @@ public class AdminOrderService : IAdminOrderService
     // Không đi ngược: completed và cancelled là trạng thái cuối.
     private static readonly Dictionary<string, string[]> Transitions = new()
     {
-        [OrderStatus.Pending] = new[] { OrderStatus.Shipping, OrderStatus.Cancelled },
-        [OrderStatus.Confirmed] = new[] { OrderStatus.Shipping, OrderStatus.Cancelled },   // trạng thái cũ từ dữ liệu seed
+        [OrderStatus.Pending] = new[] { OrderStatus.Confirmed, OrderStatus.Cancelled },
+        [OrderStatus.Confirmed] = new[] { OrderStatus.Shipping, OrderStatus.Cancelled },
         [OrderStatus.Shipping] = new[] { OrderStatus.Completed, OrderStatus.Cancelled },
         [OrderStatus.Completed] = Array.Empty<string>(),
         [OrderStatus.Cancelled] = Array.Empty<string>()

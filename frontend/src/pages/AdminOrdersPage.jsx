@@ -8,11 +8,16 @@ import { paymentMethodLabel } from '../services/checkoutApi.js';
 
 // Khớp máy trạng thái ở AdminOrderService: không đi ngược.
 const nextStatuses = {
-  pending: ['shipping', 'cancelled'],
+  pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
   shipping: ['completed', 'cancelled'],
 };
-const actionLabels = { shipping: 'Chuyển sang Đang giao', completed: 'Hoàn thành đơn', cancelled: 'Hủy đơn' };
+const actionLabels = {
+  confirmed: 'Xác nhận đơn hàng',
+  shipping: 'Chuyển sang Đang giao',
+  completed: 'Hoàn thành đơn',
+  cancelled: 'Hủy đơn',
+};
 const money = new Intl.NumberFormat('vi-VN');
 const formatMoney = (value) => money.format(value) + ' ₫';
 const formatDate = (value) => new Date(value).toLocaleDateString('vi-VN');
