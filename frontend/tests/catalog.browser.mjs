@@ -6,20 +6,38 @@ import { access, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promise
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { visualResponse } from './visualFixtures.mjs';
+import { createAdminReviewFixtures } from './adminReviewsFixtures.mjs';
+import { createCheckoutFixtures } from './checkoutFixtures.mjs';
+import { createAdminCouponsFixtures } from './adminCouponsFixtures.mjs';
+import { createAdminStatisticsFixtures } from './adminStatisticsFixtures.mjs';
+import { createPaymentFixtures } from './paymentFixtures.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const visualOnly = process.argv.includes('--visual-only');
-const catalogOnly = visualOnly || process.argv.includes('--catalog-only');
-const menuOnly = visualOnly || process.argv.includes('--menu-only');
+const detailOnly = process.argv.includes('--detail-only');
+const adminReviewsOnly = process.argv.includes('--admin-reviews-only');
+const orderAccessOnly = process.argv.includes('--order-access-only');
+const checkoutOnly = process.argv.includes('--checkout-only');
+const adminCouponsOnly = process.argv.includes('--admin-coupons-only');
+const statisticsOnly = process.argv.includes('--statistics-only');
+const paymentsOnly = process.argv.includes('--payments-only');
+const catalogOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || checkoutOnly || adminCouponsOnly || statisticsOnly || paymentsOnly || process.argv.includes('--catalog-only');
+const menuOnly = visualOnly || detailOnly || adminReviewsOnly || orderAccessOnly || checkoutOnly || adminCouponsOnly || statisticsOnly || paymentsOnly || process.argv.includes('--menu-only');
 const distRoot = resolve(root, visualOnly && process.env.VISUAL_DIST_DIR ? process.env.VISUAL_DIST_DIR : 'dist');
 assert.ok(distRoot.startsWith(root + sep), 'Build under test must stay inside frontend');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const requests = [];
 const authRequests = [];
+let momoOrderStatus = 'pending';
+let momoRefreshRequests = 0;
+let adminOrderStatus = 'pending';
 let failCategories = false;
 let failProducts = false;
 let failProductDetails = false;
 let delayProductDetails = false;
+let extendedProductDetail = false;
+let productReviewFixtures = null;
+const reviewMutationState = { ownedIds: [], fail: false, delay: false, requests: [] };
 let failBrands = false;
 let useNavigationProducts = false;
 let failLogout = false;
@@ -43,12 +61,71 @@ const navigationProducts = [
   { id: 108, name: 'Samsung Galaxy A55', brand: 'Samsung', price: 8990000, categoryId: 11 },
 ].map((product) => ({ ...product, imageUrl: fixtureImages[({ 42: 'laptop', 7: 'headphones', 20: 'mouse', 30: 'storage', 11: 'phone' })[product.categoryId]] }));
 const products = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, slug: `tai-nghe-${i + 1}`, name: `Tai nghe ${i + 1}`, brand: i % 2 ? 'JBL' : 'Sony', price: (i + 1) * 100000, categoryId: 7, imageUrl: '/missing-image.png' }));
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const adminReviewFixtures = createAdminReviewFixtures(navigationProducts);
+const checkoutFixtures = createCheckoutFixtures(cartItems);
+const adminCouponsFixtures = createAdminCouponsFixtures();
+const statisticsFixtures = createAdminStatisticsFixtures();
+const paymentFixtures = createPaymentFixtures(cartItems);
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
     requests.push(url);
+    if (checkoutOnly && await checkoutFixtures.handle(request, response, url)) return;
+    if (adminCouponsOnly && await adminCouponsFixtures.handle(request, response, url)) return;
+    if (statisticsOnly && await statisticsFixtures.handle(request, response, url)) return;
+    if (paymentsOnly && await paymentFixtures.handle(request, response, url)) return;
+    if (adminReviewsOnly && url.pathname.startsWith('/api/admin/reviews')) {
+      await adminReviewFixtures.handle(request, response, url); return;
+    }
     response.setHeader('Content-Type', 'application/json');
+    if (orderAccessOnly && ['/api/admin/orders', '/api/admin/orders/128/status', '/api/admin/orders/summary'].includes(url.pathname)) {
+      if (url.pathname === '/api/admin/orders/summary') {
+        response.end(JSON.stringify(visualResponse(url.pathname, { products: navigationProducts })));
+        return;
+      }
+      const list = visualResponse('/api/admin/orders', { products: navigationProducts });
+      const order = list.data.items[0];
+      if (url.pathname === '/api/admin/orders/128/status' && request.method === 'PUT') {
+        let body = '';
+        for await (const chunk of request) body += chunk;
+        adminOrderStatus = JSON.parse(body).status;
+        response.end(JSON.stringify({ success: true, data: { ...order, status: adminOrderStatus } }));
+        return;
+      }
+      order.status = adminOrderStatus;
+      response.end(JSON.stringify(list));
+      return;
+    }
+    if (url.pathname === '/api/payments/methods') {
+      const onlinePaymentsEnabled = orderAccessOnly || checkoutOnly;
+      response.end(JSON.stringify({ vnpay: onlinePaymentsEnabled, minimumVnpayAmount: 5000,
+        momo: onlinePaymentsEnabled, minimumMomoAmount: 1000, maximumMomoAmount: 50000000 }));
+      return;
+    }
+    if (orderAccessOnly && ['/api/my-orders', '/api/my-orders/15'].includes(url.pathname)) {
+      const order = { id: 15, status: 'pending', paymentMethod: 'MOMO', paymentStatus: momoOrderStatus,
+        totalAmount: 150000, createdAt: '2026-11-26T00:00:00Z', items: [] };
+      response.end(JSON.stringify({ success: true, data: url.pathname === '/api/my-orders' ? [order] : order }));
+      return;
+    }
+    if (orderAccessOnly && url.pathname === '/api/payments/momo/status' && request.method === 'POST') {
+      if (++momoRefreshRequests > 1) momoOrderStatus = 'failed';
+      response.end(JSON.stringify({ refreshed: true }));
+      return;
+    }
+    if (orderAccessOnly && url.pathname === '/api/coupons/check' && request.method === 'POST') {
+      let body = '';
+      for await (const chunk of request) body += chunk;
+      const { code, subtotal } = JSON.parse(body);
+      if (code !== 'TECH10') {
+        response.writeHead(400).end(JSON.stringify({ message: 'Mã giảm giá không hợp lệ.' }));
+        return;
+      }
+      const discountAmount = Math.min(500000, Math.floor(subtotal * 0.1));
+      response.end(JSON.stringify({ code, discountAmount, totalAmount: subtotal - discountAmount }));
+      return;
+    }
     if (visualOnly) {
       const fixture = visualResponse(url.pathname, { categories, products: navigationProducts, image: fixtureImages.laptop });
       if (fixture !== undefined) { response.end(JSON.stringify(fixture)); return; }
@@ -131,6 +208,50 @@ const server = createServer(async (request, response) => {
       response.writeHead(failBrands ? 500 : 200).end(JSON.stringify(failBrands ? { message: 'Test brands error' } : ['Sony', 'JBL']));
       return;
     }
+    if (productReviewFixtures !== null && (url.pathname === '/api/reviews/mine' || url.pathname === '/api/my-orders')) {
+      if (request.headers.authorization !== 'Bearer customer-test-token') {
+        response.writeHead(401).end(JSON.stringify({ message: 'Vui lòng đăng nhập.' }));
+        return;
+      }
+      response.end(JSON.stringify(url.pathname.endsWith('/mine')
+        ? productReviewFixtures.filter((review) => reviewMutationState.ownedIds.includes(review.id)).map((review) => ({ ...review, productId: 101 }))
+        : { data: [{ id: 1, status: 'completed', items: [{ productId: 101, orderItemId: 100 }] }] }));
+      return;
+    }
+    const reviewMutationMatch = url.pathname.match(/^\/api\/reviews\/(\d+)$/);
+    if (productReviewFixtures !== null && reviewMutationMatch && ['PUT', 'DELETE'].includes(request.method)) {
+      let body = '';
+      for await (const chunk of request) body += chunk;
+      const payload = body ? JSON.parse(body) : null;
+      const reviewId = Number(reviewMutationMatch[1]);
+      reviewMutationState.requests.push({ method: request.method, id: reviewId, payload });
+      if (reviewMutationState.delay) await pause(400);
+      if (request.headers.authorization !== 'Bearer customer-test-token' || !reviewMutationState.ownedIds.includes(reviewId)) {
+        response.writeHead(404).end(JSON.stringify({ message: 'Không tìm thấy đánh giá của bạn.' }));
+        return;
+      }
+      if (reviewMutationState.fail) {
+        response.writeHead(500).end(JSON.stringify({ message: 'Chưa thể lưu đánh giá. Vui lòng thử lại.' }));
+        return;
+      }
+      if (request.method === 'DELETE') {
+        productReviewFixtures = productReviewFixtures.filter((review) => review.id !== reviewId);
+        response.writeHead(204).end();
+      } else {
+        const review = productReviewFixtures.find((item) => item.id === reviewId);
+        Object.assign(review, { rating: payload.rating, comment: payload.comment, updatedAt: new Date().toISOString() });
+        response.end(JSON.stringify({ ...review, productId: 101 }));
+      }
+      return;
+    }
+    const reviewsMatch = url.pathname.match(/^\/api\/products\/(\d+)\/reviews$/);
+    if (reviewsMatch && productReviewFixtures !== null) {
+      const items = productReviewFixtures.map((review) => ({ ...review, productId: Number(reviewsMatch[1]) }));
+      response.end(JSON.stringify({ items, totalCount: items.length,
+        averageRating: items.length ? items.reduce((sum, review) => sum + review.rating, 0) / items.length : null,
+        page: 1, pageSize: 50 }));
+      return;
+    }
     if (url.pathname.startsWith('/api/products/slug/')) {
       if (failProductDetails) {
         response.writeHead(500).end(JSON.stringify({ message: 'Test product detail error' }));
@@ -154,12 +275,15 @@ const server = createServer(async (request, response) => {
         originalPrice: isFeaturedDetail ? 19990000 : null,
         stockQuantity: String(source.id) === '102' ? 0 : 8,
         imagePath: String(source.id) === '102' ? '' : source.imageUrl,
+        images: isFeaturedDetail && extendedProductDetail
+          ? [fixtureImages.laptop, fixtureImages.phone, fixtureImages.mouse, '/missing-gallery-image.png'] : [],
         categoryId: source.categoryId,
         categorySlug: category?.slug,
         categoryName: category?.name,
         brand: source.brand ?? 'ASUS',
         description: isFeaturedDetail
           ? '<p>Mô tả lấy từ backend với <strong>nội dung giàu định dạng</strong>.</p><script>window.__productDetailXss = true</script><img src="/extra-product-image.jpg" alt="Ảnh phụ">'
+            + (extendedProductDetail ? '<p>Nội dung chi tiết về thiết kế, hiệu năng và trải nghiệm sử dụng sản phẩm.</p>'.repeat(24) : '')
           : null,
         specifications: isFeaturedDetail
           ? { 'Màn hình': '15.6 inch', RAM: '16GB', Chip: 'Intel Core Ultra' }
@@ -241,9 +365,13 @@ try {
   socket = new WebSocket(targets.find((target) => target.type === 'page').webSocketDebuggerUrl);
   await new Promise((done, reject) => { socket.onopen = done; socket.onerror = reject; });
   let sequence = 0;
+  let gatewayRequestHandler = null;
   const pending = new Map();
   socket.onmessage = (event) => {
     const value = JSON.parse(event.data);
+    if (value.method === 'Fetch.requestPaused' && gatewayRequestHandler) {
+      Promise.resolve(gatewayRequestHandler(value.params)).catch(error => runtimeErrors.push({ text: error.message }));
+    }
     if (value.method === 'Runtime.exceptionThrown') runtimeErrors.push(value.params.exceptionDetails);
     if (!value.id) return;
     const item = pending.get(value.id);
@@ -263,7 +391,8 @@ try {
   async function setInput(selector, value) {
     await evaluate(`(() => {
       const input = document.querySelector(${JSON.stringify(selector)});
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
+      const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(prototype, 'value').set.call(input, ${JSON.stringify(value)});
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
   }
@@ -318,6 +447,77 @@ try {
     useNavigationProducts = true;
     const { runVisualComparison } = await import('./visualComparison.mjs');
     await runVisualComparison({ root, call, evaluate, navigatePage, waitFor, click, setInput, pause, cartItems, navigationProducts, runtimeErrors });
+  }
+
+  if (detailOnly) {
+    useNavigationProducts = true;
+    const { runProductDetailInteractions } = await import('./productDetailInteractions.mjs');
+    try {
+      await runProductDetailInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow, screenshot,
+        setExtendedDetail: (enabled) => { extendedProductDetail = enabled; } });
+      const { runProductReviewInteractions } = await import('./productReviewInteractions.mjs');
+      await runProductReviewInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow,
+        setReviewFixtures: (reviews) => { productReviewFixtures = reviews; } });
+      const { runReviewMutationInteractions } = await import('./reviewMutationInteractions.mjs');
+      await runReviewMutationInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow,
+        reviewMutationState, setReviewFixtures: (reviews) => { productReviewFixtures = reviews; } });
+      assert.deepEqual(runtimeErrors, []);
+    } finally {
+      extendedProductDetail = false;
+      productReviewFixtures = null;
+      reviewMutationState.ownedIds = [];
+      reviewMutationState.fail = false;
+      reviewMutationState.delay = false;
+      reviewMutationState.requests = [];
+    }
+  }
+
+  if (checkoutOnly) {
+    useNavigationProducts = true;
+    const { runCheckoutInteractions } = await import('./checkoutInteractions.mjs');
+    await runCheckoutInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, screenshot,
+      cartItems, product: navigationProducts[0], fixtures: checkoutFixtures });
+    const { runCouponInteractions } = await import('./couponInteractions.mjs');
+    await runCouponInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, pressKey, assertNoOverflow, screenshot,
+      cartItems, product: navigationProducts[0], fixtures: checkoutFixtures });
+    assert.deepEqual(runtimeErrors, []);
+  }
+
+  if (adminCouponsOnly) {
+    const { runAdminCouponInteractions } = await import('./adminCouponInteractions.mjs');
+    await runAdminCouponInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, pressKey, assertNoOverflow, screenshot, fixtures: adminCouponsFixtures });
+    assert.deepEqual(runtimeErrors, []);
+  }
+
+  if (statisticsOnly) {
+    const { runAdminStatisticsInteractions } = await import('./adminStatisticsInteractions.mjs');
+    try {
+      await runAdminStatisticsInteractions({ call, evaluate, navigatePage, waitFor, click, pressKey, assertNoOverflow, screenshot, fixtures: statisticsFixtures });
+      assert.deepEqual(runtimeErrors, []);
+    } finally { statisticsFixtures.release(); }
+  }
+
+  if (paymentsOnly) {
+    useNavigationProducts = true;
+    const { runPaymentInteractions } = await import('./paymentInteractions.mjs');
+    await runPaymentInteractions({ call, evaluate, navigatePage, waitFor, click, assertNoOverflow, screenshot,
+      fixtures: paymentFixtures, cartItems, product: navigationProducts[0], origin,
+      setGatewayHandler: handler => { gatewayRequestHandler = handler; } });
+    assert.deepEqual(runtimeErrors, []);
+  }
+
+  if (orderAccessOnly) {
+    useNavigationProducts = true;
+    const { runOrderAccessInteractions } = await import('./orderAccessInteractions.mjs');
+    await runOrderAccessInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, cartItems, product: navigationProducts[0] });
+    assert.deepEqual(runtimeErrors, []);
+  }
+
+  if (adminReviewsOnly) {
+    useNavigationProducts = true;
+    const { runAdminReviewInteractions } = await import('./adminReviewInteractions.mjs');
+    await runAdminReviewInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, pressKey, assertNoOverflow, fixtures: adminReviewFixtures, screenshot });
+    assert.deepEqual(runtimeErrors, []);
   }
 
   if (!menuOnly) {

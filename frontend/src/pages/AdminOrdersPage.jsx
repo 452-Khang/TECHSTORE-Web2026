@@ -1,29 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuthSession } from '../services/authSession.js';
-import { getAdminOrders, getAdminOrderSummary, updateAdminOrderStatus } from '../services/adminOrdersApi.js';
+import { confirmAdminCodPayment, getAdminOrders, getAdminOrderSummary, updateAdminOrderStatus } from '../services/adminOrdersApi.js';
+import { orderStatusLabel, orderStatusLabels, paymentStatusLabel } from '../services/orderStatus.js';
+import { paymentMethodLabel } from '../services/checkoutApi.js';
 
 
-const statuses = {
-  pending: 'Chờ xác nhận',
-  confirmed: 'Đã xác nhận',
-  shipping: 'Đang giao',
-  completed: 'Hoàn thành',
-  cancelled: 'Đã hủy',
-};
 // Khớp máy trạng thái ở AdminOrderService: không đi ngược.
 const nextStatuses = {
-  pending: ['shipping', 'cancelled'],
+  pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
   shipping: ['completed', 'cancelled'],
 };
-const actionLabels = { shipping: 'Chuyển sang Đang giao', completed: 'Hoàn thành đơn', cancelled: 'Hủy đơn' };
+const actionLabels = {
+  confirmed: 'Xác nhận đơn hàng',
+  shipping: 'Chuyển sang Đang giao',
+  completed: 'Hoàn thành đơn',
+  cancelled: 'Hủy đơn',
+};
 const money = new Intl.NumberFormat('vi-VN');
 const formatMoney = (value) => money.format(value) + ' ₫';
 const formatDate = (value) => new Date(value).toLocaleDateString('vi-VN');
 
 function OrderStatus({ status }) {
-  return <span className={('admin-status admin-status-' + status || '') + " override:[&:where(.admin-status-shipping)]:text-[color:#1e40af] override:[&:where(.admin-status-shipping)]:[background:#eef4ff] override:[&:where(.admin-status-pending)]:text-[color:#92400e] override:[&:where(.admin-status-pending)]:[background:#fef3c7] override:inline-block override:min-w-[126px] override:text-center override:text-[length:11px] override:[line-height:16px] override:[padding:7px_12px_7px_12px] override:[border-radius:100px] override:[&:where(.admin-status-completed)]:text-[color:#166534] override:[&:where(.admin-status-completed)]:[background:#dcfce7] override:[&:where(.admin-status-cancelled)]:text-[color:#991b1b] override:[&:where(.admin-status-cancelled)]:[background:#fee2e2]"}>{statuses[status] ?? status}</span>;
+  return <span className={`admin-status admin-status-${status}
+    override:inline-block override:min-w-[126px] override:text-center override:text-[length:11px] override:[line-height:16px]
+    override:[padding:7px_12px_7px_12px] override:[border-radius:100px]
+    override:[&:where(.admin-status-pending)]:text-[color:#92400e] override:[&:where(.admin-status-pending)]:[background:#fef3c7]
+    override:[&:where(.admin-status-confirmed)]:text-indigo-800 override:[&:where(.admin-status-confirmed)]:bg-indigo-50
+    override:[&:where(.admin-status-shipping)]:text-[color:#1e40af] override:[&:where(.admin-status-shipping)]:[background:#eef4ff]
+    override:[&:where(.admin-status-delivered)]:text-teal-800 override:[&:where(.admin-status-delivered)]:bg-teal-100
+    override:[&:where(.admin-status-completed)]:text-[color:#166534] override:[&:where(.admin-status-completed)]:[background:#dcfce7]
+    override:[&:where(.admin-status-cancelled)]:text-[color:#991b1b] override:[&:where(.admin-status-cancelled)]:[background:#fee2e2]
+    override:[&:where(.admin-status-returned)]:text-orange-800 override:[&:where(.admin-status-returned)]:bg-orange-100
+  `}>{orderStatusLabel(status)}</span>;
 }
 
 export default function AdminOrdersPage() {
@@ -31,7 +41,8 @@ export default function AdminOrdersPage() {
   const token = session?.token;
   const [params, setParams] = useSearchParams();
   const query = params.get('q') || '';
-  const status = Object.hasOwn(statuses, params.get('trangThai')) ? params.get('trangThai') : '';
+  const statusParam = params.get('trangThai');
+  const status = Object.hasOwn(orderStatusLabels, statusParam) ? statusParam : '';
   const requestedPage = Number(params.get('trang'));
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
@@ -42,6 +53,8 @@ export default function AdminOrdersPage() {
   const [actionError, setActionError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [savingAction, setSavingAction] = useState(false);
+  const actionInProgress = useRef(false);
   const dialogRef = useRef(null);
   const searchRef = useRef(null);
 
@@ -76,17 +89,39 @@ export default function AdminOrdersPage() {
     setParams(next, { replace: true });
   }
 
-  async function changeStatus(newStatus) {
-    if (newStatus === 'cancelled' && !window.confirm('Bạn chắc chắn muốn hủy đơn hàng này? Tồn kho sẽ được hoàn lại.')) return;
+  async function saveOrderAction(action) {
+    if (!selectedOrder || actionInProgress.current) return;
+    const orderId = selectedOrder.id;
+    actionInProgress.current = true;
+    setSavingAction(true);
+    setActionError('');
     try {
-      const updated = await updateAdminOrderStatus(token, selectedOrder.id, newStatus);
-      setSelectedOrder(updated);
-      setActionError('');
+      const updated = await action(orderId);
+      setSelectedOrder(current => current?.id === orderId ? updated : current);
       setReloadKey((key) => key + 1);
     } catch (e) {
       setActionError(e.message);
+    } finally {
+      actionInProgress.current = false;
+      setSavingAction(false);
     }
   }
+
+  function changeStatus(newStatus) {
+    if (newStatus === 'cancelled' && !window.confirm('Bạn chắc chắn muốn hủy đơn hàng này? Tồn kho sẽ được hoàn lại.')) return;
+    return saveOrderAction(id => updateAdminOrderStatus(token, id, newStatus));
+  }
+
+  function confirmCodPayment() {
+    if (!window.confirm(`Xác nhận đã thu ${formatMoney(selectedOrder.totalAmount)} cho đơn COD #${selectedOrder.id}?`)) return;
+    return saveOrderAction(id => confirmAdminCodPayment(token, id));
+  }
+
+  const isCod = selectedOrder?.paymentMethod === 'COD';
+  const codPaid = isCod && selectedOrder.paymentStatus === 'paid';
+  const canConfirmCod = isCod && selectedOrder.paymentStatus === 'unpaid'
+    && ['shipping', 'delivered', 'completed'].includes(selectedOrder.status);
+  const statusActions = (nextStatuses[selectedOrder?.status] ?? []).filter(next => next !== 'cancelled' || !codPaid);
 
   const pageCount = Math.max(1, Math.ceil(data.totalCount / data.pageSize));
   const statistics = [
@@ -208,7 +243,7 @@ admin-search
               <span className="sr-only">Lọc theo trạng thái</span>
               <select aria-label="Lọc theo trạng thái" value={status} onChange={(event) => updateFilters('trangThai', event.target.value)}>
                 <option value="">Tất cả trạng thái</option>
-                {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {Object.entries(orderStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
           </div>
@@ -284,14 +319,15 @@ admin-order-dialog
   override:max-h-[calc(100dvh_-_48px)] override:w-[min(520px,_calc(100vw_-_32px))] override:[overflow-y:auto] override:text-[color:var(--color-ink)] override:[padding:24px]
   override:[margin:auto] override:[border-radius:14px] override:[border:1px_solid_var(--color-line)] override:[background:white]
   override:[&::backdrop]:[background:#11182788] override:[&_form]:text-right
-`} ref={dialogRef} aria-labelledby="admin-detail-title" onClose={() => { setSelectedOrder(null); setActionError(''); }}>
+`} ref={dialogRef} aria-labelledby="admin-detail-title" onCancel={event => { if (savingAction) event.preventDefault(); }}
+        onClose={() => { setSelectedOrder(null); setActionError(''); }}>
         {selectedOrder && (
           <>
             <div className={`
 admin-dialog-heading
   override:flex override:items-center override:justify-between override:[gap:16px] override:[&_h2]:text-[length:20px] override:[&_h2]:[line-height:30px]
   override:[&_h2]:[font-weight:700]
-`}><h2 id="admin-detail-title">Đơn hàng #{selectedOrder.id}</h2><button type="button" className="admin-dialog-close override:min-h-[44px] override:min-w-[44px] override:text-[length:28px] override:[border-radius:6px] override:[&:hover]:[background:var(--color-surface)]" aria-label="Đóng chi tiết" onClick={() => dialogRef.current.close()}>×</button></div>
+`}><h2 id="admin-detail-title">Đơn hàng #{selectedOrder.id}</h2><button type="button" className="admin-dialog-close override:min-h-[44px] override:min-w-[44px] override:text-[length:28px] override:[border-radius:6px] override:[&:hover]:[background:var(--color-surface)]" aria-label="Đóng chi tiết" disabled={savingAction} onClick={() => dialogRef.current.close()}>×</button></div>
             <dl className={`
 admin-order-details
   override:mt-[24px] override:mb-[24px] override:grid override:[gap:16px] override:[&_>_div]:flex override:[&_>_div]:flex-wrap override:[&_>_div]:items-center
@@ -301,7 +337,8 @@ admin-order-details
               <div><dt>Người nhận</dt><dd>{selectedOrder.receiverName} · {selectedOrder.receiverPhone}</dd></div>
               <div><dt>Địa chỉ giao hàng</dt><dd>{selectedOrder.shippingAddress}</dd></div>
               <div><dt>Ngày đặt</dt><dd>{formatDate(selectedOrder.createdAt)}</dd></div>
-              <div><dt>Thanh toán</dt><dd>{selectedOrder.paymentMethod}</dd></div>
+              <div><dt>Phương thức thanh toán</dt><dd>{paymentMethodLabel[selectedOrder.paymentMethod] ?? selectedOrder.paymentMethod}</dd></div>
+              <div><dt>Trạng thái thanh toán</dt><dd role="status">{paymentStatusLabel(selectedOrder.paymentStatus)}</dd></div>
               <div><dt>Tổng tiền</dt><dd>{formatMoney(selectedOrder.totalAmount)}</dd></div>
               <div><dt>Trạng thái</dt><dd><OrderStatus status={selectedOrder.status} /></dd></div>
             </dl>
@@ -309,8 +346,12 @@ admin-order-details
               {selectedOrder.items.map((item) => <li key={item.productId}>{item.productTitle} × {item.quantity} — {formatMoney(item.subTotal)}</li>)}
             </ul>
             {actionError && <p className="admin-error" role="alert">{actionError}</p>}
-            <div className="admin-dialog-actions">
-              {(nextStatuses[selectedOrder.status] ?? []).map((next) => (
+            <fieldset className="admin-dialog-actions override:flex override:flex-wrap override:items-center override:gap-3" aria-label="Thao tác đơn hàng" disabled={savingAction}>
+              {canConfirmCod && <button type="button" onClick={confirmCodPayment}
+                className="override:min-h-11 override:rounded-md override:bg-blue-600 override:px-4 override:py-2 override:text-sm override:font-semibold override:text-white override:hover:bg-blue-700 override:disabled:opacity-60">
+                Xác nhận đã thu tiền COD
+              </button>}
+              {statusActions.map((next) => (
                 <button key={next} type="button" className={(next === 'cancelled' ? 'admin-text-button' : 'primary-button' || '') + " component:[&:where(.primary-button)]:inline-flex component:[&:where(.primary-button)]:min-h-[44px] component:[&:where(.primary-button)]:items-center component:[&:where(.primary-button)]:justify-center component:[&:where(.primary-button)]:text-[length:14px] component:[&:where(.primary-button)]:text-[color:white] component:[&:where(.primary-button)]:[line-height:22px] component:[&:where(.primary-button)]:[font-weight:600] component:[&:where(.primary-button)]:[transition:background_.15s] component:[&:where(.primary-button)]:[padding:11px_24px_11px_24px] component:[&:where(.primary-button)]:[border-radius:7px] component:[&:where(.primary-button)]:[border:1px_solid_transparent] component:[&:where(.primary-button)]:[gap:12px] component:[&:where(.primary-button)]:[background:#242424] component:[&:where(.primary-button):hover]:[background:#414141] component:[&:where(.primary-button):disabled]:[cursor:wait] component:[&:where(.primary-button):disabled]:opacity-[.65] component:[.hero-copy_&:where(.primary-button)]:mt-[28px] component:[.hero-copy_&:where(.primary-button)]:min-h-[42px] component:[.hero-copy_&:where(.primary-button)]:text-[length:12px] component:[.hero-copy_&:where(.primary-button)]:[padding:9px_14px_9px_14px] component:[.catalog-filters_&:where(.primary-button)]:mt-[4px] component:[.catalog-filters_&:where(.primary-button)]:min-h-[40px] component:[.catalog-filters_&:where(.primary-button)]:text-[length:13px] component:[.catalog-filters_&:where(.primary-button)]:[padding:8px_12px_8px_12px] component:[.catalog-empty_&:where(.primary-button)]:mt-[24px] component:[.integration-panel_&:where(.primary-button)]:mt-[28px] component:[.cart-empty_>_&:where(.primary-button)]:min-w-[220px] component:[.cart-empty_>_&:where(.primary-button)]:text-[length:13px] component:max-767:[.cart-empty_>_&:where(.primary-button)]:w-full component:max-767:[.cart-empty_>_&:where(.primary-button)]:min-w-0 override:[.cart-view_&:where(.primary-button)]:min-h-[48px] override:[.cart-view_&:where(.primary-button)]:text-[length:14px] override:[.cart-view_&:where(.primary-button)]:text-[color:var(--cart-card)] override:[.cart-view_&:where(.primary-button)]:[line-height:24px] override:[.cart-view_&:where(.primary-button)]:[font-weight:600] override:[.cart-view_&:where(.primary-button)]:[transition:background-color_180ms,_border-color_180ms,_transform_180ms] override:[.cart-view_&:where(.primary-button)]:[border-radius:10px] override:[.cart-view_&:where(.primary-button)]:[border:1px_solid_var(--cart-brand)] override:[.cart-view_&:where(.primary-button)]:[background:var(--cart-brand)] override:[.cart-view_&:where(.primary-button):hover:enabled]:[border-color:var(--cart-brand-hover)] override:[.cart-view_&:where(.primary-button):hover:enabled]:[background:var(--cart-brand-hover)] override:[.cart-view_a&:where(.primary-button):hover]:[border-color:var(--cart-brand-hover)] override:[.cart-view_a&:where(.primary-button):hover]:[background:var(--cart-brand-hover)] override:[.cart-view_&:where(.primary-button):active]:[transform:translateY(1px)] override:motion-reduce:[.cart-view_&:where(.primary-button):active]:[transform:none] override:[.co-page_&:where(.primary-button)]:min-h-[48px] override:[.co-page_&:where(.primary-button)]:text-[length:14px] override:[.co-page_&:where(.primary-button)]:text-[color:var(--co-card)] override:[.co-page_&:where(.primary-button)]:[line-height:24px] override:[.co-page_&:where(.primary-button)]:[font-weight:600] override:[.co-page_&:where(.primary-button)]:[transition:background-color_180ms,_border-color_180ms,_transform_180ms] override:[.co-page_&:where(.primary-button)]:[padding:11px_16px_11px_16px] override:[.co-page_&:where(.primary-button)]:[border-radius:10px] override:[.co-page_&:where(.primary-button)]:[border:1px_solid_var(--co-brand)] override:[.co-page_&:where(.primary-button)]:[background:var(--co-brand)] override:[.co-page_&:where(.primary-button):hover:enabled]:text-[color:var(--co-card)] override:[.co-page_&:where(.primary-button):hover:enabled]:[border-color:var(--co-brand-hover)] override:[.co-page_&:where(.primary-button):hover:enabled]:[background:var(--co-brand-hover)] override:[.co-page_a&:where(.primary-button):hover]:text-[color:var(--co-card)] override:[.co-page_a&:where(.primary-button):hover]:[border-color:var(--co-brand-hover)] override:[.co-page_a&:where(.primary-button):hover]:[background:var(--co-brand-hover)] override:[.co-page_&:where(.primary-button):active:enabled]:[transform:translateY(1px)] override:[.co-page_&:where(.primary-button):disabled]:[cursor:not-allowed] override:[.co-page_&:where(.primary-button):disabled]:text-[color:var(--co-disabled)] override:[.co-page_&:where(.primary-button):disabled]:opacity-[1] override:[.co-page_&:where(.primary-button):disabled]:[border-color:var(--co-border)] override:[.co-page_&:where(.primary-button):disabled]:[background:var(--co-surface)] override:motion-reduce:[.co-page_&:where(.primary-button):active:enabled]:[transform:none] override:[.admin-shell_&:where(.primary-button)]:[background:var(--color-brand)] override:[.admin-access-page_&:where(.primary-button)]:[background:var(--color-brand)] override:[.admin-shell_&:where(.primary-button):hover]:[background:#1d4ed8] override:[.admin-access-page_&:where(.primary-button):hover]:[background:#1d4ed8] override:[&:where(.admin-text-button)]:inline-flex override:[&:where(.admin-text-button)]:min-h-[40px] override:[&:where(.admin-text-button)]:items-center override:[&:where(.admin-text-button)]:text-left override:[&:where(.admin-text-button)]:text-[color:var(--color-brand)] override:[&:where(.admin-text-button):hover]:underline-offset-[3px] override:[&:where(.admin-text-button):hover]:[text-decoration-line:underline] override:[&:where(.admin-text-button):hover]:[text-decoration-style:solid] override:[&:where(.admin-text-button):hover]:[text-decoration-color:currentColor] override:[&:where(.admin-text-button):hover]:[text-decoration-thickness:auto] override:[.admin-empty-state_&:where(.admin-text-button)]:mt-[6px] override:[.category-form-actions_&:where(.primary-button)]:[padding:10px_18px_10px_18px] override:[.product-actions_&:where(.primary-button)]:[padding:10px_16px_10px_16px] override:[.product-actions_&:where(.primary-button)]:[border-radius:7px] override:[.admin-users-search_&:where(.primary-button)]:min-h-[40px] override:[.admin-users-search_&:where(.primary-button)]:text-[length:13px] override:[.admin-users-search_&:where(.primary-button)]:[padding:8px_16px_8px_16px] override:max-767:[.admin-users-search_&:where(.primary-button)]:min-h-[44px] override:[.profile-card_&:where(.primary-button)]:self-start"} onClick={() => changeStatus(next)}>{actionLabels[next]}</button>
               ))}
               <button className={`
@@ -319,7 +360,7 @@ admin-text-button
   override:[&:hover]:[text-decoration-line:underline] override:[&:hover]:[text-decoration-style:solid] override:[&:hover]:[text-decoration-color:currentColor]
   override:[&:hover]:[text-decoration-thickness:auto] override:[.admin-empty-state_&]:mt-[6px]
 `} type="button" onClick={() => dialogRef.current.close()}>Đóng</button>
-            </div>
+            </fieldset>
           </>
         )}
       </dialog>

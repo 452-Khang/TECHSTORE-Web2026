@@ -1,0 +1,245 @@
+/* Phone layout for the home page; shared cards and desktop keep their existing styles. */
+@media (max-width: 767px) {
+  .home-hero .home-hero-content {
+    width: calc(100% - 32px);
+    padding-block: 16px 14px;
+    gap: 8px;
+  }
+
+  .home-hero .home-hero-copy h1 {
+    font-size: clamp(30px, 8vw, 40px);
+    line-height: 1.12;
+    letter-spacing: -1px;
+    overflow-wrap: anywhere;
+  }
+
+  .home-hero .home-hero-description {
+    margin-top: 14px;
+    max-width: 36ch;
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  .home-hero .home-hero-visual {
+    height: clamp(120px, 33.75vw, 165px);
+    max-width: 360px;
+  }
+
+  .home-hero .home-hero-image {
+    padding: 8px 24px 12px;
+  }
+
+  .home-page-after-hero {
+    padding-bottom: 40px;
+  }
+
+  .home-page-after-hero .featured-categories {
+    margin-top: 24px;
+  }
+
+  .home-page-after-hero .featured-category-grid {
+    margin-top: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 8px;
+  }
+
+  .home-page-after-hero .category-card {
+    min-width: 0;
+    min-height: 116px;
+    padding: 8px 4px;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 20px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .home-page-after-hero .category-symbol {
+    width: clamp(68px, 20vw, 92px);
+    height: clamp(68px, 20vw, 92px);
+  }
+
+  .home-page-after-hero .category-image-laptop {
+    transform: scale(1.12);
+  }
+
+  .home-page-after-hero .home-products {
+    margin-top: 28px;
+    padding-top: 20px;
+  }
+
+  .home-page-after-hero .section-heading {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .home-page-after-hero .section-heading > div {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .home-page-after-hero .section-title {
+    font-size: 16px;
+    line-height: 24px;
+    letter-spacing: -0.3px;
+    overflow-wrap: anywhere;
+  }
+
+  .home-page-after-hero .section-heading .view-all {
+    flex-shrink: 0;
+    min-height: 44px;
+    font-size: 12px;
+  }
+
+  .home-page-after-hero .home-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .home-page-after-hero .home-product-grid-rows-1 > li:nth-child(-n + 2),
+  .home-page-after-hero .home-product-grid-rows-2 > li:nth-child(-n + 4) {
+    display: list-item;
+  }
+
+  .home-page-after-hero .home-product-grid-rows-1 > li:nth-child(n + 3),
+  .home-page-after-hero .home-product-grid-rows-2 > li:nth-child(n + 5) {
+    display: none;
+  }
+
+  .home-page-after-hero .product-card-link {
+    padding: 10px;
+  }
+
+  .home-page-after-hero .product-copy {
+    min-width: 0;
+    padding-top: 10px;
+  }
+
+  .home-page-after-hero .product-copy h3 {
+    min-height: 40px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .home-page-after-hero .product-price {
+    font-size: clamp(14px, 4vw, 17px);
+    line-height: 24px;
+    overflow-wrap: anywhere;
+  }
+
+  .home-page-after-hero .product-discount {
+    left: 8px;
+    max-width: calc(100% - 16px);
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+
+  .home-page-after-hero .product-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-top: auto;
+    font-size: 11px;
+  }
+
+  .home-page-after-hero .product-rating {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+
+  .home-page-after-hero .product-stars {
+    font-size: 11px;
+  }
+
+  .home-page-after-hero .featured-brands,
+  .home-page-after-hero .store-commitments,
+  .home-page-after-hero .home-advertisements {
+    margin-top: 28px;
+  }
+
+  .home-page-after-hero .advertisement-carousel {
+    padding-bottom: 44px;
+  }
+
+  .home-page-after-hero .advertisement-arrow {
+    top: calc((100% - 44px) / 2);
+    width: 44px;
+    height: 44px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .home-page-after-hero .advertisement-dots {
+    bottom: 0;
+    height: 44px;
+    background: transparent;
+  }
+
+  .home-page-after-hero .advertisement-dots button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .home-page-after-hero .advertisement-dots span {
+    background: #a3a3a3;
+  }
+
+  .home-page-after-hero .advertisement-dots [aria-pressed='true'] span {
+    background: var(--color-brand);
+  }
+
+  .home-page-after-hero .advertisement-pause,
+  .home-page-after-hero .brand-marquee-control {
+    width: 44px;
+    height: 44px;
+  }
+
+  .home-page-after-hero .advertisement-pause {
+    right: 4px;
+    bottom: 0;
+    color: var(--color-ink);
+    background: transparent;
+  }
+
+  .home-page-after-hero .commitment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+    padding-bottom: 0;
+    overflow: visible;
+  }
+
+  .home-page-after-hero .commitment-card {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .home-page-after-hero .commitment-card > svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .home-page-after-hero .commitment-card h3 {
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .home-page-after-hero .commitment-card p {
+    grid-column: 1;
+    line-height: 18px;
+  }
+}
+
+@media (max-width: 359px) {
+  .home-page-after-hero .home-product-grid {
+    gap: 8px;
+  }
+
+  .home-page-after-hero .product-card-link {
+    padding: 8px;
+  }
+}

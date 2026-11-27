@@ -7,6 +7,12 @@ import SearchForm from './SearchForm.jsx';
 import StoreIcon from '../StoreIcon.jsx';
 import CategoryMenu from './CategoryMenu.jsx';
 
+const accountLinkClassName = `
+admin-entry-link
+  component:inline-flex component:min-h-[44px] component:shrink-[0] component:items-center component:text-[length:13px] component:text-[color:#1747b2]
+  component:[font-weight:600] component:[&:hover]:underline-offset-[3px] component:[&:hover]:[text-decoration-line:underline]
+  component:[&:hover]:[text-decoration-style:solid] component:[&:hover]:[text-decoration-color:currentColor] component:[&:hover]:[text-decoration-thickness:auto]
+`;
 
 export default function Header({ cartCount = 0, accountLabel = 'Tài khoản', showHotline = false }) {
   const session = useAuthSession();
@@ -212,18 +218,11 @@ header-user-name
   component:min-w-0 component:[overflow:hidden] component:[font-weight:600] component:text-ellipsis component:whitespace-nowrap component:text-[color:#172133]
   component:[.site-header_&]:max-w-full
 `} title={session.user.fullName}>{session.user.fullName}</strong></p>
-              {typeof session.user.role === 'string' && session.user.role.toLowerCase() === 'admin' && <Link className={`
-admin-entry-link
-  component:inline-flex component:min-h-[44px] component:shrink-[0] component:items-center component:text-[length:13px] component:text-[color:#1747b2]
-  component:[font-weight:600] component:[&:hover]:underline-offset-[3px] component:[&:hover]:[text-decoration-line:underline]
-  component:[&:hover]:[text-decoration-style:solid] component:[&:hover]:[text-decoration-color:currentColor] component:[&:hover]:[text-decoration-thickness:auto]
-`} to={paths.admin}>Quản trị</Link>}
-              <Link className={`
-admin-entry-link
-  component:inline-flex component:min-h-[44px] component:shrink-[0] component:items-center component:text-[length:13px] component:text-[color:#1747b2]
-  component:[font-weight:600] component:[&:hover]:underline-offset-[3px] component:[&:hover]:[text-decoration-line:underline]
-  component:[&:hover]:[text-decoration-style:solid] component:[&:hover]:[text-decoration-color:currentColor] component:[&:hover]:[text-decoration-thickness:auto]
-`} to={paths.profile}>Hồ sơ cá nhân</Link>
+              {typeof session.user.role === 'string' && session.user.role.toLowerCase() === 'admin' && (
+                <Link className={accountLinkClassName} to={paths.admin}>Quản trị</Link>
+              )}
+              <Link className={accountLinkClassName} to={paths.profile}>Hồ sơ cá nhân</Link>
+              <Link className={accountLinkClassName} to={paths.myOrders}>Đơn hàng của tôi</Link>
               <button className={`
 logout-button
   component:min-h-[40px] component:shrink-[0] component:text-[length:13px] component:text-[color:#172133] component:[line-height:22px] component:[font-weight:600]

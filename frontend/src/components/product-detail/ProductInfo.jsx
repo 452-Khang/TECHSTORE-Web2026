@@ -1,17 +1,8 @@
 
-import StoreIcon from '../StoreIcon.jsx';
 import ProductPurchaseActions from './ProductPurchaseActions.jsx';
 import { formatDetailPrice as formatPrice } from './productDetailUtils.js';
-import ReviewStars from './ReviewStars.jsx';
 
 import { scrollToReviews } from './useProductReviews.js';
-
-const policies = [
-  { icon: 'shield', title: 'Bảo hành chính hãng', description: 'Theo chính sách nhà sản xuất' },
-  { icon: 'truck', title: 'Giao hàng nhanh', description: 'Giao hàng trên toàn quốc' },
-  { icon: 'warranty', title: 'Đổi trả trong 7 ngày', description: 'Theo điều kiện đổi trả' },
-  { icon: 'support', title: 'Hỗ trợ 24/7', description: 'Đồng hành cùng bạn' },
-];
 
 export default function ProductInfo({
   product,
@@ -24,7 +15,7 @@ export default function ProductInfo({
   quantity,
   added,
   onQuantityChange,
-  reviews,
+  reviewSummary,
 }) {
   const hasDiscount = product.originalPrice !== undefined && product.originalPrice > product.price;
   const savingsPercent = hasDiscount && product.originalPrice
@@ -34,14 +25,14 @@ export default function ProductInfo({
   const isPurchasing = pendingAction !== null;
   const lowStock = product.stock !== undefined && product.stock > 0 && product.stock <= 5;
   const maxQuantity = Math.max(1, Math.min(product.stock ?? 99, 99));
-  const average = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
+  const reviewCount = reviewSummary.totalCount;
 
   return (
     <section className={`
 detail-summary
-  component:[.product-detail-page_&]:sticky component:[.product-detail-page_&]:top-[96px] component:[.product-detail-page_&]:[grid-column:2]
-  component:[.product-detail-page_&]:[grid-row:1_/_span_2] component:[.product-detail-page_&]:max-h-[calc(100dvh_-_112px)] component:[.product-detail-page_&]:min-w-0
-  component:[.product-detail-page_&]:[scrollbar-width:thin] component:[.product-detail-page_&]:[overflow-y:auto] component:[.product-detail-page_&]:[box-shadow:none]
+  component:[.product-detail-page_&]:static component:[.product-detail-page_&]:[grid-column:2]
+  component:[.product-detail-page_&]:[grid-row:1] component:[.product-detail-page_&]:max-h-none component:[.product-detail-page_&]:min-w-0
+  component:[.product-detail-page_&]:[overflow:visible] component:[.product-detail-page_&]:[box-shadow:none]
   component:[.product-detail-page_&]:[padding:clamp(20px,_2.4vw,_30px)] component:[.product-detail-page_&]:[border-radius:12px]
   component:[.product-detail-page_&]:[border:1px_solid_var(--pd-border)] component:[.product-detail-page_&]:[background:var(--pd-card)]
   component:[.product-detail-page_&_h1]:text-[length:clamp(26px,_2.6vw,_36px)] component:[.product-detail-page_&_h1]:[line-height:1.25]
@@ -52,23 +43,18 @@ detail-summary
   component:max-479:[.product-detail-page_&]:[padding:20px_16px_20px_16px] component:max-479:[.product-detail-page_&]:[border-radius:12px]
   component:max-479:[.product-detail-page_&_h1]:text-[length:28px]
 `} aria-labelledby="product-detail-title">
-      <p className={`
-pd-eyebrow
-  component:[.product-detail-page_&]:mb-[14px] component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:items-center
-  component:[.product-detail-page_&]:text-[length:10px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)] component:[.product-detail-page_&]:[line-height:18px]
-  component:[.product-detail-page_&]:[--tw-tracking:1.5px] component:[.product-detail-page_&]:tracking-[1.5px] component:[.product-detail-page_&]:[font-weight:700]
-  component:[.product-detail-page_&]:[gap:8px] component:[.product-detail-page_&_>_span]:h-[8px] component:[.product-detail-page_&_>_span]:w-[8px]
-  component:[.product-detail-page_&_>_span]:[border-radius:50%] component:[.product-detail-page_&_>_span]:[background:var(--pd-border)]
-`}><span aria-hidden="true" /> KHÁM PHÁ CÔNG NGHỆ</p>
       <h1 id="product-detail-title">{product.name}</h1>
-      {reviews.length > 0 && <a href="#danh-gia" className={`
+      <div className="pd-product-metrics component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:flex-wrap component:[.product-detail-page_&]:items-center component:[.product-detail-page_&]:gap-x-[16px] component:[.product-detail-page_&]:gap-y-[8px] component:[.product-detail-page_&]:mt-[12px] component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-muted)]">
+      <a href="#danh-gia" className={`
 pd-review-summary-link
-  component:[.product-detail-page_&]:mt-[12px] component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:w-fit component:[.product-detail-page_&]:flex-wrap
+  component:[.product-detail-page_&]:flex component:[.product-detail-page_&]:w-fit component:[.product-detail-page_&]:flex-wrap
   component:[.product-detail-page_&]:items-center component:[.product-detail-page_&]:text-[length:12px] component:[.product-detail-page_&]:text-[color:var(--pd-brand)]
   component:[.product-detail-page_&]:[gap:8px]
 `} onClick={(event) => {
         event.preventDefault(); scrollToReviews();
-      }}><ReviewStars value={average} /><strong>{average.toFixed(1)}</strong><span>· {reviews.length} đánh giá</span></a>}
+      }}><span>{Number.isSafeInteger(reviewCount) && reviewCount >= 0
+          ? `(${reviewCount.toLocaleString('vi-VN')} đánh giá)` : 'Xem đánh giá'}</span></a>
+      </div>
 
       {shortDescription && <p className={`
 detail-short-description
@@ -165,27 +151,6 @@ pd-quantity-control
           )}
         </div>
       )}
-      <div className={`
-pd-policies
-  component:[.product-detail-page_&]:mt-[24px] component:[.product-detail-page_&]:pt-[20px] component:[.product-detail-page_&]:[border-top-width:1px]
-  component:[.product-detail-page_&]:[border-top-style:solid] component:[.product-detail-page_&]:[border-top-color:var(--pd-border)]
-  component:[.product-detail-page_&_h2]:text-[length:13px] component:[.product-detail-page_&_h2]:[line-height:20px] component:[.product-detail-page_&_h2]:[font-weight:650]
-  component:[.product-detail-page_&_ul]:mt-[16px] component:[.product-detail-page_&_ul]:grid component:[.product-detail-page_&_ul]:grid-cols-[repeat(4,_minmax(0,_1fr))]
-  component:[.product-detail-page_&_ul]:[gap:8px] component:[.product-detail-page_&_li]:flex component:[.product-detail-page_&_li]:min-w-0
-  component:[.product-detail-page_&_li]:flex-col component:[.product-detail-page_&_li]:items-center component:[.product-detail-page_&_li]:text-center
-  component:[.product-detail-page_&_li]:[padding:10px_6px_10px_6px] component:[.product-detail-page_&_li]:[border-radius:10px]
-  component:[.product-detail-page_&_li]:[border:1px_solid_var(--pd-border)] component:[.product-detail-page_&_li]:[gap:8px]
-  component:[.product-detail-page_&_li]:[background:var(--pd-surface)] component:[.product-detail-page_&_h3]:text-[length:11px]
-  component:[.product-detail-page_&_h3]:[line-height:18px] component:[.product-detail-page_&_h3]:[font-weight:650] component:[.product-detail-page_&_p]:mt-[3px]
-  component:[.product-detail-page_&_p]:text-[length:10px] component:[.product-detail-page_&_p]:text-[color:var(--pd-muted)]
-  component:[.product-detail-page_&_p]:[line-height:16px] component:max-479:[.product-detail-page_&_ul]:grid-cols-[repeat(2,_minmax(0,_1fr))]
-`}>
-        <h2>An tâm mua sắm tại TECHSTORE</h2>
-        <ul>{policies.map((policy) => <li key={policy.icon}>
-          <StoreIcon name={policy.icon} size={22} />
-          <div><h3>{policy.title}</h3><p>{policy.description}</p></div>
-        </li>)}</ul>
-      </div>
     </section>
   );
 }

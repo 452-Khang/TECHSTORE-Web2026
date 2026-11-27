@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import StoreIcon from '../components/StoreIcon.jsx';
 import CartProductImage from '../components/cart/CartProductImage.jsx';
+import CartCoupon, { CouponDiscountRow } from '../components/cart/CartCoupon.jsx';
+import { useCartCoupon } from '../services/useCartCoupon.js';
 import { categories, categoryPath, paths } from '../config/storefront.js';
 import { useAuthSession } from '../services/authSession.js';
+import { adminOrderMessage, isAdminSession } from '../services/orderingPermissions.js';
 import { useServerCart } from '../services/useServerCart.js';
 import { cartItemIssue, money } from '../services/cartPresentation.js';
 
@@ -45,6 +48,10 @@ cart-benefits
 }
 
 function CartCheckoutAction({ disabled }) {
+  const session = useAuthSession();
+  if (isAdminSession(session)) {
+    return <p className="purchase-access-note mt-5 text-sm text-[color:var(--cart-muted)]" role="note">{adminOrderMessage}</p>;
+  }
   return disabled ? <button type="button" className={`
 primary-button cart-checkout
   component:inline-flex component:min-h-[44px] component:items-center component:justify-center component:text-[length:13px] component:text-[color:white]
@@ -342,6 +349,7 @@ export default function CartPage() {
   const session = useAuthSession();
   const server = useServerCart(session?.token);
   const { cart, status, error, busy } = server;
+  const coupon = useCartCoupon(session?.token, cart, status === 'ready');
   const unavailable = cart.items.some(item => cartItemIssue(item));
   useEffect(() => { document.title = 'Giỏ hàng | TECHSTORE'; return () => { document.title = 'TECHSTORE'; }; }, []);
   return <div className={`
@@ -642,33 +650,8 @@ cart-summary-row cart-shipping
   override:[.co-page_&_strong]:[font-family:Arial,_sans-serif] override:[.co-page_&_strong]:[overflow-wrap:anywhere]
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:[font-weight:600] override:[.co-page_&_strong]:text-[color:var(--co-green)]
 `}><span>Phí vận chuyển</span><strong>Miễn phí</strong></div>
-            <div className={`
-cart-promo
-  override:[.cart-view_&]:mt-[24px] override:[.cart-view_&_>_p]:mt-[8px] override:[.cart-view_&_>_p]:text-[length:11px]
-  override:[.cart-view_&_>_p]:text-[color:var(--cart-muted)] override:[.cart-view_&_>_p]:[line-height:18px]
-`}>
-              <div className={`
-cart-promo-heading
-  override:[.cart-view_&]:flex override:[.cart-view_&]:flex-wrap override:[.cart-view_&]:items-center override:[.cart-view_&]:[gap:8px]
-  override:[.cart-view_&_label]:text-[length:13px] override:[.cart-view_&_label]:text-[color:var(--cart-ink)] override:[.cart-view_&_label]:[line-height:24px]
-  override:[.cart-view_&_label]:[font-weight:600] override:[.cart-view_&_>_span]:text-[length:10px] override:[.cart-view_&_>_span]:text-[color:var(--cart-muted)]
-  override:[.cart-view_&_>_span]:[line-height:16px] override:[.cart-view_&_>_span]:[padding:2px_6px_2px_6px] override:[.cart-view_&_>_span]:[border-radius:6px]
-  override:[.cart-view_&_>_span]:[border:1px_solid_var(--cart-border)] override:[.cart-view_&_>_span]:[background:var(--cart-surface)]
-`}><label htmlFor="cart-discount-code">Mã giảm giá</label><span>Đang phát triển</span></div>
-              <div className={`
-cart-promo-controls
-  override:[.cart-view_&]:mt-[8px] override:[.cart-view_&]:flex override:[.cart-view_&]:[gap:8px] override:[.cart-view_&_input]:h-[44px] override:[.cart-view_&_input]:w-full
-  override:[.cart-view_&_input]:min-w-0 override:[.cart-view_&_input]:text-[length:13px] override:[.cart-view_&_input]:text-[color:var(--cart-ink)]
-  override:[.cart-view_&_input]:[line-height:22px] override:[.cart-view_&_input]:[padding:10px_12px_10px_12px] override:[.cart-view_&_input]:[border-radius:8px]
-  override:[.cart-view_&_input]:[border:1px_solid_var(--cart-border)] override:[.cart-view_&_input]:[background:var(--cart-card)]
-  override:[.cart-view_&_input::placeholder]:text-[color:var(--cart-muted)] override:[.cart-view_&_button]:min-h-[44px] override:[.cart-view_&_button]:shrink-[0]
-  override:[.cart-view_&_button]:text-[length:12px] override:[.cart-view_&_button]:text-[color:var(--cart-muted)] override:[.cart-view_&_button]:[line-height:22px]
-  override:[.cart-view_&_button]:[padding:10px_12px_10px_12px] override:[.cart-view_&_button]:[border-radius:8px]
-  override:[.cart-view_&_button]:[border:1px_solid_var(--cart-border)] override:[.cart-view_&_button]:[background:var(--cart-surface)]
-  override:max-767:[.cart-view_&_input]:text-[length:16px]
-`}><input id="cart-discount-code" type="text" placeholder="Nhập mã giảm giá" autoComplete="off" aria-describedby="cart-discount-note" /><button type="button" disabled title="Tính năng đang phát triển">Áp dụng</button></div>
-              <p id="cart-discount-note">Tính năng đang phát triển, mã chưa được áp dụng vào đơn hàng.</p>
-            </div>
+            <CartCoupon coupon={coupon} subtotal={cart.totalAmount} disabled={busy} />
+            <CouponDiscountRow coupon={coupon} />
             <div className={`
 cart-summary-row cart-total
   component:flex component:flex-wrap component:items-baseline component:justify-between component:gap-y-[8px] component:gap-x-[12px] component:text-[length:14px]
@@ -690,8 +673,8 @@ cart-summary-row cart-total
   override:[.co-page_&_strong]:[font-family:Arial,_sans-serif] override:[.co-page_&_strong]:[overflow-wrap:anywhere]
   override:[.co-page_&_strong]:[font-variant-numeric:tabular-nums] override:[.co-page_&_strong]:text-[length:24px] override:[.co-page_&_strong]:text-[color:var(--co-red)]
   override:[.co-page_&_strong]:[line-height:32px] override:[.co-page_&_strong]:[font-weight:700]
-`} aria-live="polite"><span>Tổng thanh toán</span><strong>{money(cart.totalAmount)}</strong></div>
-            <CartCheckoutAction disabled={busy || unavailable} />
+`} aria-live="polite"><span>Tổng thanh toán</span><strong>{money(coupon.totalAmount)}</strong></div>
+            <CartCheckoutAction disabled={busy || unavailable || coupon.blocked} />
             {unavailable && <p className={`
 cart-item-warning mt-3
   override:[.cart-view_.cart-product-info_&]:text-[length:12px] override:[.cart-view_.cart-product-info_&]:text-[color:var(--cart-amber)]
@@ -705,7 +688,7 @@ cart-summary-note
   override:[.cart-view_&]:flex override:[.cart-view_&]:items-start override:[.cart-view_&]:text-[length:11px] override:[.cart-view_&]:text-[color:var(--cart-muted)]
   override:[.cart-view_&]:[line-height:20px] override:[.cart-view_&]:[gap:8px] override:[.co-page_&]:mt-[12px] override:[.co-page_&]:text-[length:11px]
   override:[.co-page_&]:text-[color:var(--co-muted)] override:[.co-page_&]:[line-height:20px]
-`}><CartDetailIcon name="payment" /><span>Thanh toán khi nhận hàng (COD). Giá và tồn kho được kiểm tra lại khi đặt hàng.</span></p>
+`}><CartDetailIcon name="payment" /><span>Chọn phương thức thanh toán và nhập mã giảm giá ở bước đặt hàng.</span></p>
           </aside>
         </div>
         <div className={`
@@ -726,7 +709,7 @@ cart-mobile-total
   override:max-767:[.cart-view_&_>_span]:[line-height:18px] override:max-767:[.cart-view_&_strong]:text-[length:19px]
   override:max-767:[.cart-view_&_strong]:text-[color:var(--cart-red)] override:max-767:[.cart-view_&_strong]:[line-height:26px]
   override:max-767:[.cart-view_&_strong]:[font-weight:700]
-`} aria-live="polite"><span>Tổng thanh toán</span><strong>{money(cart.totalAmount)}</strong></div><CartCheckoutAction disabled={busy || unavailable} /></div>
+`} aria-live="polite"><span>Tổng thanh toán</span><strong>{money(coupon.totalAmount)}</strong></div><CartCheckoutAction disabled={busy || unavailable || coupon.blocked} /></div>
       </>}
   </div>;
 }

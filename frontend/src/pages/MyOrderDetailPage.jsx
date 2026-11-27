@@ -1,41 +1,23 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuthSession } from '../services/authSession.js';
-import { cancelMyOrder, getMyOrder } from '../services/myOrdersApi.js';
-import { orderStatusLabel } from '../services/orderStatus.js';
+import { useOrderPayment } from '../services/useOrderPayment.js';
+import OrderPaymentPanel from '../components/checkout/OrderPaymentPanel.jsx';
+import { orderStatusLabel, paymentStatusLabel } from '../services/orderStatus.js';
+import { paymentGatewayLabel, paymentMethodLabel } from '../services/checkoutApi.js';
 
 
 const money = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
 
 export default function MyOrderDetailPage() {
   const { id } = useParams();
+  const [search] = useSearchParams();
   const session = useAuthSession();
   const token = session?.token;
-  const [order, setOrder] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(Boolean(token));
-
-  useEffect(() => {
-    document.title = `Đơn hàng #${id} | TECHSTORE`;
-    if (!token) return undefined;
-    const controller = new AbortController();
-    setLoading(true);
-    getMyOrder(token, id, controller.signal)
-      .then((data) => { setOrder(data); setError(''); })
-      .catch((e) => { if (!controller.signal.aborted) { setOrder(null); setError(e.message); } })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [token, id]);
-
-  async function handleCancel() {
-    if (!window.confirm('Bạn chắc chắn muốn hủy đơn hàng này?')) return;
-    try {
-      setOrder(await cancelMyOrder(token, id));
-      setError('');
-    } catch (e) {
-      setError(e.message);
-    }
-  }
+  const payment = useOrderPayment(token, id, search.get('payment'));
+  const { order, error, loading } = payment;
+  const gateway = paymentGatewayLabel[order?.paymentMethod];
+  useEffect(() => { document.title = `Đơn hàng #${id} | TECHSTORE`; return () => { document.title = 'TECHSTORE'; }; }, [id]);
 
   if (!token) return <div className={`
 store-container my-orders-page
@@ -54,7 +36,7 @@ store-container my-orders-page
   component:max-767:w-[calc(100%_-_32px)] override:pt-[24px] override:pb-[48px]
 `}>
     <p><Link to="/don-hang-cua-toi">← Đơn hàng của tôi</Link></p>
-    {error && <p className="my-order-error override:text-[color:#b91c1c]" role="alert">{error}</p>}
+    {error && <div className="my-order-error override:text-[color:#b91c1c]" role="alert"><p>{error}</p>{!order && <button type="button" className="order-payment-button" onClick={payment.reload}>Thử lại</button>}</div>}
     {order && <article className="my-order-card override:[padding:16px] override:[border-radius:12px] override:[border:1px_solid_#e5e7eb] override:[background:#fff]">
       <div className="my-order-head override:flex override:flex-wrap override:justify-between override:items-center override:[gap:8px]">
         <h1>Đơn #{order.id}</h1>
@@ -67,14 +49,17 @@ my-order-status
       </div>
       <p>Người nhận: {order.receiverName} · {order.receiverPhone}</p>
       <p>Địa chỉ giao hàng: {order.shippingAddress}</p>
-      <p>Thanh toán: {order.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : order.paymentMethod}</p>
+      <p>Thanh toán: {paymentMethodLabel[order.paymentMethod] ?? order.paymentMethod}</p>
+      {order.paymentStatus && <p role="status">{paymentStatusLabel(order.paymentStatus)}</p>}
       <ul className="my-order-items override:pl-[18px] override:[margin:12px_0_12px_0]">
         {order.items.map((item) => <li key={item.productId}>{item.productTitle} × {item.quantity} — {money(item.subTotal)}</li>)}
       </ul>
+      {order.couponCode && <p>Mã giảm giá {order.couponCode} · −{money(order.discountAmount)}</p>}
       <p><strong>Tổng tiền: {money(order.totalAmount)}</strong></p>
-      <div className="my-order-actions override:mt-[12px] override:flex override:flex-wrap override:items-center override:[gap:12px]">
-        {order.status === 'pending' && <button type="button" onClick={handleCancel}>Hủy đơn</button>}
-      </div>
+      <OrderPaymentPanel order={order} payment={payment} />
+      {order.status === 'pending' && (!gateway || ['unpaid', 'failed'].includes(order.paymentStatus)) &&
+        <button type="button" className="order-payment-button" disabled={Boolean(payment.pendingAction)} onClick={payment.cancel}>Hủy đơn</button>}
+
     </article>}
   </div>;
 }

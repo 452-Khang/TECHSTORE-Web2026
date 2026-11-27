@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuthSession, clearAuthSession } from '../services/authSession.js';
 import { listAdminCategories } from '../services/adminCategoriesApi.js';
+import ProductGalleryPicker, { productImageAccept, productImageError } from '../components/admin/ProductGalleryPicker.jsx';
 import {
   ProductApiError, listAdminProducts, createAdminProduct, updateAdminProduct,
-  setAdminProductVisibility, deleteAdminProduct, uploadAdminProductImage,
+  setAdminProductVisibility, deleteAdminProduct, adminProductImageUrl,
 } from '../services/adminProductsApi.js';
 
 
@@ -30,12 +32,15 @@ export default function AdminProductsPage() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyProduct);
   const [image, setImage] = useState(null);
+  const [gallery, setGallery] = useState([]);
+  const [galleryEdited, setGalleryEdited] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   const fileRef = useRef(null);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     document.title = 'Quản lý sản phẩm | TECHSTORE Admin';
@@ -72,6 +77,8 @@ export default function AdminProductsPage() {
     setEditingId(null);
     setForm({ ...emptyProduct, categoryId: categories[0]?.id?.toString() || '' });
     setImage(null);
+    setGallery([]);
+    setGalleryEdited(false);
     if (fileRef.current) fileRef.current.value = '';
     setFormOpen(true);
     setError('');
@@ -92,22 +99,26 @@ export default function AdminProductsPage() {
       isVisible: product.isVisible,
     });
     setImage(null);
+    const paths = [...new Set((product.imagesUrl ?? []).filter(path => typeof path === 'string' && path.trim()))];
+    setGallery(paths.map(path => ({ key: `path:${path}`, path })));
+    setGalleryEdited(false);
     if (fileRef.current) fileRef.current.value = '';
     setFormOpen(true);
     setError('');
     setNotice('');
   }
 
-  function checkFile(file) {
-    if (!file) return null;
-    if (!/\.(jpe?g|png)$/i.test(file.name)) return 'Chỉ chọn file JPG/PNG.';
-    if (file.size > 2 * 1024 * 1024 || file.size === 0) return 'Ảnh phải nhỏ hơn hoặc bằng 2 MB.';
-    return null;
+  function closeForm() {
+    setFormOpen(false);
+    setEditingId(null);
+    setImage(null);
+    setGallery([]);
+    setGalleryEdited(false);
   }
 
   async function handleSave(event) {
     event.preventDefault();
-    if (!token || busy) return;
+    if (!token || busy || savingRef.current) return;
     const price = Number(form.price);
     const stock = Number(form.stockQuantity);
     const categoryId = Number(form.categoryId);
@@ -134,34 +145,26 @@ export default function AdminProductsPage() {
         setError('Thông số kỹ thuật phải là một đối tượng JSON hợp lệ.'); return;
       }
     }
-    const imageError = checkFile(image);
+    const imageError = productImageError(image);
     if (imageError) { setError(imageError); return; }
+    savingRef.current = true;
     setBusy(true); setError(''); setNotice('');
     try {
       const payload = {
         name: form.name.trim(), brand: form.brand.trim() || null, description: form.description.trim() || null,
         categoryId, price, salePrice, specifications, stockQuantity: stock, isVisible: form.isVisible,
       };
-      const saved = editingId === null
-        ? await createAdminProduct(token, payload)
-        : await updateAdminProduct(token, editingId, payload);
-      let message = editingId === null ? 'Đã thêm sản phẩm.' : 'Đã cập nhật sản phẩm.';
-      if (image) {
-        try {
-          await uploadAdminProductImage(token, saved.id, image);
-          message += ' Đã tải ảnh.';
-        } catch (cause) {
-          message += ' Tuy nhiên chưa tải được ảnh, hãy chọn sửa và thử lại.';
-          setError(cause?.message || 'Lỗi tải ảnh.');
-        }
-      }
-      setNotice(message);
-      setFormOpen(false); setEditingId(null); setImage(null);
+      if (galleryEdited) payload.imagesUrl = gallery.flatMap(item => item.path ? [item.path] : []);
+      const uploads = { thumbnail: image, gallery: gallery.flatMap(item => item.file ? [item.file] : []) };
+      if (editingId === null) await createAdminProduct(token, payload, uploads);
+      else await updateAdminProduct(token, editingId, payload, uploads);
+      setNotice(editingId === null ? 'Đã thêm sản phẩm.' : 'Đã cập nhật sản phẩm.');
+      closeForm();
       setReload((value) => value + 1);
     } catch (cause) {
       if (cause instanceof ProductApiError && cause.status === 401) clearAuthSession(token);
       setError(cause?.message || 'Không thể lưu sản phẩm.');
-    } finally { setBusy(false); }
+    } finally { savingRef.current = false; setBusy(false); }
   }
 
   async function handleToggle(product) {
@@ -309,9 +312,11 @@ product-form
               <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </label>
             <label>Ảnh đại diện (JPG/PNG, ≤ 2 MB)
-              <input ref={fileRef} type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                onChange={(e) => { const next = e.target.files?.[0] ?? null; setImage(next); setError(checkFile(next) || ''); }} />
+              <input ref={fileRef} type="file" accept={productImageAccept} disabled={busy}
+                onChange={(e) => { const next = e.target.files?.[0] ?? null; setImage(next); setError(productImageError(next)); }} />
             </label>
+            <ProductGalleryPicker key={editingId ?? 'new'} images={gallery} disabled={busy}
+              onChange={(next) => { setGallery(next); setGalleryEdited(true); }} />
             <label className={`
 product-check
   override:[.product-form_label&]:flex override:[.product-form_label&]:items-center override:[.product-form_label&]:[gap:8px] override:[&_input]:h-[16px]
@@ -349,7 +354,7 @@ primary-button
   override:[.product-actions_&]:[border-radius:7px] override:[.admin-users-search_&]:min-h-[40px] override:[.admin-users-search_&]:text-[length:13px]
   override:[.admin-users-search_&]:[padding:8px_16px_8px_16px] override:max-767:[.admin-users-search_&]:min-h-[44px] override:[.profile-card_&]:self-start
 `} disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu sản phẩm'}</button>
-              <button type="button" className="product-secondary override:[padding:10px_16px_10px_16px] override:[border-radius:7px] override:[border:1px_solid_var(--color-line,#d7dde9)] override:[background:white]" disabled={busy} onClick={() => setFormOpen(false)}>Hủy</button>
+              <button type="button" className="product-secondary override:[padding:10px_16px_10px_16px] override:[border-radius:7px] override:[border:1px_solid_var(--color-line,#d7dde9)] override:[background:white]" disabled={busy} onClick={closeForm}>Hủy</button>
             </div>
           </form>
         </section>
@@ -410,7 +415,7 @@ admin-orders-table product-table
                   : products.map((product) => (
                     <tr key={product.id}>
                       <td>{product.imagePath
-                        ? <img className="product-thumb override:block override:h-[56px] override:w-[48px] override:object-cover override:[border-radius:5px] override:[background:#f4f5f8]" src={product.imagePath} alt="" loading="lazy" />
+                        ? <img className="product-thumb override:block override:h-[56px] override:w-[48px] override:object-cover override:[border-radius:5px] override:[background:#f4f5f8]" src={adminProductImageUrl(product.imagePath)} alt="" loading="lazy" />
                         : <span className="product-no-image override:text-[length:12px] override:text-[color:var(--color-muted,#64748b)]">Chưa có ảnh</span>}</td>
                       <td><strong>{product.name}</strong><div className="product-muted override:text-[length:12px] override:text-[color:var(--color-muted,#64748b)]">{product.brand}</div></td>
                       <td>{product.categoryName || product.categoryId}</td>
@@ -425,6 +430,7 @@ product-row-actions
   override:[&_button:disabled]:opacity-[.45]
 `}>
                         <button type="button" disabled={busy} onClick={() => editForm(product)}>Sửa / ảnh</button>
+                        <Link className="override:text-[12px] override:text-blue-700 override:hover:underline" to={`/admin/danh-gia?productId=${product.id}`}>Đánh giá</Link>
                         <button type="button" disabled={busy} onClick={() => handleToggle(product)}>{product.isVisible ? 'Ẩn' : 'Hiện'}</button>
                         <button type="button" className="product-danger override:[.product-row-actions_&]:text-[color:#b91c1c]" disabled={busy} onClick={() => handleDelete(product)}>Xóa</button>
                       </div></td>

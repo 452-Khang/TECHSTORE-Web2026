@@ -36,7 +36,13 @@ public partial class ProductServiceTests
         await _db.SaveChangesAsync();
         if (rating.HasValue)
         {
-            _db.Reviews.Add(new Review { OrderItemId = item.Id, Rating = rating.Value });
+            _db.Reviews.Add(new Review
+            {
+                OrderItemId = item.Id,
+                UserId = item.Order!.UserId,
+                ProductId = item.ProductId,
+                Rating = rating.Value
+            });
             await _db.SaveChangesAsync();
         }
     }
@@ -75,6 +81,37 @@ public partial class ProductServiceTests
         Assert.Equal(25m, home.MaximumDiscountPercent);
         Assert.Equal("Database Brand", Assert.Single(home.Brands));
         Assert.Equal(product.Id, Assert.Single(home.BestSellingProducts).Id);
+    }
+
+    [Fact]
+    public async Task CatalogAndDetails_ExcludeHiddenAndDeletedReviews_AndCountOnlyCompletedQuantities()
+    {
+        var product = await HomeProductAsync(await AddCategoryAsync(), "Reviewed product");
+        await HomePurchaseAsync(product, OrderStatus.Completed, 2, 5);
+        await HomePurchaseAsync(product, "Hoàn tất", 3, 3);
+        await HomePurchaseAsync(product, OrderStatus.Completed, 1, 1);
+        await HomePurchaseAsync(product, OrderStatus.Completed, 1, 2);
+        await HomePurchaseAsync(product, OrderStatus.Delivered, 90);
+        await HomePurchaseAsync(product, OrderStatus.Returned, 80);
+        await HomePurchaseAsync(product, OrderStatus.Cancelled, 70);
+        var reviews = await _db.Reviews.OrderBy(r => r.Id).ToListAsync();
+        reviews[2].IsVisible = false;
+        reviews[3].IsDeleted = true;
+        await _db.SaveChangesAsync();
+
+        var catalog = new CatalogService(_db);
+        var home = await catalog.GetHomeAsync();
+        var search = await catalog.SearchAsync(new());
+        var detail = await catalog.GetProductAsync(product.Id);
+        var reviewPage = await new ReviewService(_db).GetProductReviewsAsync(product.Id, new());
+        foreach (var data in new[] { Assert.Single(home.NewestProducts), Assert.Single(search.Items), detail! })
+        {
+            Assert.Equal(7, data.Sold);
+            Assert.Equal(2, data.ReviewCount);
+            Assert.Equal(4d, data.Rating);
+            Assert.Equal(reviewPage!.TotalCount, data.ReviewCount);
+            Assert.Equal(reviewPage.AverageRating, data.Rating);
+        }
     }
 
     [Fact]

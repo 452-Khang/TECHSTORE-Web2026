@@ -4,6 +4,13 @@ using BackendApi.Models;
 using BackendApi.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Primitives;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using Xunit;
 
 namespace BackendApi.Tests
@@ -106,11 +113,76 @@ namespace BackendApi.Tests
             return (user, product);
         }
 
-        // UNIT TEST 1: Đặt hàng thành công
         [Fact]
-        public async Task PlaceOrderAsync_ValidCart_CreatesOrderChoXacNhanDeductsStockAndClearsCart()
+        public async Task VnpayOrder_HonorsCouponAndOnlyVerifiedIpnMarksItPaid()
+        {
+            const string secret = "sandbox-unit-test-secret";
+            var (user, product) = await SeedCartDataAsync(5, 1);
+            product.Price = 250005m;
+            _context.Coupons.Add(new Coupon
+            {
+                Code = "TECH10", DiscountType = "percent", DiscountValue = 10,
+                StartsAt = DateTime.UtcNow.AddDays(-1), ExpiresAt = DateTime.UtcNow.AddDays(1), IsActive = true
+            });
+            await _context.SaveChangesAsync();
+            var order = await _orderService.PlaceOrderAsync(user.Id, new PlaceOrderRequestDto
+            {
+                ReceiverName = "Nguyễn Văn Test", ReceiverPhone = "0901234567", ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM",
+                PaymentMethod = "VNPAY", CouponCode = " tech10 ", ExpectedTotal = 225005m, ExpectedDiscount = 25000m
+            });
+            Assert.Equal("TECH10", order.CouponCode);
+            Assert.Equal(225005m, order.TotalAmount);
+
+            var payments = new PaymentService(_context, new ConfigurationBuilder().AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["Vnpay:TmnCode"] = "TESTCODE",
+                    ["Vnpay:HashSecret"] = secret,
+                    ["Vnpay:BaseUrl"] = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+                    ["Vnpay:ReturnUrl"] = "http://localhost:5173/api/payments/vnpay-return"
+                }).Build());
+            var (link, error) = await payments.CreateVnpayUrlAsync(user.Id, order.Id, "127.0.0.1");
+            Assert.Null(error);
+            var paymentQuery = QueryHelpers.ParseQuery(new Uri(link!.Url).Query);
+            Assert.Equal("22500500", paymentQuery["vnp_Amount"].ToString());
+            var (retry, retryError) = await payments.CreateVnpayUrlAsync(user.Id, order.Id, "127.0.0.1");
+            Assert.Null(retryError);
+            Assert.Equal(link.Url, retry!.Url);
+            Assert.Equal(1, await _context.Payments.CountAsync());
+
+            var fields = new SortedDictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["vnp_Amount"] = "1", ["vnp_TmnCode"] = "TESTCODE", ["vnp_ResponseCode"] = "00",
+                ["vnp_TransactionStatus"] = "00", ["vnp_TransactionNo"] = "12345",
+                ["vnp_TxnRef"] = paymentQuery["vnp_TxnRef"].ToString()
+            };
+            QueryCollection SignedCallback()
+            {
+                var data = string.Join("&", fields.Select(field => $"{field.Key}={WebUtility.UrlEncode(field.Value)}"));
+                var query = fields.ToDictionary(field => field.Key, field => new StringValues(field.Value));
+                query["vnp_SecureHash"] = Convert.ToHexString(HMACSHA512.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(data)));
+                return new QueryCollection(query);
+            }
+
+            Assert.Equal("04", (await payments.HandleVnpayCallbackAsync(SignedCallback(), true, default)).Code);
+            fields["vnp_Amount"] = "22500500";
+            Assert.Equal(order.Id, (await payments.HandleVnpayCallbackAsync(SignedCallback(), false, default)).OrderId);
+            Assert.Equal("pending", (await _context.Orders.AsNoTracking().SingleAsync()).PaymentStatus);
+            Assert.Equal("00", (await payments.HandleVnpayCallbackAsync(SignedCallback(), true, default)).Code);
+            Assert.Equal("02", (await payments.HandleVnpayCallbackAsync(SignedCallback(), true, default)).Code);
+            Assert.Equal("paid", (await _context.Orders.AsNoTracking().SingleAsync()).PaymentStatus);
+            Assert.Equal("success", (await _context.Payments.AsNoTracking().SingleAsync()).Status);
+        }
+
+        // UNIT TEST 1: Đặt hàng thành công
+        [Theory]
+        [InlineData("customer")]
+        [InlineData("Customer")]
+        public async Task PlaceOrderAsync_ValidCart_CreatesOrderChoXacNhanDeductsStockAndClearsCart(string role)
         {
             var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            user.Role = role;
+            await _context.SaveChangesAsync();
             var request = new PlaceOrderRequestDto
             {
                 ReceiverName = "Lâm Thành Phúc",
@@ -223,6 +295,88 @@ await _context.Database.ExecuteSqlRawAsync(triggerSql);
             Assert.Equal(300000m, result.TotalAmount);
             Assert.Equal("COD", result.PaymentMethod);
             Assert.Empty(await _context.CartItems.ToListAsync());
+        }
+
+        [Theory]
+        [InlineData("admin", false, false)]
+        [InlineData("Admin", false, false)]
+        [InlineData("customer", true, false)]
+        [InlineData("customer", false, true)]
+        [InlineData("staff", false, false)]
+        public async Task PlaceOrderAsync_CurrentAccountCannotOrder_PreservesCartStockAndOrders(
+            string role, bool isLocked, bool isDeleted)
+        {
+            var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            // Khách hàng có sẵn giỏ hàng rồi được đổi quyền/khóa tài khoản.
+            await _context.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(updates => updates
+                .SetProperty(u => u.Role, role)
+                .SetProperty(u => u.IsLocked, isLocked)
+                .SetProperty(u => u.IsDeleted, isDeleted));
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _orderService.PlaceOrderAsync(user.Id,
+                new PlaceOrderRequestDto { ReceiverName = "Người nhận", ReceiverPhone = "0901234567",
+                    ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM", PaymentMethod = "COD" }));
+
+            _context.ChangeTracker.Clear();
+            Assert.Empty(await _context.Orders.ToListAsync());
+            Assert.Empty(await _context.OrderItems.ToListAsync());
+            Assert.Equal(10, (await _context.Products.FindAsync(product.Id))!.StockQuantity);
+            Assert.Equal(3, (await _context.CartItems.SingleAsync()).Quantity);
+        }
+
+        [Fact]
+        public async Task PlaceOrderAsync_UnknownAccount_IsForbidden()
+        {
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _orderService.PlaceOrderAsync(999,
+                new PlaceOrderRequestDto()));
+            Assert.Empty(await _context.Orders.ToListAsync());
+        }
+
+        [Theory]
+        [InlineData("percent", 10, null, 75000)]
+        [InlineData("percent", 20, 50000L, 50000)]
+        [InlineData("fixed", 1000000, null, 750000)]
+        public async Task PlaceOrderAsync_Coupon_UsesDiscountedExpectedTotalAndPersistsReceipt(
+            string type, int value, long? maxDiscount, int expectedDiscount)
+        {
+            var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            var coupon = new Coupon { Code = "SAVE", DiscountType = type, DiscountValue = value,
+                MaxDiscountAmount = maxDiscount, StartsAt = DateTime.UtcNow.AddDays(-1), ExpiresAt = DateTime.UtcNow.AddDays(1) };
+            _context.Coupons.Add(coupon);
+            await _context.SaveChangesAsync();
+            var result = await _orderService.PlaceOrderAsync(user.Id, new PlaceOrderRequestDto
+            {
+                ReceiverName = "Người nhận", ReceiverPhone = "0901234567",
+                ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM", CouponCode = " save ", ExpectedTotal = 750000m - expectedDiscount
+            });
+            Assert.Equal(750000m, result.Subtotal);
+            Assert.Equal(expectedDiscount, result.DiscountAmount);
+            Assert.Equal(750000m - expectedDiscount, result.TotalAmount);
+            _context.ChangeTracker.Clear();
+            var saved = await _context.Orders.SingleAsync();
+            Assert.Equal(result.TotalAmount, saved.TotalAmount);
+            Assert.Equal(coupon.Id, saved.CouponId);
+            Assert.Equal("SAVE", saved.CouponCodeSnapshot);
+            Assert.Empty(await _context.CartItems.ToListAsync());
+            Assert.Equal(7, (await _context.Products.FindAsync(product.Id))!.StockQuantity);
+        }
+
+        [Fact]
+        public async Task PlaceOrderAsync_ChangedCouponQuote_RollsBackStockAndPreservesCart()
+        {
+            var (user, product) = await SeedCartDataAsync(stock: 10, cartQuantity: 3);
+            _context.Coupons.Add(new Coupon { Code = "SAVE", DiscountType = "percent", DiscountValue = 10,
+                StartsAt = DateTime.UtcNow.AddDays(-1), ExpiresAt = DateTime.UtcNow.AddDays(1) });
+            await _context.SaveChangesAsync();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _orderService.PlaceOrderAsync(user.Id, new PlaceOrderRequestDto
+            {
+                ReceiverName = "Người nhận", ReceiverPhone = "0901234567", ShippingAddress = "123 Nguyễn Văn Cừ, TP.HCM",
+                CouponCode = "SAVE", ExpectedTotal = 750000m
+            }));
+            _context.ChangeTracker.Clear();
+            Assert.Empty(await _context.Orders.ToListAsync());
+            Assert.Single(await _context.CartItems.ToListAsync());
+            Assert.Equal(10, (await _context.Products.FindAsync(product.Id))!.StockQuantity);
         }
 
         public void Dispose()

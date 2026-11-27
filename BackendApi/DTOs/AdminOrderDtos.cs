@@ -12,6 +12,7 @@ public class AdminOrderDto
     public string ShippingAddress { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public string PaymentMethod { get; set; } = string.Empty;
+    public string PaymentStatus { get; set; } = string.Empty;
     public decimal TotalAmount { get; set; }
     public DateTime CreatedAt { get; set; }
     public List<OrderItemResponseDto> Items { get; set; } = new();
@@ -36,6 +37,6 @@ public class AdminOrderSummaryDto
 public class UpdateOrderStatusRequestDto
 {
     [Required(ErrorMessage = "Trạng thái không được để trống.")]
-    [RegularExpression("^(shipping|completed|cancelled)$", ErrorMessage = "Trạng thái mới không hợp lệ.")]
+    [RegularExpression("^(confirmed|shipping|completed|cancelled)$", ErrorMessage = "Trạng thái mới không hợp lệ.")]
     public string Status { get; set; } = string.Empty;
 }

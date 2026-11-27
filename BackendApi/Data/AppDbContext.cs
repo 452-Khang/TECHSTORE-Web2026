@@ -13,10 +13,13 @@ namespace BackendApi.Data
         public DbSet<User> Users { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
+        public DbSet<ProductImage> ProductImages { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<CartItem> CartItems { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
         public DbSet<Review> Reviews { get; set; }
+        public DbSet<Coupon> Coupons { get; set; }
+        public DbSet<Payment> Payments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -38,6 +41,14 @@ namespace BackendApi.Data
             modelBuilder.Entity<Product>().HasIndex(p => p.Slug).IsUnique();
             modelBuilder.Entity<Product>().HasIndex(p => p.Sku).IsUnique();
             modelBuilder.Entity<Product>().Property(p => p.IsVisible).HasDefaultValue(true);
+            // V2 schema: each secondary image is a separate row with image_url + sort_order.
+            modelBuilder.Entity<ProductImage>()
+                .HasOne(image => image.Product)
+                .WithMany(product => product.Images)
+                .HasForeignKey(image => image.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<ProductImage>()
+                .HasIndex(image => new { image.ProductId, image.SortOrder });
             modelBuilder.Entity<Product>().ToTable("products", table =>
             {
                 if (Database.IsSqlServer())
@@ -125,11 +136,11 @@ namespace BackendApi.Data
                 .OnDelete(DeleteBehavior.Restrict);
             if (Database.IsSqlServer())
             {
-                modelBuilder.Entity<Review>().HasOne<User>()
+                modelBuilder.Entity<Review>().HasOne(r => r.User)
                     .WithMany()
                     .HasForeignKey(r => r.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
-                modelBuilder.Entity<Review>().HasOne<Product>()
+                modelBuilder.Entity<Review>().HasOne(r => r.Product)
                     .WithMany()
                     .HasForeignKey(r => r.ProductId)
                     .OnDelete(DeleteBehavior.Restrict);
@@ -143,6 +154,24 @@ namespace BackendApi.Data
             {
                 table.HasCheckConstraint("CK_reviews_rating", "[rating] >= 1 AND [rating] <= 5");
             });
+
+            modelBuilder.Entity<Coupon>()
+                .HasIndex(c => c.Code)
+                .IsUnique();
+            if (Database.IsSqlServer())
+            {
+                modelBuilder.Entity<Coupon>().ToTable("coupons", table =>
+                {
+                    table.HasCheckConstraint("CK_coupons_type", "[discount_type] IN (N'percent', N'fixed')");
+                    table.HasCheckConstraint("CK_coupons_value", "[discount_value] > 0");
+                });
+            }
+
+            modelBuilder.Entity<Payment>()
+                .HasOne(p => p.Order)
+                .WithMany()
+                .HasForeignKey(p => p.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
 
         public override int SaveChanges(bool acceptAllChangesOnSuccess)

@@ -9,13 +9,13 @@ namespace BackendApi.Services;
 public sealed class ReviewService(AppDbContext db)
 {
     private static IQueryable<ReviewDto> Project(IQueryable<Review> reviews) => reviews.AsNoTracking()
-        .Select(r => new ReviewDto(r.Id, r.OrderItemId, r.OrderItem!.ProductId,
-            r.Rating, r.Comment, r.CreatedAt, r.UpdatedAt));
+        .Select(r => new ReviewDto(r.Id, r.OrderItemId, r.ProductId,
+            r.User!.FullName, r.Rating, r.Comment, r.CreatedAt, r.UpdatedAt));
 
     public async Task<ProductReviewsDto?> GetProductReviewsAsync(long productId, ReviewQuery query,
         CancellationToken cancellationToken = default)
     {
-        if (!await db.Products.AnyAsync(p => p.Id == productId && p.IsVisible, cancellationToken)) return null;
+        if (!await db.Products.AnyAsync(p => p.Id == productId && p.IsVisible && !p.IsDeleted, cancellationToken)) return null;
         var reviews = db.Reviews.Where(r => r.ProductId == productId && r.IsVisible && !r.IsDeleted);
         var count = await reviews.CountAsync(cancellationToken);
         var average = await reviews.AverageAsync(r => (double?)r.Rating, cancellationToken);

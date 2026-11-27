@@ -6,7 +6,7 @@ import StoreIcon from '../StoreIcon.jsx';
 const links = [
   { label: 'Trang chủ', to: paths.home },
   { label: 'Sản phẩm', to: paths.products },
-  { label: 'Khuyến mãi', to: paths.promotions },
+  { label: 'Danh mục', dropdown: true },
   { label: 'Liên hệ', to: '/lien-he' },
 ];
 
@@ -34,35 +34,35 @@ store-container category-nav-content
   component:max-1023:[.site-header_&]:w-[calc(100%_-_48px)] component:max-1023:[.site-header_&]:flex-wrap component:max-1023:[.site-header_&]:pt-[12px]
   component:max-1023:[.site-header_&]:pb-[12px] component:max-1023:[.site-header_&]:[gap:12px] component:max-767:[.site-header_&]:w-[calc(100%_-_32px)]
 `}>
-        <CategoryDropdown />
         <ul className={`
 store-nav-links
-  component:flex component:min-w-0 component:flex-wrap component:items-center component:[gap:30px] component:[&_a]:flex component:[&_a]:min-h-[44px]
-  component:[&_a]:items-center component:[&_a]:text-[length:14px] component:[&_a]:whitespace-nowrap component:[&_a]:text-[color:#202020]
-  component:[&_a:hover]:underline-offset-[4px] component:[&_a:hover]:[text-decoration-line:underline] component:[&_a:hover]:[text-decoration-style:solid]
-  component:[&_a:hover]:[text-decoration-color:currentColor] component:[&_a:hover]:[text-decoration-thickness:auto] component:[&_a[aria-current]]:[font-weight:600]
+  component:flex component:min-w-0 component:flex-wrap component:items-center component:[gap:30px] component:[&_>_li_>_a]:flex component:[&_>_li_>_a]:min-h-[44px]
+  component:[&_>_li_>_a]:items-center component:[&_>_li_>_a]:text-[length:14px] component:[&_>_li_>_a]:whitespace-nowrap component:[&_>_li_>_a]:text-[color:#202020]
+  component:[&_>_li_>_a:hover]:underline-offset-[4px] component:[&_>_li_>_a:hover]:[text-decoration-line:underline] component:[&_>_li_>_a:hover]:[text-decoration-style:solid]
+  component:[&_>_li_>_a:hover]:[text-decoration-color:currentColor] component:[&_>_li_>_a:hover]:[text-decoration-thickness:auto] component:[&_>_li_>_a[aria-current]]:[font-weight:600]
   component:max-1199:[gap:24px] component:max-1023:[gap:18px] component:max-767:flex-[1] component:max-767:justify-end component:max-767:[gap:18px]
-  component:max-767:[&_a]:min-h-[42px] component:max-767:[&_a]:text-[length:12px] component:max-767:[&_li:nth-child(n+3)]:hidden component:max-479:[gap:14px]
-  component:[.site-header_&]:flex-nowrap component:[.site-header_&]:[gap:18px] component:[.site-header_&_a]:relative component:[.site-header_&_a]:min-h-[44px]
-  component:[.site-header_&_a]:text-[length:16px] component:[.site-header_&_a]:[font-weight:400] component:[.site-header_&_a]:[transition:color_var(--header-motion)]
-  component:[.site-header_&_a[aria-current]]:[font-weight:400] component:[.site-header_&_a::after]:absolute component:[.site-header_&_a::after]:right-0
-  component:[.site-header_&_a::after]:bottom-[3px] component:[.site-header_&_a::after]:left-0 component:[.site-header_&_a::after]:h-[2px]
-  component:[.site-header_&_a::after]:[transform-origin:left] component:[.site-header_&_a::after]:[transform:scaleX(0)] component:[.site-header_&_a::after]:[content:'']
-  component:[.site-header_&_a::after]:[transition:transform_var(--header-motion)] component:[.site-header_&_a::after]:[background:var(--header-accent)]
-  component:[.site-header_&_a:hover]:text-[color:var(--header-link-hover)] component:[.site-header_&_a:hover]:[text-decoration-line:none]
-  component:[.site-header_&_a:hover]:[text-decoration-style:solid] component:[.site-header_&_a:hover]:[text-decoration-color:currentColor]
-  component:[.site-header_&_a:hover]:[text-decoration-thickness:auto] component:[.site-header_&_a:hover::after]:[transform:scaleX(1)]
-  component:[.site-header_&_a:focus-visible::after]:[transform:scaleX(1)] component:max-1279:[.site-header_&]:[gap:14px] component:max-1023:[.site-header_&]:flex-wrap
+  component:max-767:[&_>_li_>_a]:min-h-[42px] component:max-767:[&_>_li_>_a]:text-[length:12px] component:max-479:[gap:14px]
+  component:[.site-header_&]:flex-nowrap component:[.site-header_&]:[gap:18px] component:[.site-header_&_>_li_>_a]:relative component:[.site-header_&_>_li_>_a]:min-h-[44px]
+  component:[.site-header_&_>_li_>_a]:text-[length:16px] component:[.site-header_&_>_li_>_a]:[font-weight:400] component:[.site-header_&_>_li_>_a]:[transition:color_var(--header-motion)]
+  component:[.site-header_&_>_li_>_a[aria-current]]:[font-weight:400] component:[.site-header_&_>_li_>_a::after]:absolute component:[.site-header_&_>_li_>_a::after]:right-0
+  component:[.site-header_&_>_li_>_a::after]:bottom-[3px] component:[.site-header_&_>_li_>_a::after]:left-0 component:[.site-header_&_>_li_>_a::after]:h-[2px]
+  component:[.site-header_&_>_li_>_a::after]:[transform-origin:left] component:[.site-header_&_>_li_>_a::after]:[transform:scaleX(0)] component:[.site-header_&_>_li_>_a::after]:[content:'']
+  component:[.site-header_&_>_li_>_a::after]:[transition:transform_var(--header-motion)] component:[.site-header_&_>_li_>_a::after]:[background:var(--header-accent)]
+  component:[.site-header_&_>_li_>_a:hover]:text-[color:var(--header-link-hover)] component:[.site-header_&_>_li_>_a:hover]:[text-decoration-line:none]
+  component:[.site-header_&_>_li_>_a:hover]:[text-decoration-style:solid] component:[.site-header_&_>_li_>_a:hover]:[text-decoration-color:currentColor]
+  component:[.site-header_&_>_li_>_a:hover]:[text-decoration-thickness:auto] component:[.site-header_&_>_li_>_a:hover::after]:[transform:scaleX(1)]
+  component:[.site-header_&_>_li_>_a:focus-visible::after]:[transform:scaleX(1)] component:max-1279:[.site-header_&]:[gap:14px] component:max-1023:[.site-header_&]:flex-wrap
   component:max-1023:[.site-header_&]:justify-start component:max-1023:[.site-header_&]:gap-y-[6px] component:max-1023:[.site-header_&]:gap-x-[18px]
-  component:max-1023:[.site-header_&_li:nth-child(n)]:[display:list-item]
 `}>
-          {links.map((item) => <li key={item.to}><Link to={item.to} aria-current={pathname === item.to ? 'page' : undefined}>{item.label}</Link></li>)}
+          {links.map((item) => <li key={item.label}>{item.dropdown
+            ? <CategoryDropdown />
+            : <Link to={item.to} aria-current={pathname === item.to ? 'page' : undefined}>{item.label}</Link>}</li>)}
         </ul>
         {showHotline && <p className={`
 nav-hotline
   component:ml-auto component:flex component:shrink-[0] component:items-center component:text-[length:11px] component:text-[color:#202020] component:[gap:6px]
   component:max-1023:hidden component:[.site-header_&]:hidden component:max-1023:[.site-header_&]:flex component:max-1023:[.site-header_&]:w-full
-  component:max-1023:[.site-header_&]:[margin:0px]
+  component:max-1023:[.site-header_&]:[margin:0px] override:max-767:[.site-header_&]:hidden
 `}><StoreIcon name="phone" size={14} />Hotline: 1900 XXXX</p>}
       </div>
     </nav>

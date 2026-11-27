@@ -9,11 +9,15 @@ import CheckoutPage from './pages/CheckoutPage.jsx';
 import IntegrationPreviewPage from './pages/IntegrationPreviewPage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import AdminAccess from './components/auth/AdminAccess.jsx';
+import CustomerCheckoutAccess from './components/auth/CustomerCheckoutAccess.jsx';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import AdminOrdersPage from './pages/AdminOrdersPage.jsx';
 import AdminCategoriesPage from './pages/AdminCategoriesPage.jsx';
 import AdminProductsPage from './pages/AdminProductsPage.jsx';
 import AdminUsersPage from './pages/AdminUsersPage.jsx';
+import AdminReviewsPage from './pages/AdminReviewsPage.jsx';
+import AdminCouponsPage from './pages/AdminCouponsPage.jsx';
+import AdminStatisticsPage from './pages/AdminStatisticsPage.jsx';
 import MyOrdersPage from './pages/MyOrdersPage.jsx';
 import MyOrderDetailPage from './pages/MyOrderDetailPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
@@ -37,6 +41,9 @@ export default function App() {
             <Route path="danh-muc" element={<AdminCategoriesPage />} />
             <Route path="san-pham" element={<AdminProductsPage />} />
             <Route path="nguoi-dung" element={<AdminUsersPage />} />
+            <Route path="danh-gia" element={<AdminReviewsPage />} />
+            <Route path="phieu-giam-gia" element={<AdminCouponsPage />} />
+            <Route path="thong-ke" element={<AdminStatisticsPage />} />
           </Route>
         </Route>
         <Route element={<StoreLayout />}>
@@ -44,7 +51,7 @@ export default function App() {
           <Route path="san-pham" element={<ProductListPage />} />
           <Route path="san-pham/:slug" element={<ProductDetailPage />} />
           <Route path="gio-hang" element={<CartPage />} />
-          <Route path="dat-hang" element={<CheckoutPage />} />
+          <Route path="dat-hang" element={<CustomerCheckoutAccess><CheckoutPage /></CustomerCheckoutAccess>} />
           <Route path="ho-so" element={<ProfilePage />} />
           <Route path="dang-nhap" element={<AuthPage key="login" mode="login" />} />
           <Route path="dang-ky" element={<AuthPage key="register" mode="register" />} />

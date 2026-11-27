@@ -31,8 +31,20 @@ builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<IMyOrderService, MyOrderService>();
 builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<AdminReviewService>();
 builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<AdminUserService>();
+builder.Services.AddScoped<CouponService>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddHttpClient<VnpayStatusService>(client => client.Timeout = TimeSpan.FromSeconds(35))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient<MomoPaymentService>(client =>
+    {
+        client.BaseAddress = new Uri(MomoPaymentService.SandboxUrl);
+        client.Timeout = TimeSpan.FromSeconds(35);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<StatisticsService>();
 
 // TV4 - TM-12: CRUD san pham + upload anh.
 builder.Services.AddScoped<ProductService>();

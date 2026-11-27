@@ -18,9 +18,9 @@
 | Mã | Họ tên | MSSV | Vai trò | Email | Phụ trách chính |
 | --- | --- | --- | --- | --- | --- |
 | TV1-LD | [Lê Đức Tiến ] | [0306241496] | LE – Leader (trưởng nhóm) | [0306241496@caothang.edu.vn] | Quản lý dự án, Trello, [TM-14 - TM-08] |
-| TV2-BE | [Lâm Thanh Phúc] | [03062414743] | BE 1 – Backend 1 | [0306241474@caothang.edu.vn] | Xác thực, nghiệp vụ chính, [TM-04 - TM-06] |
+| TV2-BE | [Lâm Thanh Phúc] | [03062414743] | BE 1 – Backend 1 | [0306241474@caothang.edu.vn] | Xác thực, nghiệp vụ chính, [TM-04 - TM-06 - TM-09 - TM-10] |
 | TV3-FE | [Trịnh Văn Vũ Khoa] | [0306241458] | FE – Frontend | [0306241458@caothang.edu.vn] | ERD, migration, quản trị, [TM-01 - TM-02 - TM-03] |
-| TV4-CSDL | [Tạ Nguyễn Đăng Khoa] | [0306241457] | BE 2 – Backend 2 (CSDL) | [0306241457@caothang.edu.vn] | Giao diện người dùng, [TM-11 - TM-12] |
+| TV4-CSDL | [Tạ Nguyễn Đăng Khoa] | [0306241457] | BE 2 – Backend 2 (CSDL) | [0306241457@caothang.edu.vn] | Giao diện người dùng, [TM-11 - TM-12 - TM-15 - TM-16] |
 | TV5-TT | [Lê Khang] | [0306241452] | GT – Git & Tester | [0306241452@caothang.edu.vn] | Quy tắc Git, review PR, kiểm thử, [TM-05 - TM-07 - TM-13] |
 
 ## 3. Công nghệ

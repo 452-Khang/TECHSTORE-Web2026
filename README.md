@@ -4,10 +4,11 @@
 
 ## 1. Giới thiệu
 
-Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện), thanh toán khi nhận hàng (COD).
+Website bán đồ điện tử (laptop, điện thoại, tai nghe, phụ kiện), hỗ trợ COD, mã giảm giá và thanh toán VNPAY hoặc MoMo khi đã cấu hình.
 Ba phân hệ: Khách vãng lai, Khách hàng, Quản trị.
 
 ## 2. Công nghệ
+
 ASP.NET Core API (.NET 10), React, Entity Framework Core, SQL Server, kiến trúc 3 lớp Controller – Service – Repository.
 
 ## 3. Thành viên
@@ -36,7 +37,7 @@ git checkout develop
 
 ### 5.2. Cấu hình cơ sở dữ liệu TECHSTORE V2
 
-Ứng dụng sử dụng schema SQL Server V2 (`TechStore_10Bang_7TrangThai_V2`), không phải schema của các EF Core migrations cũ. Lấy file cài đặt SQL từ TV4 (file SQL không nằm trong repository), mở bằng SSMS, kết nối đúng SQL Server trên máy và chạy toàn bộ file theo hướng dẫn kèm theo. Script tạo database và dữ liệu demo; không chạy `dotnet ef database update` trên database này.
+Ứng dụng sử dụng schema SQL Server V2 (`TechStore_10Bang_7TrangThai_V2`). Mở [script cài đặt CSDL](docs/database/TECHSTOREV2.sql) bằng SSMS, kết nối SQL Server trên máy và chạy toàn bộ file. Script tạo database cùng dữ liệu demo và dừng nếu database đã tồn tại. Schema V2 được cài bằng script này, còn các EF Core migrations trong dự án dành cho schema cũ. [Xem sơ đồ ERD V2](docs/database/erd_final_v2.png)
 
 Mặc định ứng dụng kết nối LocalDB:
 
@@ -54,6 +55,15 @@ SELECT COUNT(*) AS SoSanPham FROM dbo.products;
 SELECT COUNT(*) AS SoDonHang FROM dbo.orders;
 ```
 
+Nếu API báo `Invalid column name 'images_url'`, SQL Server đã nhận truy vấn nhưng phiên bản backend đang chạy dùng mapping ảnh cũ. Trong SSMS, kết nối đúng instance mà backend sử dụng, chọn database V2 và kiểm tra schema:
+
+```sql
+SELECT DB_NAME() AS TenDatabase;
+SELECT name FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.product_images') ORDER BY column_id;
+```
+
+Schema V2 có `image_url` và `sort_order` trong `dbo.product_images`. Nếu đã thấy hai cột này, giữ nguyên database, dừng tiến trình backend đang chạy và build lại từ bản mã nguồn đã cập nhật rồi gọi `GET /api/home`.
+
 Khởi chạy backend:
 
 ```powershell
@@ -65,6 +75,14 @@ dotnet run --launch-profile http
 ### 5.3. Dữ liệu mẫu
 
 Script SQL V2 nạp sẵn danh mục, 30 sản phẩm, tài khoản demo, giỏ hàng, 21 đơn hàng, đánh giá và thanh toán. Backend không tự chạy `DbSeeder` hoặc tự tạo/cập nhật schema khi khởi động.
+
+Trang `/dat-hang` cho phép áp dụng mã trong bảng `dbo.coupons`. Có thể thử `TECH10` với đơn từ 1.000.000 ₫ trong thời hạn của mã demo.
+
+Để bật VNPAY Sandbox, đặt `Vnpay__TmnCode` và `Vnpay__HashSecret` trong `.env` rồi khởi động lại backend. `Vnpay__ReturnUrl` mặc định trỏ tới `http://localhost:5173/api/payments/vnpay-return` qua proxy Vite; `Vnpay__StorefrontUrl` là địa chỉ frontend, mặc định `http://localhost:5173`. Khi đổi địa chỉ frontend, cập nhật cả hai biến này. Đăng ký một URL truy cập được từ VNPAY trỏ tới `GET /api/payments/vnpay-ipn` để backend nhận xác nhận giao dịch. Backend chỉ chấp nhận cổng sandbox và có thể truy vấn lại bằng QueryDr khi IPN chưa đến. [Tài liệu VNPAY Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), [QueryDr](https://sandbox.vnpayment.vn/apis/docs/truy-van-hoan-tien/querydr%26refund.html).
+
+Để bật **MoMo Sandbox**, điền `Momo__PartnerCode`, `Momo__AccessKey` và `Momo__SecretKey` của merchant thử nghiệm vào `.env`. Đặt `Momo__IpnUrl` là địa chỉ HTTPS công khai chuyển tiếp đến `POST /api/payments/momo-ipn`. `Momo__StorefrontUrl` là địa chỉ frontend để mở chi tiết đơn sau thanh toán, mặc định `http://localhost:5173`. Khởi động lại backend rồi thử với tài khoản MoMo Test. Nếu giao dịch còn chờ xác nhận, khách có thể kiểm tra lại trong chi tiết đơn. [Tài liệu thanh toán MoMo Sandbox](https://developers.momo.vn/v3/vi/docs/payment/api/wallet/onetime/)
+
+Khi chưa có khóa merchant, các phương thức online bị vô hiệu hóa và COD vẫn dùng được. Chỉ IPN đã xác minh hoặc kết quả truy vấn từ backend mới cập nhật trạng thái thanh toán; tham số trên URL quay về không xác nhận đã trả tiền. Chi tiết luồng TM-10 và cách kiểm thử không cần khóa tại [tài liệu giỏ hàng và thanh toán](frontend/docs/cart-checkout.md#tm-10-thanh-toán-online-thử).
 
 ### 5.4. Lưu ý
 
@@ -100,12 +118,12 @@ Mở địa chỉ `Local` hiển thị trong Terminal, thường là `http://loc
 
 Các đường dẫn để kiểm tra:
 
-|  Đường dẫn   | Nội dung  |
-| ------------ | --------- |
-| `/`          | Trang chủ |
-| `/san-pham`  | Danh sách sản phẩm |
-| `/dang-ky`   | Đăng ký tài khoản |
-| `/dang-nhap` | Đăng nhập |
+| Đường dẫn    | Nội dung                                                  |
+| ------------ | --------------------------------------------------------- |
+| `/`          | Trang chủ                                                 |
+| `/san-pham`  | Danh sách sản phẩm                                        |
+| `/dang-ky`   | Đăng ký tài khoản                                         |
+| `/dang-nhap` | Đăng nhập                                                 |
 | `/admin`     | Trang quản trị, cần đăng nhập bằng tài khoản admin hợp lệ |
 
 Trang chủ và danh sách sản phẩm lấy dữ liệu qua Backend từ CSDL. Cần chạy Backend và SQL Server để xem sản phẩm, giá bán, đánh giá, số lượng đã bán và thương hiệu hiện có. Khi API lỗi, trang hiển thị thông báo và nút thử lại.
@@ -144,10 +162,10 @@ Chi tiết cấu trúc giao diện và cách kiểm tra từng chức năng: [fr
 
 ## 6. Tài khoản demo
 
-| Vai trò    | Email | Mật khẩu |
-| ---------- | ----- | -------- |
-| Admin      | admin.seed@techstore.vn  | Password123@    |
-| Khách hàng | khachhang01@techstore.vn | Password123@    |
+| Vai trò    | Email                       | Mật khẩu     |
+| ---------- | --------------------------- | ------------ |
+| Admin      | admin.demo@techstore.local  | Password123@ |
+| Khách hàng | khachhang01@techstore.local | Password123@ |
 
 ## 7. Cấu trúc thư mục
 

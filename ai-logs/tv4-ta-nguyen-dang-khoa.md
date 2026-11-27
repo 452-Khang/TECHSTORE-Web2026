@@ -67,6 +67,43 @@
 
 ---
 
+## [AI-04] Ngày 4 – Hoàn thiện ERD Final và tài liệu CSDL
+
+- **Người thực hiện / Vai trò:** Tạ Nguyên Đăng Khoa – TV4 (CSDL).
+- **Công cụ:** ChatGPT (OpenAI).
+- **Giai đoạn:** Rà soát thiết kế CSDL trước Mốc 1; hoàn thiện ERD Final.
+- **Thẻ Trello:** `[DB] ERD` (cần bổ sung link thẻ thực tế).
+- **Nhánh làm việc:** `feature/database`.
+- **Mục đích sử dụng AI:** Hoàn thiện sơ đồ dữ liệu để nhóm dễ đối chiếu trước khi trình bày; rà soát 6 bảng cốt lõi, khóa chính/khóa ngoại, các quan hệ, chỉ mục và ràng buộc.
+- **Yêu cầu đã trao đổi với AI (tóm tắt):** Hỗ trợ tạo ERD Final bằng DBML theo thiết kế TECHSTORE, hướng dẫn xuất sơ đồ PNG và đưa tài liệu lên GitHub. Đây là tóm tắt nội dung trao đổi, không phải trích nguyên văn prompt.
+- **Nội dung AI hỗ trợ:** Soạn DBML cho `users`, `categories`, `products`, `cart_items`, `orders`, `order_items` cùng các quan hệ; hướng dẫn dùng dbdiagram.io để xuất `erd-final.png`, lưu tài liệu trong `docs/database/` và commit trên nhánh phù hợp.
+- **Đánh giá và chỉnh sửa:** Đối chiếu DBML với Models và `BackendApi/Data/AppDbContext.cs`; lưu ý các trường và kiểu dữ liệu phải khớp bản code đang dùng, không mặc định bản ERD đề xuất đã trùng mọi Migration của nhóm. Ưu tiên giữ mô hình sản phẩm điện tử thay vì ví dụ sách.
+- **Cách kiểm chứng:** Kiểm tra ảnh `docs/database/erd-final.png` hiển thị đủ bảng/quan hệ, so sánh PK/FK với Entity và kiểm tra `git status`, `git log` trước khi push.
+- **Kết quả ghi nhận:** Trong trao đổi đã ghi nhận commit **`37cce19`** tạo `docs/database/erd-final.png` trên nhánh `feature/database`. Sau đó có lỗi push nhầm ref `docs/erd-final` (`src refspec ... does not match any`); **chưa xác nhận** commit đã được đẩy lên remote hoặc PR đã merge.
+- **Tỷ lệ nội dung/mã AI giữ lại:** Chưa có số liệu đối chiếu để xác nhận.
+- **Điều học được:** Cách biểu diễn ERD bằng DBML, kiểm tra nhất quán giữa sơ đồ và EF Core, và phân biệt nhánh Git đang làm việc với tên ref dùng khi push.
+
+---
+
+## [AI-05] Ngày 5 – Rà soát ERD tại Mốc 1, tiếp nhận góp ý Migration/Seed và chuẩn bị TM-11
+
+- **Người thực hiện / Vai trò:** Tạ Nguyên Đăng Khoa – TV4 (CSDL).
+- **Công cụ:** ChatGPT (OpenAI).
+- **Giai đoạn:** Mốc 1 – trình bày thiết kế và chuẩn bị tích hợp CSDL với Backend.
+- **Thẻ Trello:** `[DB] ERD`, `[DB] Migration & seed`, `[TM-11] Danh mục` (cần đối chiếu tên/link thẻ thật).
+- **Nhánh dự kiến:** `feature/database`; phần bắt đầu TM-11 cần đối chiếu nhánh thực tế.
+- **Mục đích sử dụng AI:** Chuẩn bị nội dung trình bày ERD, lập danh sách nội dung cần chỉnh sau góp ý, rà soát Migration/Seeder và xác định bước triển khai TM-11.
+- **Yêu cầu đã trao đổi với AI (tóm tắt):** Ngày 5 trình bày ERD tại Mốc 1; sửa Migration/Seed theo góp ý và bắt đầu TM-11; PR cần có người review. Đây là tóm tắt nhiệm vụ/trao đổi, không phải trích nguyên văn prompt.
+- **Nội dung AI hỗ trợ:** Gợi ý thứ tự kiểm tra từ ERD → Entity → `AppDbContext` → Migration → Seeder; cách giải thích các mối quan hệ PK/FK và việc lưu `order_items.UnitPrice`; cách kiểm tra dữ liệu mẫu, chuẩn bị kiểm thử CRUD danh mục và mô tả PR để thành viên khác review.
+- **Đánh giá và chỉnh sửa:** Không chỉnh Migration hay dữ liệu đang có chỉ vì ERD thay đổi; trước tiên đối chiếu góp ý thực tế và trạng thái database. Các thay đổi ảnh hưởng bảng `users`, `products` hoặc khóa ngoại cần được nhóm thống nhất, thử trên database kiểm thử và tránh xóa dữ liệu cũ.
+- **Cách kiểm chứng:** So sánh bản ERD đã trình bày với Models/Migration và bảng trong SSMS; chạy `dotnet build`, `dotnet ef database update` trên database thử nghiệm khi có thể; kiểm tra dữ liệu Seeder và PR/review trên GitHub trước khi ghi hoàn thành.
+- **Kết quả ghi nhận:** Có trao đổi về nhiệm vụ Mốc 1 và kế hoạch rà soát Migration/Seed để bắt đầu TM-11. **Chưa có minh chứng trong dữ liệu hiện tại** xác nhận góp ý cụ thể của giảng viên, Migration/Seed đã được sửa và chạy thành công, hoặc PR được review/merge trong Ngày 5.
+- **Commit/PR thực tế:** Chưa xác nhận; cần bổ sung mã commit, URL PR và người review từ GitHub nếu có.
+- **Tỷ lệ nội dung/mã AI giữ lại:** Chưa đo.
+- **Điều học được:** Khi điều chỉnh CSDL phải kiểm tra tác động tới API và dữ liệu mẫu; nghiệm thu một nhiệm vụ cần có bằng chứng build, kết quả SQL và review, không chỉ dựa trên bản đề xuất AI.
+
+---
+
 ## [AI-06] Ngày 6 – TM-11: CRUD danh mục dành cho Admin
 
 - **Người thực hiện / Vai trò:** TV4 – Cơ sở dữ liệu.
@@ -132,3 +169,21 @@
 - **Lệnh cần chạy:** `dotnet test BackendApi.Tests/BackendApi.Tests.csproj --filter "FullyQualifiedName~CategoryServiceDay10Tests"`; sau đó chạy toàn bộ test suite.
 - **Điều học được:** Unit test cần kiểm tra cả mã lỗi lẫn dữ liệu sau thao tác thất bại; dùng truy vấn `AsNoTracking()` sau `ChangeTracker.Clear()` để kiểm tra dữ liệu thực tế trong database test.
 - **Commit / PR thực tế:** Bổ sung sau khi push, không ghi trước khi có xác nhận.
+
+---
+
+## [AI-11] Ngày 25/11/2026 – Đồng bộ nhánh TM-12 với PR #94
+
+- **Công cụ** Codex.
+- **Yêu cầu** Đồng bộ `develop` sau PR #94 và giữ các chức năng trên `fix/TM-12-product-images-v2`.
+- **AI hỗ trợ** Hợp nhất hộp thoại mã giảm giá với checkout COD, MoMo và VNPAY. Backend đối chiếu báo giá sau giảm và kiểm tra hạn mức thanh toán trong giao dịch đặt hàng.
+- **Kiểm chứng** Build frontend, 88 bài kiểm thử frontend, 183 bài kiểm thử backend và các bộ kiểm thử Chrome cho checkout, quyền đặt hàng và quản lý mã giảm giá đều qua.
+
+---
+
+## [AI-12] Ngày 26/11/2026 – Bàn giao bộ ảnh phụ sản phẩm
+
+- **Công cụ** Codex.
+- **Yêu cầu** Tìm ảnh mặt sau và hai cạnh cho các sản phẩm trong LocalDB, lưu vào `product_images` và đẩy lên nhánh `fix/TM-12-product-images-v2`.
+- **AI hỗ trợ** Đối chiếu ảnh theo từng SKU, tải 66 tệp mới và dùng lại 24 ảnh đã có trong repository. Ghi rõ góc chụp thực tế và nguồn đã đối chiếu. Bổ sung script để nhóm nhập danh sách ảnh trên SQL Server V2.
+- **Kiểm chứng** API trả đúng bộ ảnh cho 26 sản phẩm đang bán và cả 90 URL ảnh đều tải được. Script đã chạy trên 30 sản phẩm ở LocalDB và qua kiểm thử nhập lần đầu, bỏ qua SKU sai tên và chạy lại trên DB thử nghiệm.

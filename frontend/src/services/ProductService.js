@@ -53,8 +53,21 @@ function normalizeProduct(product) {
     || !Number.isFinite(product.price) || product.price < 0) {
     throw new ProductApiError(invalidResponse);
   }
-  const imagePath = [product.image, product.thumbnail, ...(Array.isArray(product.images) ? product.images.slice(0, 1) : []),
-    product.imagePath, product.imageUrl].find((value) => typeof value === 'string' && value.trim());
+  if (product.images != null && (!Array.isArray(product.images)
+    || product.images.some((path) => typeof path !== 'string' || !path.trim()))) {
+    throw new ProductApiError(invalidResponse);
+  }
+  const secondaryImages = product.imagesUrl ?? product.images_url ?? [];
+  if (!Array.isArray(secondaryImages) || secondaryImages.length > 3
+    || secondaryImages.some((path) => typeof path !== 'string' || !path.trim())) {
+    throw new ProductApiError(invalidResponse);
+  }
+  const resolveImage = (path) => /^https?:\/\//i.test(apiBaseUrl)
+    ? new URL(path, new URL(apiBaseUrl).origin).href : path;
+  const imagePath = [product.image, product.thumbnail, product.imagePath, product.imageUrl,
+    product.images?.[0], secondaryImages[0]].find((value) => typeof value === 'string' && value.trim());
+  const images = [...new Set([...(product.images ?? []), ...secondaryImages]
+    .map((path) => resolveImage(path.trim())))];
   const stock = product.stockQuantity ?? product.stock;
   return {
     id: product.id,
@@ -62,7 +75,9 @@ function normalizeProduct(product) {
     name: product.name,
     price: product.price,
     image: typeof imagePath === 'string'
-      ? (/^https?:\/\//i.test(apiBaseUrl) ? new URL(imagePath, new URL(apiBaseUrl).origin).href : imagePath) : '',
+      ? resolveImage(imagePath.trim()) : '',
+    images,
+    imagesUrl: secondaryImages.map((path) => resolveImage(path.trim())),
     imageAlt: product.name,
     ...(validId(product.categoryId) ? { categoryId: String(product.categoryId) } : {}),
     ...(typeof product.categorySlug === 'string' ? { categorySlug: product.categorySlug } : {}),

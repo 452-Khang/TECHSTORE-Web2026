@@ -14,7 +14,8 @@ public sealed record ProductUpsertRequest(
     string? Slug = null,
     JsonElement? Specifications = null,
     decimal? SalePrice = null,
-    string? ImagePath = null)
+    string? ImagePath = null,
+    IReadOnlyList<string>? ImagesUrl = null)
 {
     // Keep the current admin frontend working while it moves to the new field names.
     public string? Title { get => Name; init => Name = value; }
@@ -33,6 +34,8 @@ public sealed record AdminProductDto(
     public string? Author => Brand;
     public long Stock => StockQuantity;
     public string? ImageUrl => ImagePath;
+    public IReadOnlyList<string> ImagesUrl { get; init; } = [];
+    public IReadOnlyList<string> Images => ProductImagePaths.Combine(ImagePath, ImagesUrl);
     public bool IsActive => IsVisible;
 }
 
@@ -42,6 +45,14 @@ public sealed record ProductVisibilityRequest(bool IsVisible = true)
 }
 
 public sealed record ProductOperationResult(AdminProductDto? Data, string? Error);
+
+public sealed class ProductImagesForm
+{
+    [Required]
+    public string Product { get; set; } = string.Empty;
+    public IFormFile? Thumbnail { get; set; }
+    public List<IFormFile> Gallery { get; set; } = [];
+}
 
 internal static class ProductJson
 {
