@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuthSession } from '../services/authSession.js';
 import { useOrderPayment } from '../services/useOrderPayment.js';
+import OrderItemReviewLink from '../components/checkout/OrderItemReviewLink.jsx';
 import OrderPaymentPanel from '../components/checkout/OrderPaymentPanel.jsx';
 import { orderStatusLabel, paymentStatusLabel } from '../services/orderStatus.js';
 import { paymentGatewayLabel, paymentMethodLabel } from '../services/checkoutApi.js';
@@ -52,7 +53,10 @@ my-order-status
       <p>Thanh toán: {paymentMethodLabel[order.paymentMethod] ?? order.paymentMethod}</p>
       {order.paymentStatus && <p role="status">{paymentStatusLabel(order.paymentStatus)}</p>}
       <ul className="my-order-items override:pl-[18px] override:[margin:12px_0_12px_0]">
-        {order.items.map((item) => <li key={item.productId}>{item.productTitle} × {item.quantity} — {money(item.subTotal)}</li>)}
+        {order.items.map((item) => <li key={item.orderItemId ?? item.productId}>
+          {item.productTitle} × {item.quantity} — {money(item.subTotal)}
+          {order.status === 'completed' && item.productSlug && <span className="override:ml-2"><OrderItemReviewLink item={item} /></span>}
+        </li>)}
       </ul>
       {order.couponCode && <p>Mã giảm giá {order.couponCode} · −{money(order.discountAmount)}</p>}
       <p><strong>Tổng tiền: {money(order.totalAmount)}</strong></p>

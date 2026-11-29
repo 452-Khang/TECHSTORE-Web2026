@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuthSession } from '../../services/authSession.js';
 import ReviewStars, { ReviewStarIcon } from './ReviewStars.jsx';
@@ -6,6 +6,7 @@ import { cleanReviewText } from './reviewService.js';
 
 import ReviewModal, { ReviewWriteIcon } from './ReviewModal.jsx';
 import ProductReviewList from './ProductReviewList.jsx';
+import { scrollToReviews } from './useProductReviews.js';
 
 const previewHeight = 420;
 
@@ -21,7 +22,7 @@ function selectReviews(reviews, filter, sort) {
   });
 }
 
-export default function ProductReviews({ model, productName }) {
+export default function ProductReviews({ model, productName, reviewRequestKey }) {
   const session = useAuthSession();
   const accountName = session?.user?.fullName?.trim() ?? '';
   const [name, setName] = useState(accountName);
@@ -44,6 +45,7 @@ export default function ProductReviews({ model, productName }) {
   const [highlightId, setHighlightId] = useState(null);
   const [highlightNewest, setHighlightNewest] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const handledReviewRequest = useRef(null);
   const canSubmit = editingReview ? (model.ownedReviewIds ?? []).includes(editingReview.id) : model.canReview;
   const dirty = editingReview
     ? rating !== editingReview.rating || cleanReviewText(content) !== cleanReviewText(editingReview.content)
@@ -101,10 +103,18 @@ export default function ProductReviews({ model, productName }) {
     return () => observer.disconnect();
   }, [previewReviews, model.loading, model.error]);
 
-  function startWriting() {
+  const startWriting = useCallback(() => {
     setEditingReview(null); setName(accountName); setRating(0); setContent('');
     setErrors({}); setSubmitError(''); setFormOpen(true);
-  }
+  }, [accountName]);
+  useEffect(() => {
+    if (!reviewRequestKey || handledReviewRequest.current === reviewRequestKey
+      || model.loading || model.eligibilityLoading || model.pending) return;
+    handledReviewRequest.current = reviewRequestKey;
+    if (model.canReview) startWriting();
+    else scrollToReviews();
+  }, [reviewRequestKey, model.loading, model.eligibilityLoading, model.pending, model.canReview, startWriting]);
+
   function startEditing(review) {
     setEditingReview(review); setName(accountName || review.name); setRating(review.rating); setContent(review.content);
     setErrors({}); setSubmitError(''); setFormOpen(true);

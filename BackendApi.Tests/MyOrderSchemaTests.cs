@@ -55,6 +55,8 @@ public partial class ProductServiceTests
         Assert.Equal(Assert.Single(order.OrderItems).Id, item.OrderItemId);
         Assert.Equal(product.Id, item.ProductId);
         Assert.Equal(product.Name, item.ProductTitle);
+        Assert.Equal(product.Slug, item.ProductSlug);
+        Assert.Equal(product.Slug, Assert.Single(summary.Items).ProductSlug);
         Assert.Equal(850.50m, item.UnitPrice);
     }
 

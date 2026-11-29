@@ -52,6 +52,20 @@ export async function runOrderAccessInteractions({ call, evaluate, navigatePage,
   await waitFor("location.pathname === '/don-hang-cua-toi/15' && document.querySelector('.my-order-card h1')");
   console.log('PASS account menu: order history below profile opens the selected order');
 
+  assert.equal(await evaluate("document.querySelector('.my-order-items a')"), null);
+  await navigatePage('/don-hang-cua-toi', "document.querySelector('.my-order-items a')");
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.my-order-items a')].map(link => link.getAttribute('href'))"),
+    ['/san-pham/101?review=1', '/san-pham/102?review=1']);
+  await assertNoOverflow();
+  await click('.my-order-items a[href="/san-pham/102?review=1"]');
+  await waitFor("location.pathname === '/san-pham/102' && document.querySelector('#pd-review-dialog[open] #pd-review-form')");
+  await click('#pd-review-dialog .pd-review-modal-close');
+  await waitFor("!document.querySelector('#pd-review-dialog')");
+  await navigatePage('/don-hang-cua-toi/16', "document.querySelector('.my-order-items a')");
+  await click('.my-order-items a[href="/san-pham/101?review=1"]');
+  await waitFor("location.pathname === '/san-pham/101' && document.querySelector('#pd-review-dialog[open] #pd-review-form')");
+  console.log('PASS completed orders: each review link opens the selected product and its review form');
+
   await navigatePage('/gio-hang', "document.querySelector('a.cart-checkout')");
   await click('a.cart-checkout');
   await waitFor("document.querySelector('form.checkout-layout')");

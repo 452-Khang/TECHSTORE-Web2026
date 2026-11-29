@@ -103,10 +103,16 @@ const server = createServer(async (request, response) => {
         momo: onlinePaymentsEnabled, minimumMomoAmount: 1000, maximumMomoAmount: 50000000 }));
       return;
     }
-    if (orderAccessOnly && ['/api/my-orders', '/api/my-orders/15'].includes(url.pathname)) {
+    if (orderAccessOnly && ['/api/my-orders', '/api/my-orders/15', '/api/my-orders/16'].includes(url.pathname)) {
+      const items = navigationProducts.slice(0, 2).map((product) => ({ productId: product.id,
+        orderItemId: product.id + 100, productTitle: product.name, productSlug: String(product.id),
+        quantity: 1, subTotal: product.price }));
       const order = { id: 15, status: 'pending', paymentMethod: 'MOMO', paymentStatus: momoOrderStatus,
-        totalAmount: 150000, createdAt: '2026-11-26T00:00:00Z', items: [] };
-      response.end(JSON.stringify({ success: true, data: url.pathname === '/api/my-orders' ? [order] : order }));
+        totalAmount: 150000, createdAt: '2026-11-26T00:00:00Z', items: items.slice(0, 1) };
+      const completed = { ...order, id: 16, status: 'completed', paymentMethod: 'COD', paymentStatus: 'paid', items };
+      const data = url.pathname === '/api/my-orders' ? [order, completed]
+        : url.pathname.endsWith('/16') ? completed : order;
+      response.end(JSON.stringify({ success: true, data }));
       return;
     }
     if (orderAccessOnly && url.pathname === '/api/payments/momo/status' && request.method === 'POST') {
@@ -508,6 +514,7 @@ try {
 
   if (orderAccessOnly) {
     useNavigationProducts = true;
+    productReviewFixtures = [];
     const { runOrderAccessInteractions } = await import('./orderAccessInteractions.mjs');
     await runOrderAccessInteractions({ call, evaluate, navigatePage, waitFor, click, setInput, assertNoOverflow, cartItems, product: navigationProducts[0] });
     assert.deepEqual(runtimeErrors, []);
