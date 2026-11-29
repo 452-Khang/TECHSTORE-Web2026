@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import OrderItemReviewLink from '../components/checkout/OrderItemReviewLink.jsx';
 import { paths } from '../config/storefront.js';
 import { useAuthSession } from '../services/authSession.js';
 import { getMyOrders } from '../services/myOrdersApi.js';
@@ -59,6 +60,16 @@ my-order-status
         </div>
         <p>Ngày đặt: {dateText(order.createdAt)} · {order.items.length} sản phẩm · <strong>{money(order.totalAmount)}</strong></p>
         <Link to={`/don-hang-cua-toi/${order.id}`}>Xem chi tiết</Link>
+        {order.status === 'completed' && order.items.some((item) => item.productSlug) && (
+          <ul className="my-order-items override:[list-style:none] override:p-0 override:mt-3 override:grid override:gap-2">
+            {order.items.filter((item) => item.productSlug).map((item) => (
+              <li key={item.orderItemId} className="override:flex override:flex-wrap override:items-center override:gap-2">
+                <span>{item.productTitle}</span>
+                <OrderItemReviewLink item={item} />
+              </li>
+            ))}
+          </ul>
+        )}
       </li>)}
     </ul>
   </div>;

@@ -100,7 +100,7 @@ export function useProductReviews(productId) {
       : currentEligibility.error ?? (currentEligibility.submitted ? 'Bạn đã đánh giá sản phẩm này.'
         : !currentEligibility.orderItemId ? 'Bạn chỉ có thể đánh giá sản phẩm trong đơn hàng đã hoàn thành.' : 'Chia sẻ trải nghiệm của bạn về sản phẩm đã mua.');
   return { ...state, submitted: currentEligibility.submitted, ownedReviewIds: currentEligibility.ownedReviewIds,
-    loading, pending, reload, submit, update, remove, canReview, eligibilityMessage };
+    loading, eligibilityLoading, pending, reload, submit, update, remove, canReview, eligibilityMessage };
 }
 
 export function scrollToReviews(id = 'danh-gia') {

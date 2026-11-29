@@ -93,6 +93,7 @@ public class MyOrderService : IMyOrderService
             OrderItemId = i.Id,
             ProductId = i.ProductId,
             ProductTitle = i.Product?.Name ?? string.Empty,
+            ProductSlug = i.Product is { IsVisible: true, IsDeleted: false } product ? product.Slug : null,
             Quantity = i.Quantity,
             UnitPrice = i.UnitPrice
         }).ToList()

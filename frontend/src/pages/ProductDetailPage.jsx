@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ProductDescription from '../components/product-detail/ProductDescription.jsx';
 import ProductGallery from '../components/product-detail/ProductGallery.jsx';
 import ProductInfo from '../components/product-detail/ProductInfo.jsx';
@@ -268,6 +268,8 @@ detail-skeleton-line detail-skeleton-button
 
 function ProductDetailContent({ product, categoryId }) {
   const reviews = useProductReviews(product.id);
+  const location = useLocation();
+  const reviewRequestKey = new URLSearchParams(location.search).get('review') === '1' ? location.key : null;
   const navigate = useNavigate();
   const session = useAuthSession();
   const addToCart = useAddToCart();
@@ -405,7 +407,7 @@ detail-layout
         <ProductSpecifications specifications={product.specifications} />
         <ProductDescription description={product.description} />
       </div>
-      <ProductReviews model={reviews} productName={product.name} />
+      <ProductReviews model={reviews} productName={product.name} reviewRequestKey={reviewRequestKey} />
       <ProductRelated categoryId={categoryId} productId={product.id} />
       <aside className={`
 pd-mobile-purchase
