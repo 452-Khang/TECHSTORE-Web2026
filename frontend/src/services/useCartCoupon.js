@@ -9,8 +9,8 @@ export function useCartCoupon(token, cart, ready) {
   const [attempt, setAttempt] = useState(0);
   const revalidation = useRef(null);
   const code = selection.token === token ? selection.code : '';
-  const currentQuote = ready && quote?.token === token && quote.cart === cart && quote.data.code === code ? quote.data : null;
-  const error = failure?.token === token && failure.cart === cart ? failure.message : '';
+  const currentQuote = ready && quote && quote.token === token && quote.cart === cart && quote.data.code === code ? quote.data : null;
+  const error = failure && failure.token === token && failure.cart === cart ? failure.message : '';
 
   useEffect(() => { setSelection({ token, code: token ? readCouponCode() : '' }); }, [token]);
   useEffect(() => {
